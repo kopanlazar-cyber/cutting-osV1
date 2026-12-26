@@ -1047,14 +1047,18 @@ function spline(p, close) {
 }
 /* ── Σχέδιο άβαταρ ──
    focus: τι γυμνάστηκε περισσότερο τις τελευταίες 7 μέρες (στάση και πορτοκαλί σημείο), low/upr 0–1: σταθερή δουλειά 8 εβδομάδων σε κάτω και πάνω σώμα */
-const AVF = {glutes:'Γλουτοί', legs:'Πόδια', back:'Πλάτη', chest:'Στήθος', arms:'Ώμοι και χέρια', core:'Κοιλιακοί'};
+const AVF = {glutes:'Γλουτοί', legs:'Πόδια', back:'Πλάτη', chest:'Στήθος', arms:'Ώμοι και χέρια', core:'Κοιλιακοί', all:'Όλο το σώμα'};
 const AVG = {glutes:'glutes', quads:'legs', hams:'legs', calves:'legs', back:'back', chest:'chest', shoulders:'arms', biceps:'arms', triceps:'arms', abs:'core'};
 function avFocus(k) {
-  const upto = S.workouts.filter(w => w.date <= k), st = muscleStats(upto, dateOf(k).getTime()), from = addD(k, -55), wk = {};
+  const upto = S.workouts.filter(w => w.date <= k), from = addD(k, -55), wk = {};
   for (const w of upto) if (w.date >= from) for (const it of w.items) for (const [m, f] of Object.entries(EX[it.ex].m)) wk[m] = (wk[m] || 0) + it.sets.length * f / 8;
-  let top = null; for (const m of Object.keys(AVG)) if (st[m].sets > (top ? st[top].sets : 0)) top = m;
+  // Ο πρώτος μυς της άσκησης είναι ο στόχος της. Οι υπόλοιποι μετρούν μισό, αλλιώς το κάθισμα θα έβγαινε πάντα «γλουτοί»
+  const n = {}, last = {};
+  for (const w of upto) if (w.date >= addD(k, -6)) for (const it of w.items) Object.entries(EX[it.ex].m).forEach(([m, f], i) => { n[m] = (n[m] || 0) + it.sets.length * (i ? f / 2 : 1); if (!i && !(last[m] > w.date)) last[m] = w.date; });
+  // Ισοπαλία: κερδίζει η πιο πρόσφατη προπόνηση. Αν μένουν πολλές ομάδες, γυμνάστηκε όλο το σώμα
+  const most = Math.max(0, ...Object.values(n)), tied = Object.keys(n).filter(m => n[m] === most), day = tied.map(m => last[m] || '').sort().pop(), tops = [...new Set(tied.filter(m => (last[m] || '') === day).map(m => AVG[m]))];
   const load = ms => { const x = ms.map(m => wk[m] || 0).sort((a, b) => b - a); return clamp((x[0] + x[1]) / 20, 0, 1); };
-  return {focus:top ? AVG[top] : 'rest', low:load(['glutes', 'quads', 'hams']), upr:load(['back', 'shoulders', 'chest', 'biceps', 'triceps'])};
+  return {focus:!most ? 'rest' : tops.length > 1 ? 'all' : tops[0], low:load(['glutes', 'quads', 'hams']), upr:load(['back', 'shoulders', 'chest', 'biceps', 'triceps'])};
 }
 /* Κλειστή καμπύλη γύρω από κεντρική γραμμή με σημεία [x, y, ημιπλάτος] */
 function tube(p) {
@@ -1082,6 +1086,7 @@ function femAvatarSVG(o, id) {
   const T1 = mirror([[0, 121], [9, 123], [sw - 4, 129], [sw - .5, 137], [cw, 154], [ww, 177], [ww + 3 - e * 2, 187], [hw - 1, 204], [hw - 3, sq ? 216 + e * 14 : 216], [0, sq ? 222 + e * 16 : 220]]), nk = back ? 129 : 134, sh = sw * .68;
   const hips = `<path d="${mirror([[0, 185], [ww + 1.5, 184], [ww + 3 - e * 2, 188], [hw - 1, 204], [hw - 3, sq ? 216 + e * 14 : 216], [0, sq ? 222 + e * 16 : 220]])}" fill="${LG}" stroke="${LG}" stroke-width="1.6"/>`;
   const r = hw / 2 - 1.2, seat = back ? [-1, 1].map(s => (F === 'glutes' ? p1(spline([[s * 2, 199], [s * r * .9, 192], [s * (2 * r - 1), 201], [s * 2 * r, 211 + low], [s * (r + 1), 221 + low * 2], [s * 2.5, 216 + low]], true)) : '') + line(`M${s * 3},${219 + low * 1.5}Q${s * (r + 1)},${225 + low * 2} ${s * (2 * r - 1)},${214 + low}`, LD, 2.2)).join('') + line('M0,196V217', LD, 2.2) : '';
+  const blades = F === 'glutes' ? [-1, 1].map(s => line(`M${s * 5},141Q${s * 7},152 ${s * (cw - 9)},155`, GD, 2.2)).join('') + line('M0,146V178', GD, 2.2) : '';
   const zone = F === 'core' ? p1(mirror([[0, 160], [9, 160], [11, 172], [9, 190], [0, 199]])) + line('M0,162V195M-8,171h16M-8,181h16', '#fff', 1.8, 'opacity=".75"')
     : F === 'back' ? [-1, 1].map(s => p1(spline([[s * 3, 140], [s * (sw - 7), 139], [s * (cw - 1.5), 154], [s * (ww - 3), 170], [s * 3, 178]], true))).join('') + line('M0,138V178', '#fff', 1.8, 'opacity=".6"')
     : sq ? [-1, 1].map(s => p1(tube([[s * (lx + 18), 211, 8 + e * 4], [s * (lx + 24), 215, 8.5 + e * 4], [s * (lx + 31), 222, 6]]))).join('')
@@ -1117,7 +1122,7 @@ function femAvatarSVG(o, id) {
   const nw = 7 + e * 6 + m, neck = `<path d="${mirror([[0, 108], [nw, 110], [nw + .5, 121], [nw + 5, 125], [0, back ? 127 : 131]])}" fill="${SD}"/>`;
   return `<defs><clipPath id="${id}c"><path d="${T1}"/></clipPath><radialGradient id="${id}g"><stop offset="0" stop-color="#ffd166"/><stop offset=".65" stop-color="#ff9f43"/><stop offset="1" stop-color="#ff9f43" stop-opacity=".4"/></radialGradient></defs>
   <ellipse cx="0" cy="328" rx="${(sq ? 66 : 46) + e * 24}" ry="6.5" fill="#000" opacity=".32"/>${leg(-1)}${leg(1)}
-  <g transform="translate(0,${dy})"><g class="av-breath">${bar}${back ? arms : pony}<path d="${T1}" fill="${SK}"/><g clip-path="url(#${id}c)"><path d="M-14,118Q-13,${nk} 0,${nk}Q13,${nk} 14,118L19,118Q${sh},138 ${sw + 15},150L90,160V190H-90V160L${-sw - 15},150Q${-sh},138 -19,118Z" fill="${G}"/>${back || F === 'chest' ? '' : line(`M${-cw * .62},154Q${-cw * .32},160 -3,155M${cw * .62},154Q${cw * .32},160 3,155`, GD, 2, 'opacity=".75"')}${abs}</g>${hips}${seat}${zone}${neck}${back ? '' : arms}${bells}
+  <g transform="translate(0,${dy})"><g class="av-breath">${bar}${back ? arms : pony}<path d="${T1}" fill="${SK}"/><g clip-path="url(#${id}c)"><path d="M-14,118Q-13,${nk} 0,${nk}Q13,${nk} 14,118L19,118Q${back ? 8 : sh},${back ? 146 : 138} ${sw + 15},${back ? 158 : 150}L90,${back ? 166 : 160}V190H-90V${back ? 166 : 160}L${-sw - 15},${back ? 158 : 150}Q${back ? -8 : -sh},${back ? 146 : 138} -19,118Z" fill="${G}"/>${back || F === 'chest' ? '' : line(`M${-cw * .62},154Q${-cw * .32},160 -3,155M${cw * .62},154Q${cw * .32},160 3,155`, GD, 2, 'opacity=".75"')}${abs}${blades}</g>${hips}${seat}${zone}${neck}${back ? '' : arms}${bells}
   <g transform="translate(0,${tired * 3}) rotate(${tired > .35 ? tired * 4 : F === 'rest' ? 3 : 0} 0 ${hy + 38})"><path d="${skull}" fill="${HR}"/>${ears}<path d="${face}" fill="${SK}"/>${eye(-1)}${eye(1)}${mouth}${hair}${back ? pony : ''}${tired > .35 ? `<path class="av-sweat" d="M${back ? -34 : 34},${hy - 20}q7,10 0,14q-7,-4 0,-14z" fill="#7dd3fc"/>` : ''}</g></g></g>`;
 }
 function avatarSVG(o, id = 'av') { return fem() ? femAvatarSVG(o, id) : manAvatarSVG(o, id); }
@@ -1145,6 +1150,7 @@ function manAvatarSVG(o, id) {
   const pecs = back ? '' : line(`M${-cw * .72},152Q${-cw * .36},${160 + m * 4} -2,155M${cw * .72},152Q${cw * .36},${160 + m * 4} 2,155M0,143V154`, GD, 2.2, `opacity="${.45 + m * .45}"`);
   const abs = !back && F !== 'core' && def > .05 ? line('M0,164V184M-8,169h5M3,169h5M-8,178h5M3,178h5', GD, 2, `opacity="${def}"`) : '';
   const r = hw / 2 - 1, seat = back ? [-1, 1].map(s => (F === 'glutes' ? p1(spline([[s * 2, 200], [s * r * .9, 195], [s * (2 * r - 2), 202], [s * (2 * r - 1), 212], [s * (r + 1), 221], [s * 2.5, 217]], true)) : '') + line(`M${s * 3},220Q${s * (r + 1)},226 ${s * (2 * r - 2)},216`, LD, 2.2)).join('') + line('M0,198V218', LD, 2.2) : '';
+  const blades = F === 'glutes' ? [-1, 1].map(s => line(`M${s * 5},141Q${s * 7},152 ${s * (cw - 9)},155`, GD, 2.2)).join('') + line('M0,146V178', GD, 2.2) : '';
   const zone = F === 'core' ? p1(mirror([[0, 161], [10, 161], [12, 173], [10, 187], [0, 190]])) + line('M0,163V188M-9,171h18M-9,180h18', '#fff', 1.8, 'opacity=".75"')
     : F === 'back' ? [-1, 1].map(s => p1(spline([[s * 3, 140], [s * (sw - 9), 137], [s * (cw - 1.5), 154], [s * (ww - 3), 174], [s * 3, 183]], true))).join('') + line('M0,138V183', '#fff', 1.8, 'opacity=".6"')
     : F === 'chest' ? [-1, 1].map(s => p1(spline([[s * 2, 140], [s * (sw - 12), 138], [s * (cw - 4), 149], [s * 12, 158], [s * 2, 154]], true))).join('')
@@ -1176,7 +1182,7 @@ function manAvatarSVG(o, id) {
   const nw = 9.5 + m * 3 + e * 6, neck = `<path d="${mirror([[0, 108], [nw, 110], [nw + 1, 120], [nw + 6, 124], [0, back ? 126 : 131]])}" fill="${SD}"/>`;
   return `<defs><clipPath id="${id}c"><path d="${T1}"/></clipPath><radialGradient id="${id}g"><stop offset="0" stop-color="#ffd166"/><stop offset=".65" stop-color="#ff9f43"/><stop offset="1" stop-color="#ff9f43" stop-opacity=".4"/></radialGradient></defs>
   <ellipse cx="0" cy="328" rx="${(sq ? 68 : 52) + e * 24}" ry="6.5" fill="#000" opacity=".32"/>${leg(-1)}${leg(1)}
-  <g transform="translate(0,${dy})"><g class="av-breath">${bar}${back ? arms : ''}<path d="${T1}" fill="${SK}"/><g clip-path="url(#${id}c)"><path d="M-15,116Q-14,${nk} 0,${nk}Q14,${nk} 15,116L22,116Q${sh},138 ${sw + 18},152L99,160V194H-99V160L${-sw - 18},152Q${-sh},138 -22,116Z" fill="${G}"/>${F === 'chest' ? '' : pecs}${abs}</g>${hips}${seat}${zone}${neck}${back ? '' : arms}${bells}
+  <g transform="translate(0,${dy})"><g class="av-breath">${bar}${back ? arms : ''}<path d="${T1}" fill="${SK}"/><g clip-path="url(#${id}c)"><path d="M-15,116Q-14,${nk} 0,${nk}Q14,${nk} 15,116L22,116Q${back ? 10 : sh},${back ? 148 : 138} ${sw + 18},${back ? 161 : 152}L99,${back ? 168 : 160}V194H-99V${back ? 168 : 160}L${-sw - 18},${back ? 161 : 152}Q${back ? -10 : -sh},${back ? 148 : 138} -22,116Z" fill="${G}"/>${F === 'chest' ? '' : pecs}${abs}${blades}</g>${hips}${seat}${zone}${neck}${back ? '' : arms}${bells}
   <g transform="translate(0,${tired * 3}) rotate(${tired > .35 ? tired * 4 : F === 'rest' ? -2 : 0} 0 ${hy + 38})"><path d="${skull}" fill="${HR}"/>${back ? '' : ears}<path d="${face}" fill="${SK}"/>${eye(-1)}${eye(1)}${mouth}${hair}${back ? ears : ''}${tired > .35 ? `<path class="av-sweat" d="M${back ? -34 : 34},${hy - 16}q7,10 0,14q-7,-4 0,-14z" fill="#7dd3fc"/>` : ''}</g></g></g>`;
 }
 /* ── Κάρτα άβαταρ ── */
@@ -2040,7 +2046,7 @@ function vHorm() {
 }
 
 /* ═════════════ 15. ΡΥΘΜΙΣΕΙΣ, IMPORT / EXPORT ═════════════ */
-const VER = '4.4';
+const VER = '4.5';
 function settingsSheet() {
   const t = {...T(), weight:bodyW()}, f = (k, n, u, int) => `<label class="fld"><span class="lbl">${n}</span><input class="in" inputmode="${int ? 'numeric' : 'decimal'}" name="${k}" value="${String(t[k]).replace('.', ',')}" ${k === 'protein' && t.protAuto ? 'disabled style="opacity:.6"' : ''} style="padding-right:46px"><span class="unit">${u}</span></label>`;
   sheet('Ρυθμίσεις', `<form id="sf" data-form="settings"><p class="lbl">Φύλο</p><div class="seg mb-3" id="sexseg">${[['m', 'Άνδρας'], ['f', 'Γυναίκα']].map(([k, n]) => `<button type="button" data-act="sex" data-id="${k}" aria-pressed="${t.sex === k}">${n}</button>`).join('')}</div>${t.sex === 'f' ? `<button type="button" class="btn w-full mb-3" data-act="wom">${ic('calendar-heart')}Στόχος, προπόνηση και κύκλος</button>` : '<p id="womhint" class="mute text-sm mb-3" hidden>Μετά την Αποθήκευση θα σε ρωτήσω για στόχο, προπόνηση και κύκλο.</p>'}<div class="grid grid-cols-2 gap-3">${f('height', 'Ύψος', 'cm', 1)}${f('weight', 'Τωρινό βάρος', 'kg')}<label class="fld"><span class="lbl">Λίπος (προαιρετικά)</span><input class="in" inputmode="decimal" name="bodyFat" placeholder="π.χ. 22" value="${bodyF() ? String(bodyF()).replace('.', ',') : ''}" style="padding-right:46px"><span class="unit">%</span></label>${f('goalWeight', 'Στόχος βάρους', 'kg')}${f('kcal', 'Θερμίδες / ημέρα', 'kcal', 1)}${f('protein', 'Πρωτεΐνη / ημέρα', 'g', 1)}${f('sleep', 'Στόχος ύπνου', 'ώρες')}${f('steps', 'Βήματα / ημέρα', '', 1)}${f('perWeek', 'Προπονήσεις / εβδ.', '', 1)}</div>
