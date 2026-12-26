@@ -1765,6 +1765,7 @@ function vHorm() {
 }
 
 /* ═════════════ 15. ΡΥΘΜΙΣΕΙΣ, IMPORT / EXPORT ═════════════ */
+const VER = '4.1';
 function settingsSheet() {
   const t = {...T(), weight:bodyW()}, f = (k, n, u, int) => `<label class="fld"><span class="lbl">${n}</span><input class="in" inputmode="${int ? 'numeric' : 'decimal'}" name="${k}" value="${String(t[k]).replace('.', ',')}" ${k === 'protein' && t.protAuto ? 'disabled style="opacity:.6"' : ''} style="padding-right:46px"><span class="unit">${u}</span></label>`;
   sheet('Ρυθμίσεις', `<form id="sf" data-form="settings"><p class="lbl">Φύλο</p><div class="seg mb-3" id="sexseg">${[['m', 'Άνδρας'], ['f', 'Γυναίκα']].map(([k, n]) => `<button type="button" data-act="sex" data-id="${k}" aria-pressed="${t.sex === k}">${n}</button>`).join('')}</div>${t.sex === 'f' ? `<button type="button" class="btn w-full mb-3" data-act="wom">${ic('calendar-heart')}Στόχος, προπόνηση και κύκλος</button>` : '<p id="womhint" class="mute text-sm mb-3" hidden>Μετά την Αποθήκευση θα σε ρωτήσω για στόχο, προπόνηση και κύκλο.</p>'}<div class="grid grid-cols-2 gap-3">${f('height', 'Ύψος', 'cm', 1)}${f('weight', 'Τωρινό βάρος', 'kg')}<label class="fld"><span class="lbl">Λίπος (προαιρετικά)</span><input class="in" inputmode="decimal" name="bodyFat" placeholder="π.χ. 22" value="${bodyF() ? String(bodyF()).replace('.', ',') : ''}" style="padding-right:46px"><span class="unit">%</span></label>${f('goalWeight', 'Στόχος βάρους', 'kg')}${f('kcal', 'Θερμίδες / ημέρα', 'kcal', 1)}${f('protein', 'Πρωτεΐνη / ημέρα', 'g', 1)}${f('sleep', 'Στόχος ύπνου', 'ώρες')}${f('steps', 'Βήματα / ημέρα', '', 1)}${f('perWeek', 'Προπονήσεις / εβδ.', '', 1)}</div>
@@ -1778,7 +1779,7 @@ function settingsSheet() {
     <div class="grid gap-2"><label class="btn" style="cursor:pointer">${ic('watch')}Εισαγωγή Ύπνου από CSV (Huawei / Health Sync)<input type="file" accept=".csv,text/csv,text/plain" data-in="csv" class="sr-only"></label><button class="btn btn-s" data-act="csvSample">Λήψη υποδείγματος CSV</button></div><div id="csvmsg" class="mt-2"></div>
     <h3 class="disp mt-7 mb-3" style="font-size:21px">Δεδομένα</h3><p id="bkat" class="mute text-sm mb-3">${bkTxt()}</p><div class="grid grid-cols-2 gap-2"><button class="btn" data-act="export">${ic('download')}Export JSON</button><label class="btn" style="cursor:pointer">${ic('upload')}Import JSON<input type="file" accept=".json,application/json" data-in="json" class="sr-only"></label></div>
     <div class="grid gap-2 mt-2">${S.demo ? `<button class="btn" data-act="endDemo">Τέλος demo</button>` : `<button class="btn" data-act="demo">${ic('database')}Φόρτωση Demo Δεδομένων (30 ημερών)</button>`}<button class="btn btn-d" data-act="wipe">${ic('trash-2')}Καθαρισμός για πραγματική έναρξη</button></div>
-    ${installEvt ? `<button class="btn btn-p w-full mt-2" data-act="install">${ic('download')}Εγκατάσταση ως εφαρμογή</button>` : ''}<p class="dim text-xs mt-3">Όλα μένουν μόνο σε αυτή τη συσκευή. Κάνε Export κάθε τόσο, γιατί το καθάρισμα του browser τα σβήνει.</p>`);
+    ${installEvt ? `<button class="btn btn-p w-full mt-2" data-act="install">${ic('download')}Εγκατάσταση ως εφαρμογή</button>` : ''}<p class="dim text-xs mt-3">Όλα μένουν μόνο σε αυτή τη συσκευή. Κάνε Export κάθε τόσο, γιατί το καθάρισμα του browser τα σβήνει.</p><p class="dim text-xs mt-2">Έκδοση ${VER}</p>`);
   hint();
 }
 const formVals = () => { const o = {}; for (const i of document.querySelectorAll('#sf input[name]')) o[i.name] = parseN(i.value, ['height','kcal','protein','steps','perWeek'].includes(i.name)); return o; };
@@ -2019,7 +2020,13 @@ render();
 { const e = +store.get(LSR); if (e > Date.now() && e < Date.now() + 36e5) runTimer(e); else store.del(LSR); }
 /* Ζήτα από τον browser να μη σβήσει μόνος του τα δεδομένα όταν γεμίσει ο χώρος */
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch {}
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+/* Νέα έκδοση: έλεγχος σε κάθε άνοιγμα, και ανανέωση μόνη της όταν δεν γράφεις κάτι */
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker, had = !!sw.controller; let fresh = false;
+  const swap = () => { const a = document.activeElement; if (fresh && !$('#modal').innerHTML && !(a && a.matches('input,select,textarea'))) { fresh = false; location.reload(); } };
+  sw.addEventListener('controllerchange', () => { if (had) { fresh = true; swap(); } });
+  sw.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (fresh) swap(); else r.update().catch(() => {}); })).catch(() => {});
+}
 </script>
 </body>
 </html>
