@@ -1,5 +1,5 @@
 // Κρατά την εφαρμογή διαθέσιμη χωρίς ίντερνετ. Δεν αγγίζει τις καταγραφές.
-const CACHE = 'cutting-os-4.2', FILES = ['./', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'cutting-os-4.3', FILES = ['./', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache:'reload'})))).then(() => self.skipWaiting())));
 // Οι εκδόσεις 1 και 4 δεν ανανεώνονται μόνες τους, οπότε τις ανανεώνει αυτό το αρχείο. Χωρίς await στο navigate: περιμένει να τελειώσει το activate.
 const LEGACY = ['cutting-os-0d8a242c75', 'cutting-os-3e573f89f1'];
