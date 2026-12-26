@@ -169,6 +169,8 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
   .upg{position:fixed;inset:0;z-index:70;background:radial-gradient(circle at 50% 38%,rgba(16,185,129,.32),transparent 62%),#070b13;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center;overflow:auto;animation:fd .3s}
   .upg h2{font-size:clamp(38px,11vw,68px);animation:pop .6s cubic-bezier(.2,1.6,.4,1) both} @keyframes pop{from{transform:scale(.5);opacity:0}}
   .upg .hit{animation:pulse 1.1s ease-in-out 4 .35s} @keyframes pulse{50%{filter:drop-shadow(0 0 14px #6ee7b7) brightness(1.7)}}
+  .pan>summary{min-height:32px} .pan>summary .chev svg{width:20px;height:20px;color:var(--mute)}
+  .kopt{width:100%;text-align:left;justify-content:flex-start} .kopt.ok{border-color:var(--ok);background:rgba(16,185,129,.16)} .kopt.no{border-color:var(--bad);background:rgba(244,63,94,.12)} .kopt:disabled{cursor:default}
   .rlist{display:grid;column-gap:16px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)} @media(max-width:349px){.rlist{grid-template-columns:minmax(0,1fr)}}
   .avseg{grid-column:1/-1} .avcard{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:center}
   .avstage{display:block;width:100%;border-radius:18px;background:radial-gradient(75% 60% at 50% 42%,rgba(16,185,129,.26),transparent 72%),linear-gradient(#16223a 0 88%,#1d2b47 88%);overflow:hidden}
@@ -236,7 +238,7 @@ const MUSCLES = {
   back: 'Πλάτη', triceps: 'Τρικέφαλοι', glutes: 'Γλουτοί', hams: 'Οπίσθιοι μηριαίοι', calves: 'Γάμπες'
 };
 const MK = Object.keys(MUSCLES);
-const EQ = {db: 'Αλτήρες', bar: 'Μονόζυγο', pul: 'Τροχαλία', bag: 'Σάκος', bw: 'Σωματικό βάρος'};
+const EQ = {gym: 'Γυμναστήριο', db: 'Αλτήρες', bar: 'Μονόζυγο', pul: 'Τροχαλία', bag: 'Σάκος', bw: 'Σωματικό βάρος'};
 /* kind: load = κιλά, bw = σωματικό βάρος (frac), plus = σωματικό + έξτρα κιλά, time = δευτ., bag = λεπτά
    n = πλήθος αλτήρων, uni = ανά πλευρά, m = {μυς: 1 κύριος / 0.5 βοηθητικός}, o = σειρά στην προπόνηση */
 const EX = {
@@ -267,6 +269,21 @@ const EX = {
   legraise: {n:'Άρσεις ποδιών στο μονόζυγο', eq:'bar', kind:'bw', frac:.35, m:{abs:1}, r:[6,15], o:5, tip:'Γόνατα λυγισμένα αν χρειάζεται. Χωρίς αιώρηση.'},
   crunch:   {n:'Ροκανίσματα στην τροχαλία', eq:'pul', kind:'load', c:1, kg:14, m:{abs:1}, r:[10,20], o:5, tip:'Λύγισε τη σπονδυλική στήλη, όχι τους γοφούς.'},
   plank:    {n:'Σανίδα', eq:'bw', kind:'time', frac:.4, m:{abs:1}, r:[30,60], reps:40, o:5, tip:'Γλουτοί σφιχτοί, μην κρατάς την ανάσα σου.'},
+  hipthrust:{n:'Hip thrust με μπάρα', eq:'gym', kind:'load', c:1, kg:30, m:{glutes:1,hams:.5}, r:[8,15], o:1, tip:'Πλάτη στον πάγκο, πηγούνι μέσα, παύση 1 δευτ. πάνω.'},
+  legpress: {n:'Πρέσα ποδιών', eq:'gym', kind:'load', c:1, kg:40, m:{quads:1,glutes:.5}, r:[10,15], o:1, tip:'Μην κλειδώνεις τα γόνατα και μη σηκώνεται η λεκάνη.'},
+  squat:    {n:'Κάθισμα με μπάρα', eq:'gym', kind:'load', c:1, kg:20, m:{quads:1,glutes:1}, r:[6,12], o:1, tip:'Στήσε τις μπάρες ασφαλείας. Η άδεια μπάρα ζυγίζει συνήθως 20 kg.'},
+  legcurl:  {n:'Κάμψεις μηριαίων στο μηχάνημα', eq:'gym', kind:'load', c:1, kg:15, m:{hams:1}, r:[10,15], o:3, tip:'Αργό κατέβασμα σε 3 δευτ.'},
+  legext:   {n:'Εκτάσεις τετρακεφάλων στο μηχάνημα', eq:'gym', kind:'load', c:1, kg:15, m:{quads:1}, r:[10,15], o:3, tip:'Παύση 1 δευτ. πάνω, χωρίς φόρα.'},
+  pulldown: {n:'Έλξεις τροχαλίας μπροστά (lat pulldown)', eq:'gym', kind:'load', c:1, kg:20, m:{back:1,biceps:.5}, r:[8,15], o:2, tip:'Στήθος ψηλά, τράβα τους αγκώνες προς τα κάτω.'},
+  seatrow:  {n:'Κωπηλατική στο μηχάνημα', eq:'gym', kind:'load', c:1, kg:20, m:{back:1,biceps:.5}, r:[8,15], o:2, tip:'Ώμοι κάτω, παύση 1 δευτ. πίσω.'},
+  chestpress:{n:'Πιέσεις στήθους στο μηχάνημα', eq:'gym', kind:'load', c:1, kg:12, m:{chest:1,triceps:.5}, r:[8,15], o:2, tip:'Λαβές στο ύψος του στήθους, ωμοπλάτες πίσω.'},
+  shpress:  {n:'Πιέσεις ώμων στο μηχάνημα', eq:'gym', kind:'load', c:1, kg:8, m:{shoulders:1,triceps:.5}, r:[8,15], o:2, tip:'Μην καμπουριάζεις τη μέση, κράτα την πλάτη στο στήριγμα.'},
+  bwsquat:  {n:'Καθίσματα χωρίς βάρος', eq:'bw', fo:1, kind:'bw', frac:.65, m:{quads:1,glutes:.5}, r:[12,25], o:1, tip:'Κατέβα σε 3 δευτ., φτέρνες κάτω.'},
+  bwlunge:  {n:'Προβολές προς τα πίσω χωρίς βάρος', eq:'bw', fo:1, kind:'bw', uni:1, frac:.6, m:{quads:1,glutes:1}, r:[8,15], o:1, tip:'Βάρος στο μπροστινό πόδι, κορμός όρθιος.'},
+  hipbridge:{n:'Γέφυρα γλουτών', eq:'bw', fo:1, kind:'bw', frac:.5, m:{glutes:1,hams:.5}, r:[12,25], o:2, tip:'Σφίξε τους γλουτούς πάνω για 2 δευτ.'},
+  hamwalk:  {n:'Γέφυρα με βηματισμό (μηριαίοι)', eq:'bw', fo:1, kind:'bw', frac:.4, m:{hams:1,glutes:.5}, r:[8,15], o:3, tip:'Από τη γέφυρα, περπάτα τις φτέρνες μακριά και πίσω.'},
+  superman: {n:'Superman (πλάτη)', eq:'bw', fo:1, kind:'bw', frac:.3, m:{back:1}, r:[10,20], o:3, tip:'Μπρούμυτα, σήκωσε στήθος και χέρια, βλέμμα στο πάτωμα.'},
+  pikepush: {n:'Κάμψεις pike για ώμους', eq:'bw', fo:1, kind:'bw', frac:.45, m:{shoulders:1,triceps:.5}, r:[5,12], o:2, tip:'Γοφοί ψηλά, κεφάλι ανάμεσα στα χέρια. Πιο εύκολα με χέρια σε πάγκο.'},
   jumpsq:   {n:'Άλματα από κάθισμα (squat jumps)', eq:'bw', kind:'bw', plyo:1, frac:.6, m:{quads:.5,glutes:.5}, r:[5,8], o:1, tip:'Μαλακή προσγείωση, γόνατα στη γραμμή των ποδιών. Σταμάτα μόλις πέσει η ταχύτητα.'},
   plyopush: {n:'Εκρηκτικές κάμψεις', eq:'bw', kind:'bw', plyo:1, frac:.6, m:{chest:.5,triceps:.5}, r:[4,8], o:1, tip:'Σπρώξε γρήγορα ώστε να ξεκολλήσουν οι παλάμες. Πιο εύκολα με χέρια σε πάγκο.'},
   baghiit:  {n:'Εκρηκτικοί γύροι στον σάκο (HIIT)', eq:'bag', kind:'bag', m:{}, r:[2,3], reps:3, o:6, tip:'10″ γρήγοροι συνδυασμοί, 20″ χαλαρά. Φόρα γάντια ή μπαντάζ.'},
@@ -310,6 +327,77 @@ const R = [
    s:['Χτύπα cottage, γιαούρτι και whey στο μπλέντερ.','Βάλε σε ποτήρι και σκέπασε με τα μούρα.']}
 ].map(r => ({...r, kcal: Math.round(sum(r.i.map(([, f, g]) => F[f][0] * g / 100)) / 5) * 5, p: Math.round(sum(r.i.map(([, f, g]) => F[f][1] * g / 100)))}));
 
+/* Τρόφιμα για γρήγορη καταγραφή: [όνομα, κατηγορία, [kcal, πρωτεΐνη, υδατάνθρακες, λίπος] ανά 100 g, μερίδες (η πρώτη είναι η προεπιλογή)].
+   Τυπικές τιμές για έτοιμο προς κατανάλωση τρόφιμο, εκτός αν γράφει αλλιώς */
+const QC = {p:'Πρωτεΐνη', c:'Υδατάνθρακες', v:'Λαχανικά', g:'Φρούτα', d:'Γαλακτοκομικά', f:'Λιπαρά', o:'Έτοιμα', x:'Ποτά, γλυκά'};
+const QF = [
+  ['Κοτόπουλο στήθος', 'p', [165, 31, 0, 3.6], [['1 παλάμη', 120], ['½ παλάμη', 60], ['1½ παλάμη', 180]]],
+  ['Κοτόπουλο μπούτι', 'p', [209, 26, 0, 10.9], [['1 παλάμη', 120], ['½ παλάμη', 60], ['1½ παλάμη', 180]]],
+  ['Μοσχάρι άπαχο', 'p', [200, 29, 0, 9], [['1 παλάμη', 120], ['½ παλάμη', 60], ['1½ παλάμη', 180]]],
+  ['Μπιφτέκι μοσχαρίσιο', 'p', [235, 24, 3, 14], [['1 μέτριο', 100], ['2 μέτρια', 200], ['1 μικρό', 60]]],
+  ['Χοιρινή μπριζόλα', 'p', [240, 27, 0, 14], [['1 μέτρια', 150], ['½ μέτρια', 75], ['1 μεγάλη', 220]]],
+  ['Σολομός', 'p', [206, 22, 0, 12.4], [['1 παλάμη', 120], ['½ παλάμη', 60], ['1½ παλάμη', 180]]],
+  ['Ψάρι άσπρο ψητό', 'p', [115, 24, 0, 1.8], [['1 παλάμη', 130], ['½ παλάμη', 65], ['2 παλάμες', 260]]],
+  ['Τόνος σε νερό', 'p', [110, 25, 0, 0.8], [['1 κονσέρβα', 110], ['½ κονσέρβα', 55], ['2 κονσέρβες', 220]]],
+  ['Γαρίδες', 'p', [99, 23, 0.2, 0.5], [['1 φλιτζάνι', 130], ['½ φλιτζάνι', 65], ['2 φλιτζάνια', 260]]],
+  ['Αυγά', 'p', [146, 12.6, 0.8, 10], [['2 αυγά', 110], ['1 αυγό', 55], ['3 αυγά', 165]]],
+  ['Ασπράδια', 'p', [52, 10.9, 0.7, 0.2], [['3 ασπράδια', 100], ['1 ασπράδι', 33], ['5 ασπράδια', 165]]],
+  ['Γαλοπούλα βραστή', 'p', [100, 19, 2, 2], [['3 φέτες', 60], ['1 φέτα', 20], ['5 φέτες', 100]]],
+  ['Whey', 'p', [390, 78, 7, 6], [['1 μεζούρα', 30], ['½ μεζούρα', 15], ['2 μεζούρες', 60]]],
+  ['Φακές', 'p', [116, 9, 20, 0.4], [['1 πιάτο', 300], ['½ πιάτο', 150], ['1 χούφτα', 80]]],
+  ['Φασολάδα', 'p', [110, 5, 14, 3.8], [['1 πιάτο', 350], ['½ πιάτο', 175], ['1 μεγάλο', 450]]],
+  ['Ρεβίθια', 'p', [164, 8.9, 27, 2.6], [['1 φλιτζάνι', 160], ['½ φλιτζάνι', 80], ['1 χούφτα', 40]]],
+  ['Ρύζι βρασμένο', 'c', [130, 2.7, 28, 0.3], [['1 φλιτζάνι', 160], ['½ φλιτζάνι', 80], ['1 χούφτα', 100]]],
+  ['Μακαρόνια βρασμένα', 'c', [158, 5.8, 31, 0.9], [['1 φλιτζάνι', 140], ['1 πιάτο', 250], ['½ φλιτζάνι', 70]]],
+  ['Πατάτα βραστή ή ψητή', 'c', [90, 2.2, 20, 0.1], [['1 μέτρια', 170], ['1 μικρή', 100], ['1 μεγάλη', 280]]],
+  ['Πατάτες τηγανητές', 'c', [312, 3.4, 41, 15], [['1 μικρή μερίδα', 100], ['1 χούφτα', 50], ['1 μεγάλη μερίδα', 170]]],
+  ['Γλυκοπατάτα', 'c', [90, 2, 20.7, 0.2], [['1 μέτρια', 150], ['1 μικρή', 100], ['1 μεγάλη', 220]]],
+  ['Ψωμί ολικής', 'c', [247, 12, 41, 3.4], [['1 φέτα', 30], ['2 φέτες', 60], ['3 φέτες', 90]]],
+  ['Ψωμί άσπρο', 'c', [265, 9, 49, 3.2], [['1 φέτα', 30], ['2 φέτες', 60], ['3 φέτες', 90]]],
+  ['Πίτα για σουβλάκι', 'c', [290, 8, 48, 7], [['1 πίτα', 80], ['½ πίτα', 40], ['2 πίτες', 160]]],
+  ['Βρώμη', 'c', [372, 13.5, 60, 7], [['½ φλιτζάνι', 40], ['2 κουταλιές', 20], ['1 φλιτζάνι', 80]]],
+  ['Παξιμάδι κρίθινο', 'c', [340, 11, 66, 2.5], [['1 μέτριο', 30], ['2 μέτρια', 60], ['1 μεγάλο', 60]]],
+  ['Χωριάτικη σαλάτα', 'v', [95, 2.6, 4.5, 7.5], [['1 μπολ', 300], ['½ μπολ', 150], ['1 μεγάλο μπολ', 450]]],
+  ['Πράσινη σαλάτα χωρίς λάδι', 'v', [18, 1.4, 3, 0.2], [['1 μπολ', 150], ['½ μπολ', 75], ['1 μεγάλο μπολ', 250]]],
+  ['Μπρόκολο βραστό', 'v', [35, 2.4, 7, 0.4], [['1 φλιτζάνι', 150], ['½ φλιτζάνι', 75], ['2 φλιτζάνια', 300]]],
+  ['Χόρτα βραστά χωρίς λάδι', 'v', [25, 2.4, 4, 0.4], [['1 πιάτο', 250], ['½ πιάτο', 125], ['1 μεγάλο', 350]]],
+  ['Φασολάκια λαδερά', 'v', [85, 1.8, 8, 5.2], [['1 πιάτο', 300], ['½ πιάτο', 150], ['1 μεγάλο', 400]]],
+  ['Ντομάτα', 'v', [18, 0.9, 3.9, 0.2], [['1 μέτρια', 120], ['½ μέτρια', 60], ['1 μεγάλη', 180]]],
+  ['Μήλο', 'g', [52, 0.3, 14, 0.2], [['1 μέτριο', 180], ['½ μέτριο', 90], ['1 μεγάλο', 220]]],
+  ['Μπανάνα', 'g', [89, 1.1, 23, 0.3], [['1 μέτρια', 118], ['½ μέτρια', 60], ['1 μεγάλη', 136]]],
+  ['Πορτοκάλι', 'g', [47, 0.9, 12, 0.1], [['1 μέτριο', 140], ['½ μέτριο', 70], ['1 μεγάλο', 190]]],
+  ['Μούρα ή φράουλες', 'g', [40, 0.8, 9, 0.3], [['1 φλιτζάνι', 150], ['1 χούφτα', 75], ['2 φλιτζάνια', 300]]],
+  ['Σταφύλι', 'g', [69, 0.7, 18, 0.2], [['1 φλιτζάνι', 150], ['1 χούφτα', 75], ['2 φλιτζάνια', 300]]],
+  ['Γιαούρτι στραγγιστό 2%', 'd', [73, 10, 4, 2], [['1 κεσεδάκι', 200], ['½ κεσεδάκι', 100], ['3 κουταλιές', 90]]],
+  ['Γιαούρτι στραγγιστό 10%', 'd', [133, 6, 4, 10], [['1 κεσεδάκι', 200], ['½ κεσεδάκι', 100], ['3 κουταλιές', 90]]],
+  ['Cottage cheese', 'd', [90, 12, 3.4, 3], [['½ κεσεδάκι', 100], ['1 κεσεδάκι', 200], ['3 κουταλιές', 75]]],
+  ['Φέτα', 'd', [265, 14.5, 3, 21.5], [['1 σπιρτόκουτο', 30], ['1 φέτα', 60], ['Λίγη', 15]]],
+  ['Κίτρινο τυρί', 'd', [360, 25, 1.5, 28], [['1 φέτα', 25], ['2 φέτες', 50], ['½ φέτα', 12]]],
+  ['Γάλα 1,5%', 'd', [47, 3.4, 4.8, 1.5], [['1 ποτήρι', 250], ['½ ποτήρι', 125], ['Για τον καφέ', 40]]],
+  ['Ελαιόλαδο', 'f', [900, 0, 0, 100], [['1 κουταλιά', 13], ['1 κουταλάκι', 5], ['2 κουταλιές', 26]]],
+  ['Αμύγδαλα ή καρύδια', 'f', [615, 18, 18, 56], [['1 χούφτα', 30], ['½ χούφτα', 15], ['2 χούφτες', 60]]],
+  ['Φυστικοβούτυρο', 'f', [590, 25, 20, 50], [['1 κουταλιά', 16], ['1 κουταλάκι', 6], ['2 κουταλιές', 32]]],
+  ['Αβοκάντο', 'f', [160, 2, 8.5, 14.7], [['½ αβοκάντο', 75], ['1 αβοκάντο', 150], ['¼ αβοκάντο', 38]]],
+  ['Ελιές', 'f', [145, 1, 4, 15], [['5 ελιές', 20], ['10 ελιές', 40], ['3 ελιές', 12]]],
+  ['Τζατζίκι', 'f', [130, 4, 5, 10.5], [['2 κουταλιές', 50], ['1 κουταλιά', 25], ['1 μερίδα', 120]]],
+  ['Καλαμάκι κοτόπουλο', 'o', [180, 27, 1, 7.5], [['1 καλαμάκι', 80], ['2 καλαμάκια', 160], ['3 καλαμάκια', 240]]],
+  ['Καλαμάκι χοιρινό', 'o', [230, 25, 1, 14], [['1 καλαμάκι', 80], ['2 καλαμάκια', 160], ['3 καλαμάκια', 240]]],
+  ['Πιτόγυρο με όλα', 'o', [215, 9.5, 20, 10.8], [['1 τυλιχτό', 300], ['½ τυλιχτό', 150], ['2 τυλιχτά', 600]]],
+  ['Πίτσα', 'o', [266, 11, 33, 10], [['1 κομμάτι', 110], ['2 κομμάτια', 220], ['3 κομμάτια', 330]]],
+  ['Μουσακάς', 'o', [150, 7, 9.5, 9.5], [['1 κομμάτι', 300], ['½ κομμάτι', 150], ['1 μεγάλο', 400]]],
+  ['Παστίτσιο', 'o', [175, 8.5, 16, 8.5], [['1 κομμάτι', 300], ['½ κομμάτι', 150], ['1 μεγάλο', 400]]],
+  ['Τυρόπιτα', 'o', [310, 9, 26, 19], [['1 μέτρια', 150], ['½ μέτρια', 75], ['1 μεγάλη', 200]]],
+  ['Τοστ με τυρί και γαλοπούλα', 'o', [250, 14, 28, 9], [['1 τοστ', 120], ['½ τοστ', 60], ['2 τοστ', 240]]],
+  ['Μπίρα', 'x', [43, 0.4, 3.5, 0], [['1 μικρή', 330], ['1 μεγάλη', 500], ['1 ποτήρι', 250]]],
+  ['Κρασί', 'x', [84, 0.1, 2.6, 0], [['1 ποτήρι', 150], ['½ ποτήρι', 75], ['2 ποτήρια', 300]]],
+  ['Αναψυκτικό με ζάχαρη', 'x', [42, 0, 10.6, 0], [['1 κουτάκι', 330], ['1 ποτήρι', 250], ['½ λίτρο', 500]]],
+  ['Χυμός πορτοκάλι', 'x', [45, 0.7, 10.4, 0.2], [['1 ποτήρι', 250], ['½ ποτήρι', 125], ['1 μεγάλο', 330]]],
+  ['Μέλι', 'x', [304, 0.3, 82, 0], [['1 κουταλάκι', 7], ['1 κουταλιά', 20], ['2 κουταλιές', 40]]],
+  ['Σοκολάτα γάλακτος', 'x', [535, 7.6, 59, 30], [['2 κομματάκια', 12], ['4 κομματάκια', 24], ['½ πλάκα', 50]]],
+  ['Παγωτό', 'x', [207, 3.5, 24, 11], [['1 μπάλα', 60], ['2 μπάλες', 120], ['3 μπάλες', 180]]]];
+/* Υδατάνθρακες και λίπος ανά 100 g για τα υλικά των συνταγών */
+const FX = {egg:[.8,10],white:[.7,.2],yog:[4,2],cot:[3.4,3],tuna:[0,.8],chick:[0,3.6],beef:[0,5],kef:[4.5,1.5],whey:[7,6],oats:[60,7],ban:[23,.3],berry:[10,.4],tom:[3.9,.2],cuc:[3.6,.1],let:[2.9,.2],pep:[6,.3],spin:[3.6,.4],onion:[9.3,.1],bread:[41,3.4],tort:[50,7],rice:[32,.8],chkp:[18,2.2],feta:[2,14],oil:[0,100],honey:[82,0],cocoa:[16,17],turk:[2,2],shr:[.5,.6],pass:[6,.2],rusk:[66,2.5]};
+for (const r of R) { r.ch = Math.round(sum(r.i.map(([, f, g]) => FX[f][0] * g / 100))); r.f = Math.round(sum(r.i.map(([, f, g]) => FX[f][1] * g / 100))); }
 const TIPS = {
   food: [
     ['Λιγούρες', [
@@ -369,8 +457,13 @@ const TIPS = {
 
 /* ═════════════ 3. ΚΑΤΑΣΤΑΣΗ & ΑΠΟΘΗΚΕΥΣΗ ═════════════ */
 const LS = 'cutting_os_v1', LSB = 'cutting_os_before_demo';
-const DEF = {height:178, weight:85, goalWeight:78, kcal:2100, protein:170, protAuto:true, sleep:7.5, steps:8000, perWeek:3, sex:'m', bodyFat:null, set:false};
-const blank = () => ({v:1, demo:false, settings:{...DEF}, days:{}, workouts:[], draft:null, mode:null});
+const DEF = {height:178, weight:85, goalWeight:78, kcal:2100, protein:170, protAuto:true, sleep:7.5, steps:8000, perWeek:3, sex:'m', bodyFat:null, set:false, rem:true, remSleep:'07:00', remSteps:'21:00', rest:0,
+  wom:false, goal:null, place:'home', eqp:['db'], cyc:null, cycWhy:null, cycLen:28, feel:[]};
+/* Επιτρεπτές ώρες υπενθύμισης: ο ύπνος το πρωί, τα βήματα το βράδυ */
+const REMR = {remSleep:['04:00', '13:30'], remSteps:['17:00', '23:30']};
+const remOK = (k, v) => /^\d\d:\d\d$/.test(v) && v >= REMR[k][0] && v <= REMR[k][1];
+const GK = ['log', 'train', 'sleep', 'prot', 'steps', 'def'];   // είδη εβδομαδιαίου στόχου
+const blank = () => ({v:1, demo:false, settings:{...DEF}, days:{}, workouts:[], draft:null, mode:null, goals:{}, revSeen:null});
 let storageOK = true;
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { storageOK = false; return null; } },
@@ -385,8 +478,13 @@ function clean(raw) {
   const lim = {height:[120,230], weight:[35,300], goalWeight:[35,300], kcal:[1200,6000], protein:[40,400], sleep:[5,11], steps:[1000,50000], perWeek:[1,7]};
   for (const k in lim) o.settings[k] = numOr(s[k], ...lim[k]) ?? DEF[k];
   o.settings.protAuto = s.protAuto !== false; o.settings.set = !!s.set; o.settings.sex = s.sex === 'f' ? 'f' : 'm'; o.settings.bodyFat = numOr(s.bodyFat, 3, 70);
+  const oneOf = (v, l) => l.includes(v) ? v : null, some = (v, l) => Array.isArray(v) ? l.filter(x => v.includes(x)) : null;
+  Object.assign(o.settings, {wom:!!s.wom, goal:oneOf(s.goal, ['lose', 'tone', 'muscle', 'energy']), place:s.place === 'gym' ? 'gym' : 'home', eqp:some(s.eqp, ['db', 'bar', 'pul', 'bag']) || ['db'], cyc:oneOf(s.cyc, ['reg', 'irr', 'none']), cycWhy:oneOf(s.cycWhy, ['contra', 'preg', 'bf', 'meno', 'other']), cycLen:numOr(s.cycLen, 21, 40) ?? 28, feel:some(s.feel, ['energy', 'hunger', 'sleep', 'mood', 'water']) || []});
+  o.settings.rem = s.rem !== false; o.settings.rest = [60, 90, 120].includes(s.rest) ? s.rest : 0; for (const k in REMR) o.settings[k] = remOK(k, s[k]) ? s[k] : DEF[k];
   if (raw.days && typeof raw.days === 'object') for (const k of Object.keys(raw.days)) if (validKey(k)) { const d = cleanDay(raw.days[k]); if (d) o.days[k] = d; }
   if (Array.isArray(raw.workouts)) o.workouts = raw.workouts.map(cleanWk).filter(Boolean).sort((a, b) => a.ts - b.ts);
+  if (raw.goals && typeof raw.goals === 'object') for (const k of Object.keys(raw.goals)) { const g = raw.goals[k]; if (validKey(k) && g && GK.includes(g.k) && numOr(g.n, 1, 7)) o.goals[k] = {k:g.k, n:Math.round(numOr(g.n, 1, 7))}; }
+  if (validKey(String(raw.revSeen))) o.revSeen = raw.revSeen;
   if (raw.mode && ['deload', 'active'].includes(raw.mode.t) && validKey(String(raw.mode.until))) o.mode = {t:raw.mode.t, until:raw.mode.until};
   if (raw.draft && Array.isArray(raw.draft.items)) {
     const it = raw.draft.items.filter(x => x && EX[x.ex]).map(x => ({ex:x.ex, note:String(x.note || ''), target:String(x.target || ''), rest:numOr(x.rest,0,600) ?? 75,
@@ -399,10 +497,14 @@ function cleanDay(d) {
   if (!d || typeof d !== 'object') return null;
   const r = {sleepH:numOr(d.sleepH,0,16), sleepQ:numOr(d.sleepQ,1,5), hScore:numOr(d.hScore,0,100), deep:numOr(d.deep,0,100), rem:numOr(d.rem,0,100),
     kcal:numOr(d.kcal,0,15000), prot:numOr(d.prot,0,800), deficit:['yes','no','binge'].includes(d.deficit) ? d.deficit : null,
-    weight:numOr(d.weight,35,300), fat:numOr(d.fat,3,70), steps:numOr(d.steps,0,120000), bagMin:numOr(d.bagMin,0,300), bagR:numOr(d.bagR,0,100), floor:!!d.floor, foods:[], horm:null, stretch:numOr(d.stretch,0,120), bagHi:!!d.bagHi, bagHiit:numOr(d.bagHiit,0,300), quest:['str','end','spd','flex','rec','cut','active'].includes(d.quest) ? d.quest : null};
+    weight:numOr(d.weight,35,300), fat:numOr(d.fat,3,70), waist:numOr(d.waist,40,200), steps:numOr(d.steps,0,120000), bagMin:numOr(d.bagMin,0,300), bagR:numOr(d.bagR,0,100), floor:!!d.floor, foods:[], horm:null, stretch:numOr(d.stretch,0,120), bagHi:!!d.bagHi, bagHiit:numOr(d.bagHiit,0,300), quest:['str','end','spd','flex','rec','cut','active'].includes(d.quest) ? d.quest : null};
   r.bagHiit = Math.min(r.bagHiit || 0, r.bagMin || 0);
-  if (d.horm && typeof d.horm === 'object') { const h = {}; for (const q of ['s','e','c','n']) { const v = d.horm[q]; h[q] = [0, 1, 2].includes(v) ? v : null; } if (Object.values(h).some(v => v != null)) r.horm = h; }
-  if (Array.isArray(d.foods)) r.foods = d.foods.filter(f => f && f.n).map(f => ({n:String(f.n).slice(0,80), kcal:numOr(f.kcal,0,5000) ?? 0, p:numOr(f.p,0,400) ?? 0}));
+  if (d.horm && typeof d.horm === 'object') { const h = {}; for (const q of ['s','e','c','n']) { const v = d.horm[q]; h[q] = typeof v === 'number' && v >= 0 && v <= 2 ? v : null; } if (Object.values(h).some(v => v != null)) r.horm = h; }
+  r.stepsH = r.steps == null ? null : numOr(d.stepsH, 0, 23);
+  for (const [f, re] of [['hq', /^[secn]\d{1,2}$/], ['kq', /^\d{1,3}$/]]) if (d[f] && typeof d[f] === 'object') { const o = {}; for (const q of Object.keys(d[f])) if (re.test(q) && [0, 1, 2].includes(d[f][q])) o[q] = d[f][q]; if (Object.keys(o).length) r[f] = o; }
+  if (d.per) r.per = true;
+  if (d.fx && typeof d.fx === 'object') { const x = {}; for (const f of ['energy', 'hunger', 'sleep', 'mood', 'water']) if ([0, 1, 2].includes(d.fx[f])) x[f] = d.fx[f]; if (Object.keys(x).length) r.fx = x; }
+  if (Array.isArray(d.foods)) r.foods = d.foods.filter(f => f && f.n).map(f => ({n:String(f.n).slice(0,80), kcal:numOr(f.kcal,0,5000) ?? 0, p:numOr(f.p,0,400) ?? 0, ...(numOr(f.c,0,1000) == null && numOr(f.f,0,1000) == null ? {} : {c:numOr(f.c,0,1000) ?? 0, f:numOr(f.f,0,1000) ?? 0})}));
   return r;
 }
 function cleanWk(w) {
@@ -427,9 +529,116 @@ const wkBag = k => sum(wks(k).flatMap(w => w.items.filter(i => EX[i.ex].kind ===
 const bagMin = k => (day(k).bagMin || 0) + wkBag(k);
 const bagKcal = k => (5.5 * (bagMin(k) - hiitMin(k)) + 7.8 * hiitMin(k)) * bodyW() / 60;  // MET: 5,5 σε ρυθμό, 7,8 σε HIIT
 const stepKcal = st => st * .00057 * bodyW();                   // ~0,57 kcal/kg ανά 1.000 βήματα
-const hasDay = k => { const d = S.days[k]; return !!(d && (d.sleepH != null || d.kcal != null || d.prot != null || d.deficit || d.weight || d.fat || d.steps != null || d.bagMin || d.stretch)) || wks(k).length > 0; };
+const hasDay = k => { const d = S.days[k]; return !!(d && (d.sleepH != null || d.kcal != null || d.prot != null || d.deficit || d.weight || d.fat || d.waist || d.steps != null || d.bagMin || d.stretch)) || wks(k).length > 0; };
 const poorSleep = d => (d.hScore != null && d.hScore < 70) || (d.deep != null && d.deep < 18);
 const FLOOR = {bag:15, steps:7000};
+
+/* ═════════════ 4β. ΓΥΝΑΙΚΕΙΑ ΕΠΙΛΟΓΗ: στόχος, εξοπλισμός, κύκλος ═════════════ */
+const fem = () => T().sex === 'f';
+const preg = () => fem() && T().cyc === 'none' && ['preg', 'bf'].includes(T().cycWhy);
+const lowBMI = () => bmiOf(bodyW()) < 20;
+/* Αν ο στόχος έχει έλλειμμα. Στους άνδρες πάντα, όπως ήταν */
+const cut = () => !fem() || (['lose', 'tone'].includes(T().goal || 'lose') && !preg() && !lowBMI());
+const bagOn = () => !fem() || (T().place === 'home' && T().eqp.includes('bag'));
+const usable = (id, e = EX[id]) => !fem() ? e.eq !== 'gym' && !e.fo : T().place === 'gym' ? e.eq !== 'bag' : e.eq === 'bw' || id === 'calf' || T().eqp.includes(e.eq);
+const startKg = e => !fem() || e.eq === 'gym' ? e.kg : Math.max(1, Math.round(e.kg * .5));
+const maint = w => w * (fem() ? 29 : 31);
+const WG = {lose:['Απώλεια λίπους', 'flame'], tone:['Σύσφιξη', 'sparkles'], muscle:['Μυϊκή ανάπτυξη', 'dumbbell'], energy:['Περισσότερη ενέργεια', 'zap']};
+const WC = {reg:'Σταθερός', irr:'Ακανόνιστος', none:'Δεν έχω περίοδο τώρα'};
+const WY = {contra:'Αντισύλληψη', preg:'Εγκυμοσύνη', bf:'Θηλασμός', meno:'Εμμηνόπαυση', other:'Άλλο / δεν ξέρω'};
+const WF = {energy:['Ενέργεια', 'zap'], hunger:['Πείνα', 'cookie'], sleep:['Ύπνος', 'moon'], mood:['Διάθεση', 'smile'], water:['Κατακράτηση', 'droplets']};
+const wKcal = () => { const m = maint(bodyW()), g = T().goal || 'lose'; return Math.max(1400, Math.round(m * (!cut() ? (g === 'muscle' && !preg() ? 1.08 : 1) : g === 'tone' ? .9 : .82) / 50) * 50); };
+const dnum = k => Math.round(Date.UTC(...k.split('-').map((x, i) => i === 1 ? x - 1 : +x)) / DAY), dgap = (a, b) => dnum(b) - dnum(a);
+/* Πρώτη μέρα κάθε περιόδου. Σταγόνες μέσα στις 10 πρώτες μέρες δεν μετρούν ως νέα */
+function perStarts() { const o = []; let p = null; for (const k of Object.keys(S.days).filter(k => S.days[k].per).sort()) { if (!p || (dgap(p, k) > 2 && dgap(o[o.length - 1], k) > 10)) o.push(k); p = k; } return o; }
+const PH = {men:['Περίοδος', '#fb7185'], fol:['Μετά την περίοδο', '#34d399'], ov:['Μέση του κύκλου', '#fbbf24'], lut:['Δεύτερο μισό', '#8b9cf9'], pre:['Πριν την περίοδο', '#c084fc']};
+const phaseOf = (d, len) => d <= 5 ? 'men' : d < len - 15 ? 'fol' : d <= len - 13 ? 'ov' : d <= len - 5 ? 'lut' : d <= len ? 'pre' : null;
+/* Θέση στον κύκλο. Προβλέπει φάση μόνο σε σταθερό κύκλο. Για περασμένους κύκλους ξέρει το πραγματικό μήκος */
+function cyc(k = today()) {
+  if (!fem() || !['reg', 'irr'].includes(T().cyc)) return null;
+  const all = perStarts(), st = all.filter(s => s <= k), s = st[st.length - 1]; if (!s) return {ask:true};
+  const gaps = st.slice(1).map((x, i) => dgap(st[i], x)).slice(-6), ok = gaps.filter(g => g >= 15 && g <= 60).sort((a, b) => a - b), varied = ok.length >= 3 && ok[ok.length - 1] - ok[0] > 9;
+  const nx = all.find(x => x > k), real = nx && dgap(s, nx), known = real >= 15 && real <= 60, steady = T().cyc === 'reg' && !varied;
+  const len = known ? real : ok.length >= 2 ? ok[ok.length >> 1] : T().cycLen, d = dgap(s, k) + 1, ph = day(k).per ? 'men' : known || steady ? phaseOf(d, len) : d <= 5 ? 'men' : null;
+  let run = 1; for (let j = addD(s, 1), miss = 0; j <= k && miss < 2; j = addD(j, 1)) if (day(j).per) { run = dgap(s, j) + 1; miss = 0; } else miss++;
+  return {s, d, len, ph, steady, varied, gaps, run, next:steady ? addD(s, len) : null, late:steady ? Math.max(0, d - 1 - len) : 0};
+}
+/* Σημάδια που θέλουν γιατρό, όχι ρύθμιση από την εφαρμογή */
+function cycFlag(k = today()) {
+  const c = cyc(k); if (!c || c.ask) return null; const l3 = c.gaps.slice(-3);
+  if (c.d > 90) return ['bad', 'Πάνω από 3 μήνες χωρίς περίοδο', 'Αν δεν ξέχασες να τη γράψεις, σταμάτα το έλλειμμα και μίλησε με γυναικολόγο. Μπορεί να σημαίνει ότι τρως λιγότερο από όσο χρειάζεται το σώμα σου. Αν υπάρχει πιθανότητα, κάνε και τεστ εγκυμοσύνης.'];
+  if (c.run > 8) return ['warn', `Η περίοδος κρατά ${c.run} ημέρες`, 'Πάνω από 8 ημέρες, ειδικά αν επαναλαμβάνεται, είναι λόγος να μιλήσεις με γυναικολόγο.'];
+  if (c.late > 7) return ['warn', `Η περίοδος άργησε ${c.late} ημέρες`, 'Στρες, λίγος ύπνος, πολύ λίγο φαγητό ή έντονη προπόνηση μπορούν να την καθυστερήσουν. Αν υπάρχει πιθανότητα, κάνε τεστ εγκυμοσύνης. Μέχρι να έρθει, μη μεγαλώσεις το έλλειμμα.'];
+  if (l3.filter(g => g < 21 || g > 35).length >= 2) return ['info', 'Οι κύκλοι σου βγαίνουν συχνά εκτός 21–35 ημερών', 'Αξίζει να το πεις στον γυναικολόγο σου. Οι ημερομηνίες που κρατάς εδώ θα τον βοηθήσουν.'];
+  return null;
+}
+const PT = {
+  men:'Η ενέργεια μπορεί να είναι πιο χαμηλή, όχι όμως σε όλες. Αν νιώθεις καλά, προπονήσου κανονικά. Αν πονάς, κάνε πιο ελαφριά προπόνηση ή περπάτημα.',
+  fol:'Πολλές γυναίκες νιώθουν πιο ανάλαφρες αυτές τις μέρες. Αν το νιώθεις κι εσύ, είναι καλή στιγμή να ανεβάσεις κιλά ή επαναλήψεις.',
+  ov:'Συνέχισε με βάση το πώς νιώθεις. Οι μελέτες δεν δείχνουν σταθερή διαφορά στην απόδοση εδώ.',
+  lut:'Η πείνα συχνά ανεβαίνει. Σε μετα-ανάλυση, οι γυναίκες έτρωγαν κατά μέσο όρο περίπου 170 kcal παραπάνω στο δεύτερο μισό του κύκλου.',
+  pre:'Φούσκωμα, πιο βαρύς ύπνος και αλλαγές στη διάθεση είναι συχνά. Η ζυγαριά μπορεί να ανέβει από νερό, όχι από λίπος.'};
+/* Συμβουλές για όσα είπε ότι αλλάζουν, ανά φάση */
+const FT = {
+  energy:{men:'Ενέργεια: ξεκίνα με το ζέσταμα και αποφάσισε μετά. Βάλε και πηγές σιδήρου, όπως κόκκινο κρέας ή φακές με λεμόνι.', fol:'Ενέργεια: βάλε εδώ τις πιο απαιτητικές προπονήσεις, αν σου βγαίνει.', pre:'Ενέργεια: κράτα τα κιλά και κόψε ένα σετ, αντί να χάσεις την προπόνηση.'},
+  hunger:{lut:'Πείνα: πρόσθεσε 100–150 kcal με πρωτεΐνη, π.χ. γιαούρτι με φρούτο. Είναι καλύτερο από μια υπερφαγία.', pre:'Πείνα: έχε έτοιμο ένα σνακ με πρωτεΐνη και λίγη μαύρη σοκολάτα. Μην ξεκινήσεις τώρα πιο αυστηρή δίαιτα.'},
+  sleep:{pre:'Ύπνος: πιο δροσερό δωμάτιο και τελευταίος καφές πριν το μεσημέρι.', men:'Ύπνος: μια ζεστή θερμοφόρα στην κοιλιά μπορεί να βοηθήσει αν σε ξυπνά ο πόνος.'},
+  mood:{pre:'Διάθεση: 20 λεπτά περπάτημα έξω και λιγότερες υποχρεώσεις, αν γίνεται. Αν κάθε μήνα πέφτεις πολύ, μίλησε με γιατρό.', men:'Διάθεση: ήπια κίνηση και παρέα βοηθούν περισσότερο από την πίεση για τέλεια μέρα.'},
+  water:{pre:'Κατακράτηση: μην κρίνεις τη δίαιτα από τη ζυγαριά αυτές τις μέρες.', men:'Κατακράτηση: κορυφώνεται συνήθως την πρώτη μέρα της περιόδου και μετά φεύγει.', fol:'Κατακράτηση: τώρα είναι στο χαμηλότερο. Ζυγίσου και μέτρα μέση αυτές τις μέρες, για να συγκρίνεις κάθε μήνα.'}};
+/* Τι δείχνουν οι δικές της καταγραφές: μέσος όρος δυσκολίας ανά φάση */
+function feelPattern() {
+  const m = {}; for (const k in S.days) { const x = S.days[k].fx; if (!x) continue; const c = cyc(k); if (!c || !c.ph) continue; for (const f in x) ((m[f] = m[f] || {})[c.ph] = m[f][c.ph] || []).push(x[f]); }
+  return T().feel.map(f => { const ps = Object.entries(m[f] || {}).filter(([, v]) => v.length >= 3).map(([p, v]) => [p, avg(v)]).sort((a, b) => b[1] - a[1]); if (ps.length < 2) return null; const d = ps[0][1] - ps[ps.length - 1][1]; return {f, p:ps[0][0], d}; }).filter(Boolean);
+}
+const PHG = {men:'στην περίοδο', fol:'μετά την περίοδο', ov:'στη μέση του κύκλου', lut:'στο δεύτερο μισό', pre:'τις μέρες πριν την περίοδο'};
+function fxHTML(k) {
+  if (!T().feel.length) return ''; const x = day(k).fx || {};
+  return `<div class="grid gap-3 mt-4">${T().feel.map(f => `<div role="group" aria-label="${WF[f][0]}"><p class="lbl flex items-center gap-1.5">${ic(WF[f][1], 'width:15px;height:15px')}${WF[f][0]}</p><div class="seg">${(f === 'hunger' || f === 'water' ? ['Λίγη', 'Μέτρια', 'Πολλή'] : f === 'energy' ? ['Καλή', 'Μέτρια', 'Χαμηλή'] : ['Καλός', 'Μέτριος', 'Δύσκολος'].map(w => f === 'mood' ? w.replace(/ός$/, 'ή').replace('Μέτριος', 'Μέτρια').replace('Δύσκολος', 'Δύσκολη') : w)).map((l, i) => `<button data-act="fx" data-k="${k}" data-id="${f}" data-v="${i}" aria-pressed="${x[f] === i}">${l}</button>`).join('')}</div></div>`).join('')}</div>`;
+}
+const perBtn = k => { const on = day(k).per; return `<button class="btn w-full mt-4" data-act="per" data-k="${k}" aria-pressed="${!!on}" style="${on ? 'background:rgba(251,113,133,.2);border-color:#fb7185' : ''}">${ic(on ? 'check' : 'droplet')}${on ? 'Είχα περίοδο αυτή τη μέρα' : k === today() ? 'Έχω περίοδο σήμερα' : 'Είχα περίοδο αυτή τη μέρα;'}</button>`; };
+function phaseHTML(k) {
+  const c = cyc(k); if (!c) return ''; if (c.ask) return '<p class="mute text-sm mt-3">Γράψε πότε ξεκίνησε η τελευταία σου περίοδος, για να βρω πού βρίσκεσαι στον κύκλο.</p>';
+  const n = c.len, seg = [['men', 5], ['fol', Math.max(0, n - 21)], ['ov', n < 21 ? 0 : 3], ['lut', 8], ['pre', 5]];
+  return `<p class="mt-3"><span class="disp" style="font-size:24px">Ημέρα ${c.d}</span>${c.ph ? `<span class="chip" style="margin-left:10px;vertical-align:4px"><span class="dot" style="background:${PH[c.ph][1]}"></span>${PH[c.ph][0]}</span>` : ''}</p>
+    ${c.steady && n >= 21 ? `<div class="mt-3" style="position:relative;padding-top:9px" role="img" aria-label="Ημέρα ${c.d} από περίπου ${n}"><div class="flex" style="gap:2px">${seg.filter(s => s[1]).map(([p, w]) => `<span style="flex:${w};height:9px;border-radius:5px;background:${PH[p][1]};opacity:${p === c.ph ? 1 : .35}"></span>`).join('')}</div><span style="position:absolute;top:0;left:calc(${clamp((c.d - .5) / n, 0, 1) * 100}% - 5px);border:5px solid transparent;border-top:7px solid #fff"></span></div>` : ''}
+    <p class="mute text-sm mt-2">${c.steady ? (c.late ? `Την περίμενα γύρω στις ${dfmt(c.next)}.` : `Επόμενη περίοδος γύρω στις ${dfmt(c.next)}. Είναι εκτίμηση.`) : c.varied && T().cyc === 'reg' ? 'Οι τελευταίοι κύκλοι σου διαφέρουν πολύ, οπότε δεν προβλέπω φάσεις.' : 'Με ακανόνιστο κύκλο δεν προβλέπω φάσεις. Μέτρα περισσότερο το πώς νιώθεις κάθε μέρα.'}</p>`;
+}
+const phaseTips = k => { const c = cyc(k); if (!c || !c.ph) return ''; const l = T().feel.map(f => FT[f][c.ph]).filter(Boolean); return `<p class="text-sm mt-3">${PT[c.ph]}</p>${l.length ? `<ul class="mute text-sm mt-2 pl-5 m-0 list-disc grid gap-1.5">${l.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}`; };
+/* Κάρτα στην καρτέλα Ορμόνες */
+function cycCard() {
+  if (!fem()) return ''; const k = today(), h = `<h2 class="card-h">${ic('calendar-heart', 'color:#fb7185')}<span class="flex-1">Ο κύκλος μου</span>${T().cyc ? '<button class="btn btn-s" data-act="wom">Αλλαγή</button>' : ''}</h2>`;
+  if (!T().cyc) return `<section class="card" id="cyc">${h}<p class="mute text-sm mt-2">Είναι σταθερός ο κύκλος σου; Απάντησε σε 4 σύντομες ερωτήσεις για να προσαρμοστούν οι συμβουλές σε εσένα.</p><button class="btn btn-p mt-3" data-act="wom">Ξεκίνα</button></section>`;
+  const c = cyc(k), f = cycFlag(k), pt = c ? feelPattern() : [];
+  return `<section class="card" id="cyc">${h}${c ? phaseHTML(k) + phaseTips(k) + perBtn(k) + `<label class="flex items-center gap-3 text-sm mute mt-3"><span class="flex-1">Ξεκίνησε άλλη μέρα;</span><input type="date" class="in" style="width:auto" max="${k}" min="${addD(k, -180)}" data-in="perday" aria-label="Πρώτη μέρα περιόδου"></label>` : `<p class="mute text-sm mt-2">${{contra:'Με ορμονική αντισύλληψη ο φυσικός κύκλος συνήθως δεν ακολουθεί τις ίδιες φάσεις, γι’ αυτό δεν τις προβλέπω.', preg:'Στην εγκυμοσύνη η εφαρμογή δεν βάζει έλλειμμα θερμίδων. Για διατροφή και άσκηση ακολούθησε τον γυναικολόγο σου.', bf:'Στον θηλασμό η εφαρμογή δεν βάζει έλλειμμα θερμίδων. Οι ανάγκες σου είναι αυξημένες, μίλησε με γιατρό ή διαιτολόγο.', meno:'Μετά την εμμηνόπαυση αξίζουν ακόμη περισσότερο τα βάρη και η πρωτεΐνη, για μυς και οστά.', other:'Αν έχει σταματήσει πάνω από 3 μήνες χωρίς να ξέρεις γιατί, μίλησε με γυναικολόγο πριν μπεις σε έλλειμμα.'}[T().cycWhy || 'other']}</p>`}
+    ${f ? `<div class="mt-4">${noteHTML({lvl:f[0], icon:'stethoscope', title:f[1], text:f[2]})}</div>` : ''}
+    ${T().feel.length ? `<div class="mt-5 pt-4" style="border-top:1px solid var(--line)"><h3 class="font-bold">Πώς είσαι σήμερα;</h3>${fxHTML(k)}</div>` : ''}
+    ${c && T().feel.length ? `<div class="mt-5 pt-4" style="border-top:1px solid var(--line)"><h3 class="font-bold">Το δικό σου μοτίβο</h3>${pt.length ? `<ul class="text-sm mt-2 pl-5 m-0 list-disc grid gap-1">${pt.map(x => `<li><b>${WF[x.f][0]}:</b> ${x.d >= .5 ? `πιο δύσκολα ${PHG[x.p]}` : 'χωρίς σταθερή διαφορά στον μήνα'}</li>`).join('')}</ul>` : '<p class="mute text-sm mt-1">Θα εμφανιστεί μόλις έχεις λίγες απαντήσεις από διαφορετικές φάσεις, συνήθως μετά από έναν κύκλο. Κάθε γυναίκα είναι διαφορετική, οπότε μετρούν πιο πολύ οι δικές σου μέρες.</p>'}</div>` : ''}
+    ${c ? '<p class="dim text-xs mt-4">Μην το χρησιμοποιείς για αντισύλληψη ή για σύλληψη. Οι ημερομηνίες μένουν στη συσκευή σου, αλλά υπάρχουν και μέσα στο αρχείο του Export.</p>' : ''}</section>`;
+}
+/* Παράθυρο στο «Σήμερα» */
+function cycPanel(k) {
+  const c = cyc(k); if (!c && !(fem() && T().cyc && T().feel.length)) return '';
+  return `<details class="card pan" data-pan="cyc" id="p-cyc" ${pan.has('cyc') ? 'open' : ''}><summary class="card-h">${ic('calendar-heart', 'color:#fb7185')}<span class="flex-1">${c ? 'Κύκλος' : 'Πώς νιώθω'}</span><span class="num" style="font-size:${c && !c.ask ? 19 : 15}px">${c ? c.ask ? '<span class="dim" style="font-weight:600">δεν γράφτηκε</span>' : `Ημέρα ${c.d}` : ''}</span><span class="chev">${ic('chevron-down')}</span></summary>${c ? phaseHTML(k) + (k === today() ? phaseTips(k) : '') + perBtn(k) : ''}${fxHTML(k)}</details>`;
+}
+/* Οι 4 ερωτήσεις. Κάθε απάντηση αποθηκεύεται αμέσως */
+function womBody() {
+  const t = T(), b = (act, id, on, n, icn) => `<button type="button" class="btn" style="justify-content:flex-start;text-align:left;${on ? 'border-color:var(--ok);background:rgba(16,185,129,.18)' : ''}" data-act="${act}" data-id="${id}" aria-pressed="${on}">${ic(on ? 'check' : icn || 'circle')}<span>${n}</span></button>`, h = (n, x) => `<h3 class="font-bold mt-6 mb-2">${n}. ${x}</h3>`, g = x => `<div class="grid grid-cols-2 gap-2">${x}</div>`;
+  const last = perStarts().pop();
+  return `<p class="mute text-sm">Οι απαντήσεις μένουν στη συσκευή σου και αλλάζουν όποτε θέλεις.</p>
+    ${h(1, 'Ποιος είναι ο στόχος σου;')}${g(Object.entries(WG).map(([k, [n, i]]) => b('wgoal', k, t.goal === k, n, i)).join(''))}
+    ${h(2, 'Πώς προπονείσαι;')}<p class="lbl">Προπονήσεις την εβδομάδα</p><div class="seg">${[1, 2, 3, 4, 5, 6].map(n => `<button type="button" data-act="wdays" data-id="${n}" aria-pressed="${t.perWeek === n}">${n}</button>`).join('')}</div>
+    <div class="seg mt-3">${[['home', 'Στο σπίτι'], ['gym', 'Στο γυμναστήριο']].map(([k, n]) => `<button type="button" data-act="wplace" data-id="${k}" aria-pressed="${t.place === k}">${n}</button>`).join('')}</div>
+    ${t.place === 'home' ? `<p class="lbl mt-3">Τι έχεις στο σπίτι; Άφησέ τα κενά για ασκήσεις χωρίς όργανα.</p>${g([['db', 'Αλτήρες'], ['bar', 'Μονόζυγο'], ['pul', 'Τροχαλία'], ['bag', 'Σάκος του μποξ']].map(([k, n]) => b('weq', k, t.eqp.includes(k), n)).join(''))}` : ''}
+    ${h(3, 'Πώς είναι ο κύκλος σου;')}<div class="grid gap-2">${Object.entries(WC).map(([k, n]) => b('wcyc', k, t.cyc === k, n)).join('')}</div>
+    ${t.cyc === 'none' ? `<p class="lbl mt-3">Ποιος είναι ο λόγος;</p>${g(Object.entries(WY).map(([k, n]) => b('wwhy', k, t.cycWhy === k, n)).join(''))}` : ''}
+    ${['reg', 'irr'].includes(t.cyc) ? `<div class="grid grid-cols-2 gap-3 mt-3"><label class="fld"><span class="lbl">Πρώτη μέρα τελευταίας περιόδου</span><input type="date" class="in" max="${today()}" min="${addD(today(), -180)}" value="${last || ''}" data-in="perday"></label>${t.cyc === 'reg' ? `<label class="fld"><span class="lbl">Κάθε πόσες ημέρες έρχεται;</span><select class="in" data-in="cyclen">${Array.from({length:20}, (_, i) => i + 21).map(n => `<option ${t.cycLen === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}</div>` : ''}
+    ${h(4, 'Τι αλλάζει περισσότερο μέσα στον μήνα;')}<p class="lbl">Διάλεξε όσα θέλεις. Θα σε ρωτά γι’ αυτά κάθε μέρα.</p>${g(Object.entries(WF).map(([k, [n, i]]) => b('wfeel', k, t.feel.includes(k), n, i)).join(''))}
+    <p class="note n-info mt-6 text-sm" style="display:block">${preg() ? 'Δεν μπαίνει έλλειμμα θερμίδων σε εγκυμοσύνη ή θηλασμό. ' : ['lose', 'tone'].includes(t.goal) && lowBMI() ? 'Το βάρος σου είναι ήδη χαμηλό για το ύψος σου, οπότε δεν μπαίνει έλλειμμα. ' : ''}Προτεινόμενος στόχος: <b>~${fmt(wKcal())} kcal</b> την ημέρα. Είναι χονδρική εκτίμηση και αλλάζει από τις Ρυθμίσεις.</p>
+    <button type="button" class="btn btn-p w-full mt-4" data-act="womDone">Έτοιμο</button>`;
+}
+let womKcal = null;
+function drawWom() { const e = $('#wom'); if (!e) return; const y = $('.sheet').scrollTop; e.innerHTML = womBody(); icons(); $('.sheet').scrollTop = y; }
+const wset = (o, el) => { Object.assign(S.settings, o); save(); const d = el && {...el.dataset}; drawWom(); if (d) { const b = $(`#wom [data-act=${d.act}][data-id="${d.id}"]`); b && b.focus({preventScroll:true}); } };
 
 function score(k) {
   const d = day(k), t = T();
@@ -488,22 +697,23 @@ const stateOf = n => STATES[n <= 0 ? 0 : n < 6 ? 1 : n < 11 ? 2 : 3];
 /* ═════════════ 5. ΑΛΓΟΡΙΘΜΟΣ ΠΡΟΤΑΣΗΣ ΠΡΟΠΟΝΗΣΗΣ ═════════════ */
 const lastPerf = ex => { for (let i = S.workouts.length - 1; i >= 0; i--) { const it = S.workouts[i].items.find(x => x.ex === ex); if (it) return it; } return null; };
 const REST = o => o <= 2 ? 90 : 60;
+let easy = false;   // ελαφριά προπόνηση κατ' επιλογή
 function prescribe(ex, light) {
-  const e = EX[ex], L = lastPerf(ex), [lo, hi] = e.r; let kg = e.kind === 'load' ? e.kg : 0, reps = e.reps || Math.round((lo + hi) / 2), note = 'Πρώτη φορά: ξεκίνα συντηρητικά και βρες το βάρος που αφήνει 2 RIR.';
+  const e = EX[ex], L = lastPerf(ex), [lo, hi] = e.r; let kg = e.kind === 'load' ? startKg(e) : 0, cap = e.eq === 'gym' ? 200 : 20, reps = e.reps || Math.round((lo + hi) / 2), note = 'Πρώτη φορά: ξεκίνα συντηρητικά και βρες το βάρος που αφήνει 2 RIR.';
   if (e.kind === 'bag') return {kg:0, reps:light ? 2 : 3, note:light ? 'Χαλαρά, μόνο τεχνική.' : 'Ανάπαυλα 1 λεπτό ανάμεσα στους γύρους.'};
   if (L) {
     const top = Math.max(...L.sets.map(s => s.kg)), mn = Math.min(...L.sets.map(s => s.reps)), hard = L.sets.some(s => s.rir === 0);
     kg = top; reps = clamp(mn + (hard ? 0 : 1), lo, hi);
     note = `Τελευταία φορά: ${perfTxt(e, L.sets)}.`;
     if (mn >= hi && !hard && !light) {
-      if (e.kind === 'load' && top < 20) { kg = Math.min(20, top + (top < 8 ? .5 : 1)); reps = lo; note += ` Έπιασες το όριο, ανέβα στα ${fmt(kg, 1)} kg.`; }
+      if (e.kind === 'load' && top < cap) { kg = Math.min(cap, top + (e.eq === 'gym' ? 2.5 : top < 8 ? .5 : 1)); reps = lo; note += ` Έπιασες το όριο, ανέβα στα ${fmt(kg, 1)} kg.`; }
       else if (e.kind === 'load') note += ' Στα 20 kg: κατέβασμα σε 4 δευτ. και παύση 2 δευτ. κάτω.';
       else if (e.kind === 'plus') { kg = Math.min(20, top + 1); reps = lo; note += ` Πρόσθεσε βάρος: +${fmt(kg, 1)} kg.`; }
       else note += ' Έπιασες το όριο: πιο αργό κατέβασμα ή δυσκολότερη εκδοχή.';
     } else if (hard) note += ' Έφτασες στην αποτυχία, κράτα τα ίδια.';
     else if (!light && reps > mn) note += ' Στόχος: +1 επανάληψη.';
   }
-  if (light && e.kind === 'load') { kg = Math.max(.5, Math.round(kg * .85 * 2) / 2); note = 'Μειωμένη ένταση λόγω ύπνου. ' + note; }
+  if (light && e.kind === 'load') { kg = Math.max(.5, Math.round(kg * .85 * 2) / 2); note = (easy || preg() ? 'Πιο ελαφριά σήμερα. ' : 'Μειωμένη ένταση λόγω ύπνου. ') + note; }
   return {kg, reps, note};
 }
 const perfTxt = (e, sets) => sets.map(s => e.kind === 'load' ? `${fmt(s.kg, 1)}×${s.reps}` : e.kind === 'plus' ? `${s.kg ? '+' + fmt(s.kg, 1) + ' kg ' : ''}${s.reps}` : e.kind === 'time' ? `${s.reps}″` : e.kind === 'bag' ? `${fmt(s.reps, 1)}′` : s.reps).join(' · ');
@@ -516,19 +726,20 @@ function estMin(items) {
   return Math.round(4 + sum(items.map(it => { const e = EX[it.ex]; return 1 + sum(it.sets.map(s => { const w = e.kind === 'bag' ? s.reps * 60 : e.kind === 'time' ? s.reps : s.reps * 4 * (e.uni ? 2 : 1); return (w + it.rest) / 60; })); })));
 }
 function generate() {
-  const now = Date.now(), st = muscleStats(), k = today(), d = day(k), dl = !!modeOn('deload'), light = !dl && (poorSleep(d) || (d.sleepH != null && d.sleepH < 6) || !!d.floor);
+  const now = Date.now(), st = muscleStats(), k = today(), d = day(k), dl = !!modeOn('deload'), light = !dl && (easy || preg() || poorSleep(d) || (d.sleepH != null && d.sleepH < 6) || !!d.floor);
   const free = m => !st[m].last || now - st[m].last >= 48 * 36e5;
   const need = {}; for (const m of MK) need[m] = free(m) ? Math.max(0, 8 - st[m].sets) + (st[m].sets === 0 ? 3 : 0) : 0;
-  const start = {...need}, N = light ? 3 : 4, nSets = light ? 2 : 3, picked = [], cover = {};
+  const start = {...need}, N = (light ? 3 : 4) + (bagOn() ? 0 : 1), nSets = light ? 2 : 3, picked = [], cover = {};
   const recent = new Set(S.workouts.slice(-1).flatMap(w => w.items.map(i => i.ex)));
   while (picked.length < N) {
     let best = null, bs = .01;
     for (const [id, e] of Object.entries(EX)) {
-      if (e.kind === 'bag' || e.plyo || picked.includes(id)) continue;
+      if (!usable(id, e) || e.kind === 'bag' || e.plyo || picked.includes(id)) continue;
       const prim = MK.filter(m => e.m[m] === 1);
       if (prim.some(m => !free(m) || st[m].sets >= 11)) continue;
       let v = sum(Object.entries(e.m).map(([m, f]) => f * need[m])) + Math.random() * 1.6;
       v -= sum(prim.map(m => (cover[m] || 0) * 5)); if (recent.has(id)) v -= 1.5;
+      if (fem()) v += T().place === 'gym' && e.eq === 'gym' ? 3 : ['pullup', 'chinup', 'decline', 'pikepush'].includes(id) && !lastPerf(id) ? -5 : 0;   // πρώτα τα πιο εύκολα
       if (v > bs) { bs = v; best = id; }
     }
     if (!best) break;
@@ -538,7 +749,7 @@ function generate() {
   picked.sort((a, b) => EX[a].o - EX[b].o);
   const items = picked.map(x => mkItem(x, nSets, light));
   const strength = items.length;
-  items.push(mkItem('bag', strength < 3 && !light ? 5 : 2, light));
+  if (!bagOn()) { if (!strength) items.push(mkItem('plank', 2, true)); } else items.push(mkItem('bag', strength < 3 && !light ? 5 : 2, light));
   if (strength >= 3 && !light) { // Κράτα τη συνολική διάρκεια στα 35–45 λεπτά
     const addSet = it => { it.sets.push({...it.sets[0]}); it.target = it.target.replace(/^\d+/, it.sets.length); };
     const cut = it => { it.sets.pop(); it.target = it.target.replace(/^\d+/, it.sets.length); };
@@ -548,7 +759,7 @@ function generate() {
   if (dl) for (const it of items) { const n = Math.ceil(it.sets.length / 2); it.sets = it.sets.slice(0, n).map(x => ({...x, rir:x.rir == null ? null : 3})); it.target = it.target.replace(/^\d+/, n).replace('RIR 1–2', 'RIR 3'); }
   const hit = Object.keys(cover).sort((a, b) => start[b] - start[a]), rest = MK.filter(m => !free(m));
   const why = strength ? `Στοχεύει: ${hit.map(m => `${MUSCLES[m]} (${fmt(st[m].sets, 1)} σετ)`).join(', ')}.${rest.length ? ` Ξεκουράζονται ακόμη (κάτω από 48 ώρες): ${rest.map(m => MUSCLES[m]).join(', ')}.` : ''}`
-    : 'Όλοι οι μύες είτε γυμνάστηκαν τις τελευταίες 48 ώρες είτε έχουν πιάσει 11+ σετ. Σήμερα μόνο ελαφρύ conditioning.';
+    : 'Όλοι οι μύες είτε γυμνάστηκαν τις τελευταίες 48 ώρες είτε έχουν πιάσει 11+ σετ. Σήμερα μόνο ' + (bagOn() ? 'ελαφρύ conditioning.' : 'λίγη σανίδα και περπάτημα.');
   return {title:!strength ? 'Ενεργή αποκατάσταση' : dl ? 'Deload' : light ? 'Ελαφριά προπόνηση' : 'Προπόνηση ημέρας', light, why:(dl ? 'Deload: τα μισά σετ, στα 3 RIR. ' : '') + why, date:k, items};
 }
 
@@ -563,6 +774,7 @@ const ma7 = k => avg(Array.from({length:7}, (_, i) => day(addD(k, -i)).weight).f
 function advise(k = today()) {
   const o = [], d = day(k), t = T(), isT = k === today(), add = (p, lvl, icon, title, text, act) => o.push({p, lvl, icon, title, text, act});
   const back = (n, from = 0) => Array.from({length:n}, (_, i) => day(addD(k, -i - from)));
+  if (isT) { const f = cycFlag(k); if (f) add(f[0] === 'info' ? 45 : 95, f[0], 'stethoscope', f[1], f[2]); }
   let short = 0; for (let j = k; day(j).sleepH != null && day(j).sleepH < 6; j = addD(j, -1)) short++;
   const floorAct = isT && !d.floor ? {act:'floor', label:'Ενεργοποίηση Floor Mode'} : null;
   if (short >= 2) add(100, 'bad', 'brain', `${short} συνεχόμενες νύχτες κάτω από 6 ώρες`, 'Στο έλλειμμα, ο λίγος ύπνος ανεβάζει τη βραδινή κορτιζόλη και κάνει το σώμα να χάνει περισσότερο μυ και λιγότερο λίπος. Σήμερα: ελαφριά προπόνηση, καφές μόνο το πρωί, κρεβάτι 1 ώρα νωρίτερα.', floorAct);
@@ -580,10 +792,13 @@ function advise(k = today()) {
   const a = ma7(k), b = ma7(addD(k, -7)), c = ma7(addD(k, -14)), nW = back(21).filter(x => x.weight).length;
   if (a && b && nW >= 8) { const r = (b - a) / b * 100;
     if (r > 1.1) add(60, 'warn', 'trending-down', `Χάνεις ${fmt(r, 1)}% του βάρους την εβδομάδα`, 'Πάνω από 1% την εβδομάδα κινδυνεύει ο μυς. Πρόσθεσε 150–250 kcal, κυρίως υδατάνθρακα γύρω από την προπόνηση.');
+    else if (c && nW >= 12 && Math.abs(c - a) < .2 && (waistTrend(k) || {}).dw <= -1) add(50, 'good', 'ruler', `Η ζυγαριά κόλλησε, η μέση έπεσε ${fmt(-waistTrend(k).dw, 1)} cm`, 'Πιθανότατα χάνεις λίπος και το βάρος κρατιέται από νερό ή μυ. Μην κόψεις κι άλλες θερμίδες.');
+    else if (c && nW >= 12 && Math.abs(c - a) < .2 && !cut()) {}
+    else if (c && nW >= 12 && Math.abs(c - a) < .2 && cyc(k)) add(50, 'info', 'scale', 'Στάσιμο βάρος, ίσως από τον κύκλο', 'Η κατακράτηση κρύβει συχνά την απώλεια λίπους. Σύγκρινε με την ίδια φάση του προηγούμενου κύκλου πριν κόψεις θερμίδες.');
     else if (c && nW >= 12 && Math.abs(c - a) < .2) add(50, 'info', 'scale', 'Στασιμότητα 2 εβδομάδων', 'Έλεγξε πρώτα λάδι, σως και σνακ που δεν μετράς. Αν είναι όλα σωστά, κόψε 100–150 kcal ή πρόσθεσε 2.000 βήματα.');
-    else if (r > .3) add(20, 'good', 'trending-down', `Σωστός ρυθμός: −${fmt(b - a, 1)} kg την εβδομάδα`, 'Είσαι στη ζώνη που χάνεις λίπος και κρατάς μυ. Μην αλλάξεις τίποτα.'); }
+    else if (r > .3 && cut()) add(20, 'good', 'trending-down', `Σωστός ρυθμός: −${fmt(b - a, 1)} kg την εβδομάδα`, 'Είσαι στη ζώνη που χάνεις λίπος και κρατάς μυ. Μην αλλάξεις τίποτα.'); }
   if (S.workouts.length) { const st = muscleStats(), over = MK.filter(m => st[m].sets >= 11), zero = MK.filter(m => st[m].sets === 0);
-    if (over.length) add(55, 'warn', 'alert-triangle', `Υπερφόρτωση: ${over.map(m => MUSCLES[m]).join(', ')}`, '11+ σετ σε 7 ημέρες είναι πολλά για αρχάριο σε έλλειμμα. Δώσε τους 3–4 ημέρες ξεκούραση.');
+    if (over.length) add(55, 'warn', 'alert-triangle', `Υπερφόρτωση: ${over.map(m => MUSCLES[m]).join(', ')}`, '11+ σετ σε 7 ημέρες είναι πολλά για ' + (fem() ? 'αρχάρια' : 'αρχάριο') + (cut() ? ' σε έλλειμμα' : '') + '. Δώσε τους 3–4 ημέρες ξεκούραση.');
     if (zero.length && zero.length < 10) add(30, 'info', 'person-standing', `Έμειναν πίσω: ${zero.slice(0, 4).map(m => MUSCLES[m]).join(', ')}`, 'Δεν έχουν κανένα σετ τις τελευταίες 7 ημέρες. Η έξυπνη πρόταση τους βάζει πρώτους.', {act:'go', id:'train', label:'Στην προπόνηση'}); }
   if (d.rem != null && d.rem < 15) add(40, 'info', 'moon', `Ύπνος REM ${fmt(d.rem, 1)}%`, 'Ιδανικό 20–25%. Ο REM μαζεύεται στις τελευταίες ώρες του ύπνου, γι’ αυτό βοηθά να μην κόβεις το πρωινό κομμάτι. Απόφυγε αλκοόλ το βράδυ.');
   return o.sort((x, y) => y.p - x.p);
@@ -596,7 +811,7 @@ function tipOfDay(k) {
   const all = [...TIPS.food, ...TIPS.sleep].flatMap(g => g[1]), i = Math.floor(dateOf(k).getTime() / DAY) % all.length;
   return {icon:all[i][0], title:fill(all[i][1]), text:fill(all[i][2])};
 }
-const fill = s => { const w = bodyW(); return s.replace('{MEALP}', Math.round(w * .4)).replace('{LOSS}', `${fmt(w * .005, 1)}–${fmt(w * .01, 1)}`).replace('{PR}', `${Math.round(w * 1.8)}–${Math.round(w * 2.2)}`); };
+const fill = s => { const w = bodyW(); if (fem()) s = s.replace('νηστικός', 'νηστική').replace('πεινασμένος', 'πεινασμένη'); return s.replace('{MEALP}', Math.round(w * .4)).replace('{LOSS}', `${fmt(w * .005, 1)}–${fmt(w * .01, 1)}`).replace('{PR}', `${Math.round(w * 1.8)}–${Math.round(w * 2.2)}`); };
 const noteHTML = a => `<div class="note n-${a.lvl}">${ic(a.icon)}<div class="min-w-0"><p class="font-bold">${esc(a.title)}</p><p class="mute text-sm mt-1">${esc(a.text)}</p>${a.act ? `<button class="btn btn-s mt-3" data-act="${a.act.act}" data-id="${a.act.id || ''}">${esc(a.act.label)}</button>` : ''}</div></div>`;
 
 /* ═════════════ 6β. ATHLETE PROFILE: 6 ικανότητες, φθορά, τίτλος, αποστολή, υπερκόπωση ═════════════
@@ -613,7 +828,7 @@ const hiitMin = k => (day(k).bagHiit || 0) + sum(wks(k).flatMap(w => w.items.fil
 function stim(k) {
   const d = day(k), t = T(), W = wks(k).flatMap(w => w.items), cnt = f => sum(W.filter(i => f(EX[i.ex])).map(i => i.sets.filter(s => s.rir == null || s.rir <= 3).length));
   const sets = cnt(e => e.kind !== 'bag' && !e.plyo), plyo = cnt(e => e.plyo), hi = hiitMin(k), low = Math.max(0, bagMin(k) - hi);
-  const e = low + hi * .7 + ((d.steps || 0) >= t.steps ? 5 : 0), s = hi + low * .35 + plyo * 1.5, f = d.stretch || 0;
+  const e = low + hi * .7 + (bagOn() ? ((d.steps || 0) >= t.steps ? 5 : 0) : (d.steps || 0) / t.steps * 14), s = hi + low * .35 + plyo * 1.5, f = d.stretch || 0;
   const cut = d.deficit === 'yes' || (!d.deficit && d.prot >= t.protein * .95) ? (d.deficit === 'yes' ? .5 : 0) + (d.prot >= t.protein * .95 ? .3 : 0) + ((d.steps || 0) >= t.steps * .8 ? .2 : 0) : 0;
   return {str:Math.min(1, sets / 12), end:e >= 5 ? Math.min(1, e / 20) : 0, spd:s >= 3 ? Math.min(1, s / 10) : 0, flex:f >= 5 ? Math.min(1, f / 10) : 0, cut};
 }
@@ -627,6 +842,7 @@ function attrAll() {
     const st = stim(k), d = day(k);
     for (const a in GAIN) {
       if (st[a] > 0) { v[a] += Math.max(1, st[a] * GAIN[a] * (1 - v[a] / 105)); idle[a] = 0; }
+      else if (a === 'spd' && !bagOn()) {}   // χωρίς σάκο δεν χάνει μονάδες για κάτι που δεν μπορεί να κάνει
       else if (act && k >= act) { idle[a]++; v[a] -= a === 'cut' && d.deficit === 'binge' ? 6 : a === 'cut' && d.deficit === 'no' ? 3 : drop(idle[a]); }
     }
     row = st.str > 0 ? row + 1 : 0;
@@ -642,6 +858,12 @@ const attrs = k => { const c = attrAll(); const r = c.m[k]; const v = r ? r.v : 
 const idleOf = k => (attrAll().m[k] || {idle:{}}).idle;
 const attAvg = v => Math.round(avg(AT.map(a => v[a.k])));
 function athleteClass(v) {
+  const c = athleteM(v); if (!fem()) return c;
+  const W = {'Καταπονημένος Επιζών':'Καταπονημένη Μαχήτρια', 'Υβριδικός Αθλητής (Hybrid Athlete)':'Υβριδική Αθλήτρια (Hybrid Athlete)', 'Αρχάριος Μαχητής':'Αρχάρια Μαχήτρια', 'Ανερχόμενος Αθλητής':'Ανερχόμενη Αθλήτρια'};
+  const x = {'Δύναμη & Ισχύς':bagOn() ? 'Δυνατή στα βάρη. Λίγος σάκος παραπάνω θα σε ισορροπήσει.' : 'Δυνατή στα βάρη. Λίγο γρήγορο περπάτημα θα σε ισορροπήσει.', 'Striker / Αντοχή':'Η αντοχή σου φαίνεται. Μην αφήσεις πίσω τα βάρη.', 'Ανερχόμενος Αθλητής':'Κοντά στο Υβριδική. Δούλεψε τη χαμηλότερη κορυφή.'};
+  return [W[c[0]] || c[0], x[c[0]] || c[1], c[2]];
+}
+function athleteM(v) {
   const m = attAvg(v), xs = AT.map(a => v[a.k]), spread = Math.max(...xs) - Math.min(...xs), hit = (v.end + v.spd) / 2;
   if (v.rec < 40) return ['Καταπονημένος Επιζών', 'Χαμήλωσε ρυθμούς! Πρώτα ύπνος, μετά ένταση.', '#fb7185'];
   if (m > 60 && spread <= 35) return ['Υβριδικός Αθλητής (Hybrid Athlete)', 'Ισορροπημένο ραντάρ. Κράτα το έτσι.', '#34d399'];
@@ -667,7 +889,7 @@ const questDone = (k, a) => a === 'rec' ? (day(addD(k, 1)).sleepH || 0) >= T().s
 function pickQuest(k = today()) {
   if (modeOn('active')) return 'active';
   const v = attrs(k), idle = idleOf(k), low = v.rec < 50; if (v.rec < 40) return 'rec';
-  return AT.filter(a => !(a.k !== 'rec' && questDone(k, a.k)) && !(low && (a.k === 'spd' || a.k === 'end')) && !(modeOn('deload') && a.k === 'spd'))
+  return AT.filter(a => !(a.k !== 'rec' && questDone(k, a.k)) && !(low && (a.k === 'spd' || a.k === 'end')) && !(modeOn('deload') && a.k === 'spd') && !(a.k === 'spd' && !bagOn()))
     .sort((a, b) => v[a.k] - (idle[a.k] >= 2 ? 12 : 0) - (v[b.k] - (idle[b.k] >= 2 ? 12 : 0)))[0].k;
 }
 /* Η αποστολή κλειδώνει για τη μέρα. Αλλάζει μόνο αν μπει Active Recovery ή πέσει η Αποκατάσταση */
@@ -682,9 +904,9 @@ function questHTML() {
   const st = a ? (i >= 3 ? `πέφτει, είναι στο ${v[q]}%` : i >= 2 ? `είναι στο ${v[q]}% και αύριο αρχίζει να πέφτει` : `είναι στο ${v[q]}%`) : '';
   const M = {
     str:[`Η Δύναμη ${st}.`, 'Κάνε την προτεινόμενη προπόνηση με βάρη.', 'suggest', '', 'Πρότεινέ μου προπόνηση'],
-    end:[`Η Αντοχή ${st}.`, 'Στόχος: 3 γύροι στον σάκο σε σταθερό ρυθμό (3 × 3′).', 'qlog', 'end', 'Έκανα 3 γύρους'],
+    end:[`Η Αντοχή ${st}.`, ...(bagOn() ? ['Στόχος: 3 γύροι στον σάκο σε σταθερό ρυθμό (3 × 3′).', 'qlog', 'end', 'Έκανα 3 γύρους'] : [`Πιάσε τα ${fmt(T().steps)} βήματα σήμερα, με ένα κομμάτι σε γρήγορο ρυθμό.`, 'remGo', 'steps', 'Γράψε βήματα'])],
     spd:[`Η Ταχύτητα ${st}.`, '3 γύροι HIIT στον σάκο: 10″ εκρηκτικά, 20″ χαλαρά. Ζέσταμα πρώτα.', 'qlog', 'spd', 'Έκανα 3 γύρους HIIT'],
-    flex:[`Η Ευκαμψία ${st}.`, 'Κάνε 10 λεπτά διατάσεις, ιδανικά μετά την προπόνηση που είσαι ζεστός.', 'qlog', 'flex', 'Έκανα 10′ διατάσεις'],
+    flex:[`Η Ευκαμψία ${st}.`, 'Κάνε 10 λεπτά διατάσεις, ιδανικά μετά την προπόνηση που είσαι ' + (fem() ? 'ζεστή.' : 'ζεστός.'), 'qlog', 'flex', 'Έκανα 10′ διατάσεις'],
     rec:[`Η Αποκατάσταση ${st}.`, `Στόχος απόψε: ${v.rec < 40 ? '8 ώρες' : hm(Math.max(T().sleep, 7.5))} ύπνος, χωρίς οθόνες την τελευταία ώρα. Θα κριθεί με την αυριανή καταγραφή.`, 'tips', 'sleep', 'Tips ύπνου'],
     cut:[`Το Cutting Index ${st}.`, `Κλείσε τα ${fmt(T().protein)} g πρωτεΐνης μέσα στις θερμίδες σου.${day(k).prot ? ` Απομένουν ${fmt(Math.max(0, T().protein - day(k).prot))} g.` : ''}`, 'go', 'food', 'Γρήγορες συνταγές'],
     active:['Μέρα αποκατάστασης.', '10 λεπτά διατάσεις και 20–30 λεπτά χαλαρό περπάτημα.', 'qlog', 'flex', 'Έκανα 10′ διατάσεις']}[q];
@@ -705,7 +927,7 @@ const classHTML = k => { const v = attrs(k), c = athleteClass(v); return `<div c
 const radarCard = k => `<section class="card" id="radarCard"><h2 class="card-h">${ic('radar', 'color:var(--ok)')}Αθλητικό προφίλ</h2>
   <div class="radbox"><canvas id="cR" role="img" aria-label="Διάγραμμα αράχνης με 6 αθλητικές ικανότητες, οι τιμές αναφέρονται στη λίστα"></canvas></div>
   <div id="rClass">${classHTML(k)}</div><div id="rList" class="rlist mt-4 pt-3" style="border-top:1px solid var(--line)">${attrList(k)}</div>
-  <details class="mt-2"><summary class="mute text-sm flex items-center gap-1.5" style="min-height:36px">Πώς ανεβαίνει και πώς πέφτει <span class="chev">${ic('chevron-down', 'width:15px')}</span></summary><ul class="mute text-sm pl-5 m-0 list-disc grid gap-1"><li><b>Δύναμη:</b> σετ με βάρη, κάμψεις, μονόζυγο. 12 σετ δίνουν τη μέγιστη άνοδο.</li><li><b>Αντοχή:</b> λεπτά στον σάκο, και λίγο από τα βήματα όταν πιάνεις τον στόχο.</li><li><b>Ταχύτητα:</b> HIIT στον σάκο και πλειομετρικές.</li><li><b>Ευκαμψία:</b> 5–15′ διατάσεις.</li><li><b>Αποκατάσταση:</b> ακολουθεί τον ύπνο και το Huawei score. Πέφτει με ύπνο κάτω από 6 ώρες ή 3+ μέρες βάρη στη σειρά.</li><li><b>Cutting:</b> έλλειμμα, πρωτεΐνη, βήματα.</li><li>Μετά από 48 ώρες χωρίς ερέθισμα, κάθε τιμή χάνει 3 έως 5 μονάδες την ημέρα.</li></ul></details></section>`;
+  <details class="mt-2"><summary class="mute text-sm flex items-center gap-1.5" style="min-height:36px">Πώς ανεβαίνει και πώς πέφτει <span class="chev">${ic('chevron-down', 'width:15px')}</span></summary><ul class="mute text-sm pl-5 m-0 list-disc grid gap-1"><li><b>Δύναμη:</b> σετ με βάρη, κάμψεις, μονόζυγο. 12 σετ δίνουν τη μέγιστη άνοδο.</li>${bagOn() ? '<li><b>Αντοχή:</b> λεπτά στον σάκο, και λίγο από τα βήματα όταν πιάνεις τον στόχο.</li><li><b>Ταχύτητα:</b> HIIT στον σάκο και πλειομετρικές.</li>' : '<li><b>Αντοχή:</b> τα βήματα της ημέρας.</li><li><b>Ταχύτητα:</b> ασκήσεις με άλματα, αν τις προσθέσεις εσύ. Αλλιώς μένει σταθερή.</li>'}<li><b>Ευκαμψία:</b> 5–15′ διατάσεις.</li><li><b>Αποκατάσταση:</b> ακολουθεί τον ύπνο και το Huawei score. Πέφτει με ύπνο κάτω από 6 ώρες ή 3+ μέρες βάρη στη σειρά.</li><li><b>Cutting:</b> έλλειμμα, πρωτεΐνη, βήματα.</li><li>Μετά από 48 ώρες χωρίς ερέθισμα, κάθε τιμή χάνει 3 έως 5 μονάδες την ημέρα.</li></ul></details></section>`;
 const glow = {id:'glow', beforeDatasetDraw(c, a) { c.ctx.save(); if (a.index === c.data.datasets.length - 1) { c.ctx.shadowColor = 'rgba(16,185,129,.75)'; c.ctx.shadowBlur = 14; } }, afterDatasetDraw(c) { c.ctx.restore(); }};
 function radarOpts(labels) {
   return {maintainAspectRatio:false, animation:matchMedia('(prefers-reduced-motion:reduce)').matches ? false : {duration:900, easing:'easeOutQuart'}, layout:{padding:2},
@@ -871,7 +1093,7 @@ function avInfo() {
   return `<p class="mute text-sm">ΔΜΣ (BMI)${avWhen === 'goal' ? ' στον στόχο' : ''}</p><p class="disp num" style="font-size:46px">${fmt(b, 1)}</p><p class="font-bold flex items-center gap-2"><span class="dot" style="background:${c[2]}"></span>${c[1]}</p>
     <div class="mt-3" role="img" aria-label="Κλίμακα ΔΜΣ από 15 έως 40, τιμή ${fmt(b, 1)}"><div style="position:relative;height:12px"><span style="position:absolute;left:${x(b)}%;transform:translateX(-50%);border:6px solid transparent;border-top:8px solid #fff;top:0"></span></div><div style="display:flex;gap:2px;height:8px">${[[14, '#67e8f9'], [26, '#34d399'], [20, '#fbbf24'], [40, '#fb923c']].map(([w, col], i) => `<span style="width:${w}%;background:${col};border-radius:${i === 0 ? '6px 2px 2px 6px' : i === 3 ? '2px 6px 6px 2px' : '2px'}"></span>`).join('')}</div><div class="dim text-xs num" style="position:relative;height:18px">${[18.5, 25, 30].map(v => `<span style="position:absolute;left:${x(v)}%;transform:translateX(-50%)">${fmt(v, 1)}</span>`).join('')}</div></div>
     <div class="mt-2">${row('Βάρος', fmt(o.w, 1) + ' kg')}${o.bf ? row('Λίπος', fmt(o.bf, 1) + '%') + row('Άλιπη μάζα', '~' + fmt(lean, 1) + ' kg') : ''}</div>
-    <p class="text-sm mt-2 mute">${b < 18.5 ? '<span style="color:#fcd34d">Είσαι κάτω από το υγιές εύρος. Μη συνεχίσεις το έλλειμμα και μίλησε με γιατρό.</span>' : avWhen === 'goal' ? 'Έτσι περίπου, αν φτάσεις τον στόχο και κρατήσεις τη μυϊκή σου μάζα με βάρη και πρωτεΐνη.' : hot ? 'Ο ΔΜΣ δεν ξεχωρίζει μυ από λίπος. Με το δικό σου ποσοστό λίπους, μέρος του βάρους είναι μυς.' : o.bf ? '' : 'Συμπλήρωσε και το λίπος % για πιο ακριβές άβαταρ. Μόνο του, ο ΔΜΣ δεν ξεχωρίζει μυ από λίπος.'}</p>`;
+    <p class="text-sm mt-2 mute">${preg() ? 'Σε εγκυμοσύνη ή θηλασμό ο ΔΜΣ δεν δίνει σωστή εικόνα.' : b < 18.5 ? '<span style="color:#fcd34d">Είσαι κάτω από το υγιές εύρος. Μη συνεχίσεις το έλλειμμα και μίλησε με γιατρό.</span>' : avWhen === 'goal' ? 'Έτσι περίπου, αν φτάσεις τον στόχο και κρατήσεις τη μυϊκή σου μάζα με βάρη και πρωτεΐνη.' : hot ? 'Ο ΔΜΣ δεν ξεχωρίζει μυ από λίπος. Με το δικό σου ποσοστό λίπους, μέρος του βάρους είναι μυς.' : o.bf ? '' : 'Συμπλήρωσε και το λίπος % για πιο ακριβές άβαταρ. Μόνο του, ο ΔΜΣ δεν ξεχωρίζει μυ από λίπος.'}</p>`;
 }
 const AVK = ['fat', 'mus', 'rec', 'pose'];
 function paintAvatar(o) { const e = $('#avatar'); if (e) e.innerHTML = avatarSVG(o); }
@@ -894,7 +1116,43 @@ function header() {
 }
 function banner() {
   $('#banner').innerHTML = (!storageOK ? `<div class="note n-warn mt-4">${ic('triangle-alert')}<p class="text-sm">Ο browser δεν επιτρέπει αποθήκευση εδώ. Τα δεδομένα θα χαθούν όταν κλείσεις τη σελίδα. Άνοιξε το αρχείο σε κανονικό παράθυρο browser ή κάνε Export από τις ρυθμίσεις.</p></div>` : '')
-    + (S.demo ? `<div class="note n-info mt-4" style="align-items:center">${ic('database')}<p class="text-sm flex-1">Βλέπεις demo δεδομένα.</p><button class="btn btn-s" data-act="endDemo">Τέλος demo</button></div>` : '');
+    + (S.demo ? `<div class="note n-info mt-4" style="align-items:center">${ic('database')}<p class="text-sm flex-1">Βλέπεις demo δεδομένα.</p><button class="btn btn-s" data-act="endDemo">Τέλος demo</button></div>` : '')
+    + `<div id="rem">${remHTML()}</div>`;
+}
+/* ── Υπενθύμιση μέσα στην εφαρμογή: ύπνος το πρωί, βήματα στο τέλος της ημέρας ── */
+const remOff = {};
+/* Αντίγραφο: μία φορά την εβδομάδα. Μετρά από το τελευταίο Export, αλλιώς από την πρώτη καταγραφή */
+const LSK = 'cutting_os_backup';
+const bk = () => { try { const o = JSON.parse(store.get(LSK) || '{}') || {}; return {at:numOr(o.at, 0, 9e12), off:numOr(o.off, 0, 9e12)}; } catch { return {at:null, off:null}; } };
+function bkDue() {
+  if (S.demo) return false; const b = bk(), first = [...Object.keys(S.days).filter(hasDay), ...S.workouts.map(w => w.date)].sort()[0];
+  if (!first || b.off > Date.now()) return false;
+  return Date.now() - (b.at ?? dateOf(first).getTime()) >= 7 * DAY;
+}
+function remDue() {
+  const t = T(); if (!t.rem || !t.set || S.demo) return bkDue() ? 'backup' : null;
+  const n = new Date(), now = `${pad(n.getHours())}:${pad(n.getMinutes())}`, d = day(today());
+  const q = [now >= t.remSleep && now < '14:00' && d.sleepH == null && 'sleep',
+    now >= t.remSteps && (d.steps == null || (d.stepsH != null && d.stepsH < +t.remSteps.slice(0, 2))) && 'steps',
+    revReady(monday(today())) && S.revSeen !== monday(today()) && 'review'].find(x => x && !(remOff[x] > Date.now()));
+  return q || (bkDue() ? 'backup' : null);
+}
+function remHTML() {
+  const q = remDue(); if (!q) return '';
+  if (q === 'review') return `<div class="note n-info mt-4" role="status">${ic('calendar-check')}<div class="flex-1 min-w-0"><p class="font-bold">Η ανασκόπηση της εβδομάδας σου είναι έτοιμη</p><p class="mute text-sm mt-0.5">Δες τι πήγε καλά και τον στόχο για αυτή την εβδομάδα.</p><div class="flex gap-2 mt-3"><button class="btn btn-s btn-p" data-act="review">Δες την</button><button class="btn btn-s" data-act="remLater" data-id="review">Σε μία ώρα</button></div></div></div>`;
+  if (q === 'backup') { const at = bk().at; return `<div class="note n-info mt-4" role="status">${ic('download')}<div class="flex-1 min-w-0"><p class="font-bold">Ώρα για αντίγραφο ασφαλείας</p><p class="mute text-sm mt-0.5">${at ? `Το τελευταίο έγινε στις ${dfmt(keyOf(new Date(at)))}.` : 'Δεν έχεις κρατήσει ακόμη αντίγραφο.'} Αν σβηστούν τα δεδομένα του browser, μόνο από αυτό επιστρέφουν οι καταγραφές σου.</p><div class="flex gap-2 mt-3"><button class="btn btn-s btn-p" data-act="export">Κράτα αντίγραφο</button><button class="btn btn-s" data-act="bkLater">Αύριο</button></div></div></div>`; }
+  const st = day(today()).steps, sl = q === 'sleep';
+  return `<div class="note n-info mt-4" role="status">${ic(sl ? 'moon' : 'footprints')}<div class="flex-1 min-w-0"><p class="font-bold">${sl ? 'Καλημέρα! Πόσο κοιμήθηκες;' : st == null ? 'Πόσα βήματα έκανες σήμερα;' : 'Ενημέρωσε τα βήματά σου'}</p><p class="mute text-sm mt-0.5">${sl ? 'Γράψε τον ύπνο σου όσο τον θυμάσαι.' : st == null ? 'Κλείσε τη μέρα με τα τελικά σου βήματα.' : `Νωρίτερα έγραψες ${fmt(st)}. Βάλε το τελικό νούμερο.`}</p><div class="flex gap-2 mt-3"><button class="btn btn-s btn-p" data-act="remGo" data-id="${q}">Καταγραφή</button><button class="btn btn-s" data-act="remLater" data-id="${q}">Σε μία ώρα</button></div></div></div>`;
+}
+let remWas = '';
+function remTick() { const e = $('#rem'); if (!e) return; const q = String(remDue()) + today(); if (q === remWas && !!e.innerHTML === !!remDue()) return; remWas = q; e.innerHTML = remHTML(); icons(); }
+const bkTxt = () => { const at = bk().at; return at ? `Τελευταίο αντίγραφο: ${dfmt(keyOf(new Date(at)), {day:'numeric', month:'long'})}. Σου το θυμίζω κάθε 7 ημέρες.` : 'Δεν έχεις κρατήσει ακόμη αντίγραφο. Σου το θυμίζω κάθε 7 ημέρες.'; };
+/* Σύνδεσμος για καθημερινό συμβάν στο Google Ημερολόγιο. Ανοίγει έτοιμη φόρμα, ο χρήστης την αποθηκεύει */
+function calURL(q) {
+  const at = T()[q === 'sleep' ? 'remSleep' : 'remSteps'], [h, m] = at.split(':').map(Number), d = dateOf(addD(today(), 1)), f = x => `${keyOf(x).replace(/-/g, '')}T${pad(x.getHours())}${pad(x.getMinutes())}00`;
+  d.setHours(h, m, 0); const e = new Date(d.getTime() + 6e5), p = {action:'TEMPLATE', text:q === 'sleep' ? 'CUTTING OS: γράψε τον ύπνο σου' : 'CUTTING OS: γράψε τα βήματά σου', dates:`${f(d)}/${f(e)}`, recur:'RRULE:FREQ=DAILY', details:location.origin + location.pathname};
+  try { p.ctz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch {}
+  return 'https://calendar.google.com/calendar/render?' + Object.entries(p).filter(a => a[1]).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 }
 const VIEWS = {today:vToday, body:vBody, train:vTrain, food:vFood, stats:vStats, tips:vTips, horm:vHorm};
 let charts = [];
@@ -927,6 +1185,7 @@ function toast(t, undo) {
 
 /* ═════════════ 9. ΣΗΜΕΡΑ ═════════════ */
 const num = (k, label, unit, ph, val, int = 1) => `<label class="fld"><span class="lbl">${label}</span><input class="in" style="padding-right:${unit ? 14 + unit.length * 9 : 12}px" inputmode="${int ? 'numeric' : 'decimal'}" autocomplete="off" data-in="day" data-k="${k}" data-int="${int}" placeholder="${ph}" value="${val == null ? '' : String(val).replace('.', ',')}">${unit ? `<span class="unit">${unit}</span>` : ''}</label>`;
+const pan = new Set();   // ποια παράθυρα (ύπνος, βήματα) είναι ανοιχτά
 function vToday() {
   const d = day(sel), t = T(), isT = sel === today(), wt = wkBag(sel), sl = d.sleepH ?? 7, mix = d.bagHiit > 0 && d.bagHiit < d.bagMin;
   const seg = (v, n, c) => `<button class="${c}" data-act="deficit" data-id="${v}" aria-pressed="${d.deficit === v}">${n}</button>`;
@@ -941,30 +1200,34 @@ function vToday() {
   <div class="grid gap-4 grid-cols-1 lg:grid-cols-2 items-start">
     <div class="max-lg:contents lg:grid gap-4 min-w-0">
       <section class="card" aria-label="Δείκτης ημέρας"><div id="hero"></div><button class="btn btn-s w-full mt-4 lg:hidden" data-act="toLog">${ic('pencil')}Καταγραφή ημέρας</button>
-        <div class="flex items-center gap-3 mt-5 pt-4" style="border-top:1px solid var(--line)"><div class="flex-1"><p class="font-bold">Λειτουργία «Επιβίωσης»</p><p class="mute text-sm">Δύσκολη μέρα: μόνο πρωτεΐνη και 15′ σάκος ή 7.000 βήματα. Το σερί δεν σπάει.</p></div><button class="sw" role="switch" aria-checked="${!!d.floor}" aria-label="Floor Mode" data-act="floor"></button></div>
+        <div class="flex items-center gap-3 mt-5 pt-4" style="border-top:1px solid var(--line)"><div class="flex-1"><p class="font-bold">Λειτουργία «Επιβίωσης»</p><p class="mute text-sm">Δύσκολη μέρα: μόνο πρωτεΐνη και ${bagOn() ? '15′ σάκος ή ' : ''}7.000 βήματα. Το σερί δεν σπάει.</p></div><button class="sw" role="switch" aria-checked="${!!d.floor}" aria-label="Floor Mode" data-act="floor"></button></div>
       </section>
       <div id="alerts" class="grid gap-3 empty:hidden"></div>
       <div class="min-w-0">${isT ? overBanner() : ''}${radarCard(sel)}</div>
-      ${isT ? '<section class="card" id="quest" aria-label="Η Αποστολή Σου Σήμερα"></section>' : ''}
+      ${isT ? '<section class="card" id="quest" aria-label="Η Αποστολή Σου Σήμερα"></section>' : ''}${isT && goalNow() ? '<section class="card" id="wgoal" aria-label="Στόχος εβδομάδας"></section>' : ''}
       <section class="card max-lg:order-last" id="tip" aria-label="Tip της Ημέρας"></section>
     </div>
     <div class="grid gap-4 min-w-0" id="logs" style="scroll-margin-top:76px">
-      <section class="card"><h2 class="card-h">${ic('moon', 'color:var(--sleep)')}<span class="flex-1">Ύπνος</span><span id="slv" class="num" style="font-size:24px"></span></h2>
+      <details class="card pan" data-pan="sleep" id="p-sleep" style="scroll-margin-top:76px" ${pan.has('sleep') ? 'open' : ''}><summary class="card-h">${ic('moon', 'color:var(--sleep)')}<span class="flex-1">Ύπνος</span><span id="slv" class="num" style="font-size:24px"></span><span class="chev">${ic('chevron-down')}</span></summary>
         <input type="range" class="mt-3" min="3" max="11" step="0.25" value="${sl}" style="--p:${(sl - 3) / 8 * 100}%" data-in="sleep" aria-label="Ώρες ύπνου"><div class="flex justify-between dim text-xs"><span>3 ώ</span><span>11 ώ</span></div>
+        <div id="slok"></div>
         <div class="flex items-center justify-between mt-2"><span class="mute text-sm">Ποιότητα</span><div class="flex" role="group" aria-label="Ποιότητα ύπνου">${[1,2,3,4,5].map(i => `<button class="star ${d.sleepQ >= i ? 'on' : ''}" data-act="star" data-id="${i}" aria-label="${i} από 5" aria-pressed="${d.sleepQ === i}">${ic('star')}</button>`).join('')}</div></div>
         <details class="mt-2 pt-3" style="border-top:1px solid var(--line)" ${d.hScore != null || d.deep != null || d.rem != null ? 'open' : ''}><summary class="flex items-center gap-2 font-semibold text-sm" style="min-height:36px">${ic('watch', 'width:17px;height:17px;color:var(--sleep)')}<span class="flex-1">Μετρήσεις Huawei Health <span class="dim">(προαιρετικά)</span></span><span class="chev">${ic('chevron-down', 'width:18px;height:18px')}</span></summary>
           <div class="grid grid-cols-3 gap-2 mt-2">${num('hScore', 'Sleep Score', '', '0–100', d.hScore)}${num('deep', 'Βαθύς', '%', '20–40', d.deep, 0)}${num('rem', 'REM', '%', '20–25', d.rem, 0)}</div></details>
-      </section>
+      </details>
+      <details class="card pan" data-pan="steps" id="p-steps" style="scroll-margin-top:76px" ${pan.has('steps') ? 'open' : ''}><summary class="card-h">${ic('footprints', 'color:var(--move)')}<span class="flex-1">Βήματα</span><span id="stv" class="num" style="font-size:24px"></span><span class="chev">${ic('chevron-down')}</span></summary>
+        <div class="mt-3">${num('steps', isT ? 'Βήματα σήμερα' : 'Βήματα της ημέρας', '', fmt(t.steps), d.steps)}</div><div id="stbar" class="mt-3"></div></details>
+      ${cycPanel(sel)}
       <section class="card"><h2 class="card-h">${ic('utensils', 'color:var(--ok)')}Διατροφή</h2>
         <div class="grid grid-cols-2 gap-3 mt-3">${num('kcal', 'Θερμίδες', 'kcal', fmt(t.kcal), d.kcal)}${num('prot', 'Πρωτεΐνη', 'g', fmt(t.protein), d.prot)}</div><div id="macro" class="mt-3"></div>
-        <p class="lbl mt-4">Τήρηση ελλείμματος</p><div class="seg">${seg('yes', 'Ναι', 's-ok')}${seg('no', 'Όχι', 's-warn')}${seg('binge', 'Υπερφαγία', 's-bad')}</div>
-        ${d.foods.length ? `<ul class="mt-4 grid gap-1 list-none p-0 m-0">${d.foods.map((f, i) => `<li class="flex items-center gap-2 text-sm"><span class="flex-1">${esc(f.n)}</span><span class="mute num">${fmt(f.kcal)} kcal · ${fmt(f.p)} g</span><button class="ib" style="width:36px;height:36px" data-act="rmFood" data-id="${i}" aria-label="Αφαίρεση ${esc(f.n)}">${ic('x', 'width:16px')}</button></li>`).join('')}</ul>` : ''}
-        <div class="flex flex-wrap gap-2 mt-4"><button class="btn btn-s" data-act="quick">${ic('plus')}Γεύμα</button><button class="btn btn-s" data-act="go" data-id="food">${ic('chef-hat')}Γρήγορες συνταγές</button></div>
+        <p class="lbl mt-4">${cut() ? 'Τήρηση ελλείμματος' : 'Έμεινες στον στόχο θερμίδων;'}</p><div class="seg">${seg('yes', 'Ναι', 's-ok')}${seg('no', 'Όχι', 's-warn')}${seg('binge', 'Υπερφαγία', 's-bad')}</div>
+        ${(m => m.length ? `<p class="mute text-sm mt-3">Από ${m.length === 1 ? 'το γεύμα' : `τα ${m.length} γεύματα`} της λίστας: υδατάνθρακες <b class="num" style="color:var(--ink)">${fmt(sum(m.map(f => f.c)))} g</b>, λίπος <b class="num" style="color:var(--ink)">${fmt(sum(m.map(f => f.f)))} g</b>.</p>` : '')(d.foods.filter(f => f.c != null))}${d.foods.length ? `<ul class="mt-4 grid gap-1 list-none p-0 m-0">${d.foods.map((f, i) => `<li class="flex items-center gap-2 text-sm"><span class="flex-1">${esc(f.n)}</span><span class="mute num">${fmt(f.kcal)} kcal · ${fmt(f.p)} g</span><button class="ib" style="width:36px;height:36px" data-act="rmFood" data-id="${i}" aria-label="Αφαίρεση ${esc(f.n)}">${ic('x', 'width:16px')}</button></li>`).join('')}</ul>` : ''}
+        <div class="flex flex-wrap gap-2 mt-4"><button class="btn btn-s" data-act="quick">${ic('plus')}Γρήγορο γεύμα</button><button class="btn btn-s" data-act="go" data-id="food">${ic('chef-hat')}Συνταγές</button></div>
       </section>
-      <section class="card"><h2 class="card-h">${ic('scale', 'color:var(--mute)')}<span class="flex-1">Βάρος και λίπος</span></h2><div class="grid grid-cols-2 gap-3 mt-3">${num('weight', 'Πρωινό βάρος', 'kg', fmt(bodyW(), 1), d.weight, 0)}${num('fat', 'Λίπος (προαιρετικά)', '%', bodyF() ? fmt(bodyF(), 1) : 'π.χ. 22', d.fat, 0)}</div><p id="wnote" class="mute text-sm mt-3"></p></section>
-      <section class="card"><h2 class="card-h">${ic('footprints', 'color:var(--move)')}Κίνηση και σάκος</h2>
-        <div class="grid grid-cols-3 gap-2 mt-3">${num('steps', 'Βήματα', '', fmt(t.steps), d.steps)}${num('bagR', 'Γύροι των 3′', '', '0', d.bagR)}${num('bagMin', 'Λεπτά σάκου', '', '0', d.bagMin)}</div>
-        <p class="lbl mt-3">Ένταση στον σάκο</p><div class="seg"><button data-act="bagHi" data-id="0" aria-pressed="${!d.bagHi && !mix}">Ρυθμός (αερόβιο)</button><button data-act="bagHi" data-id="1" aria-pressed="${d.bagHi && !mix}">Εκρηκτικότητα (HIIT)</button></div>${mix ? `<p class="mute text-xs mt-1.5">${d.bagHiit}′ HIIT και ${d.bagMin - d.bagHiit}′ σε ρυθμό.</p>` : ''}
+      <section class="card"><h2 class="card-h">${ic('scale', 'color:var(--mute)')}<span class="flex-1">Βάρος, λίπος και μέση</span></h2><div class="grid grid-cols-2 gap-3 mt-3">${num('weight', 'Πρωινό βάρος', 'kg', fmt(bodyW(), 1), d.weight, 0)}${num('fat', 'Λίπος (προαιρετικά)', '%', bodyF() ? fmt(bodyF(), 1) : 'π.χ. 22', d.fat, 0)}${num('waist', 'Μέση (1 φορά την εβδ.)', 'cm', lastVal('waist', sel) ? fmt(lastVal('waist', sel), 1) : 'π.χ. 94', d.waist, 0)}<p class="mute text-xs" style="align-self:end;padding-bottom:4px">Πρωί, στο ύψος του αφαλού, αφού εκπνεύσεις και χωρίς να ρουφάς την κοιλιά.</p></div><p id="wnote" class="mute text-sm mt-3"></p></section>
+      <section class="card"><h2 class="card-h">${ic('dumbbell', 'color:var(--move)')}${bagOn() ? 'Σάκος και διατάσεις' : 'Διατάσεις και προπόνηση'}</h2>
+        ${bagOn() ? `<div class="grid grid-cols-2 gap-2 mt-3">${num('bagR', 'Γύροι των 3′', '', '0', d.bagR)}${num('bagMin', 'Λεπτά σάκου', '', '0', d.bagMin)}</div>
+        <p class="lbl mt-3">Ένταση στον σάκο</p><div class="seg"><button data-act="bagHi" data-id="0" aria-pressed="${!d.bagHi && !mix}">Ρυθμός (αερόβιο)</button><button data-act="bagHi" data-id="1" aria-pressed="${d.bagHi && !mix}">Εκρηκτικότητα (HIIT)</button></div>${mix ? `<p class="mute text-xs mt-1.5">${d.bagHiit}′ HIIT και ${d.bagMin - d.bagHiit}′ σε ρυθμό.</p>` : ''}` : ''}
         <p class="lbl mt-4">Διατάσεις / Mobility</p><div class="seg">${[[5, '5′'], [10, '10′'], [15, '15′+']].map(([v, n]) => `<button class="s-ok" data-act="stretch" data-id="${v}" aria-pressed="${d.stretch === v}">${n}</button>`).join('')}</div><p id="burn" class="mute text-sm mt-3"></p>
         ${wt ? `<p class="mute text-sm mt-1">Μαζί με ${fmt(wt, 1)}′ στον σάκο από την προπόνηση.</p>` : ''}
         ${wks(sel).map(w => `<p class="text-sm mt-3 flex items-center gap-2">${ic('circle-check', 'color:var(--ok);width:18px;height:18px')}${esc(w.title)}: ${sum(w.items.map(i => i.sets.length))} σετ</p>`).join('')}
@@ -982,17 +1245,22 @@ function liveToday() {
   const d = day(sel), t = T(), s = score(sel), any = hasDay(sel), leg = (c, n, v, w) => `<div class="flex items-center gap-2 text-sm"><span class="dot" style="background:${c}"></span><span class="flex-1">${n}${w ? ` <span class="dim">${w}</span>` : ''}</span><span class="font-bold num">${v}%</span></div>`;
   const msg = d.floor ? (s.floorMet ? 'Το ελάχιστο έγινε. Το σερί συνεχίζεται.' : 'Σήμερα αρκεί το ελάχιστο.') : !any ? 'Κατέγραψε κάτι για να ξεκινήσει.' : s.total >= 80 ? 'Δυνατή μέρα.' : s.total >= 60 ? 'Καλή μέρα, κρατάει το σερί.' : sel === today() ? 'Η μέρα έχει ακόμη δρόμο.' : 'Κάτω από το όριο του σερί (60%).';
   $('#hero').innerHTML = `<div class="flex items-center gap-5">${rings(s, d.floor)}<div class="flex-1 min-w-0"><p class="disp num" style="font-size:58px">${any || d.floor ? s.total : 0}<span style="font-size:28px" class="mute">%</span></p><p class="mute text-sm mt-1">${msg}</p></div></div>
-    <div class="grid gap-1.5 mt-4">${d.floor ? leg('#10b981', 'Πρωτεΐνη', Math.round(s.fp * 100), `${fmt(d.prot || 0)}/${fmt(t.protein)} g`) + leg('#8b9cf9', 'Κίνηση', Math.round(s.fm * 100), '15′ σάκος ή 7.000 βήματα') : leg('#10b981', 'Διατροφή', s.nut, '55% του σκορ') + leg('#8b9cf9', 'Προπόνηση, κίνηση', s.mov, '25%') + leg('#06b6d4', 'Ύπνος', s.slp, '20%')}</div>`;
+    <div class="grid gap-1.5 mt-4">${d.floor ? leg('#10b981', 'Πρωτεΐνη', Math.round(s.fp * 100), `${fmt(d.prot || 0)}/${fmt(t.protein)} g`) + leg('#8b9cf9', 'Κίνηση', Math.round(s.fm * 100), bagOn() ? '15′ σάκος ή 7.000 βήματα' : '7.000 βήματα') : leg('#10b981', 'Διατροφή', s.nut, '55% του σκορ') + leg('#8b9cf9', 'Προπόνηση, κίνηση', s.mov, '25%') + leg('#06b6d4', 'Ύπνος', s.slp, '20%')}</div>`;
   $('#alerts').innerHTML = advise(sel).filter(a => a.p >= 88).map(noteHTML).join('');
   const tp = tipOfDay(sel);
   $('#tip').innerHTML = `<p class="text-sm font-bold flex items-center gap-2" style="color:#67e8f9">${ic('lightbulb', 'width:17px;height:17px')}Tip της Ημέρας</p><h2 class="disp mt-2" style="font-size:22px">${esc(tp.title)}</h2><p class="mute text-sm mt-1.5">${esc(tp.text)}</p>${tp.act ? `<button class="btn btn-s mt-3" data-act="${tp.act.act}" data-id="${tp.act.id || ''}">${esc(tp.act.label)}</button>` : ''}`;
-  $('#slv').innerHTML = d.sleepH == null ? '<span class="dim" style="font-size:15px;font-weight:600">σύρε για καταγραφή</span>' : `<span style="color:${d.sleepH < 6 ? '#fb7185' : 'inherit'}">${hm(d.sleepH)}</span>`;
+  $('#slv').innerHTML = d.sleepH == null ? '<span class="dim" style="font-size:15px;font-weight:600">δεν γράφτηκε</span>' : `<span style="color:${d.sleepH < 6 ? '#fb7185' : 'inherit'}">${hm(d.sleepH)}</span>`;
+  $('#slok').innerHTML = d.sleepH == null ? '<p class="mute text-sm mt-1">Σύρε για να βάλεις ώρες.</p><button class="btn btn-s mt-2" data-act="sl7">Κοιμήθηκα 7 ώρες</button>' : '';
+  $('#stv').innerHTML = d.steps == null ? '<span class="dim" style="font-size:15px;font-weight:600">δεν γράφτηκαν</span>' : fmt(d.steps);
+  $('#stbar').innerHTML = `<div class="bar"><i style="width:${Math.min((d.steps || 0) / t.steps, 1) * 100}%;background:var(--move)"></i></div><p class="mute text-sm mt-2">${(d.steps || 0) >= t.steps ? `Έπιασες τον στόχο των ${fmt(t.steps)}.` : `Στόχος ${fmt(t.steps)}, απομένουν ${fmt(t.steps - (d.steps || 0))}.`}</p>`;
   const bar = (n, v, g, c, u) => `<div><div class="flex justify-between text-xs mb-1"><span class="mute">${n}</span><span class="num mute">${v >= g ? (v > g ? `+${fmt(v - g)} ${u}` : 'στόχος') : `απομένουν ${fmt(g - v)} ${u}`}</span></div><div class="bar"><i style="width:${Math.min(v / g, 1) * 100}%;background:${c}"></i></div></div>`;
   $('#macro').innerHTML = `<div class="grid grid-cols-2 gap-3">${bar('', d.kcal || 0, t.kcal, (d.kcal || 0) > t.kcal * 1.05 ? 'var(--warn)' : 'var(--mute)', 'kcal')}${bar('', d.prot || 0, t.protein, 'var(--ok)', 'g')}</div>`;
   const m = ma7(sel); $('#wnote').innerHTML = m ? `Μέσος όρος 7 ημερών <b class="num" style="color:var(--ink)">${fmt(m, 1)} kg</b>. Στόχος ${fmt(t.goalWeight, 1)} kg.` : `Στόχος ${fmt(t.goalWeight, 1)} kg.`;
   const b = bagMin(sel), kb = bagKcal(sel), ks = stepKcal(d.steps || 0);
-  $('#burn').innerHTML = kb + ks ? `Εκτιμώμενη δαπάνη <b class="num" style="color:var(--ink)">~${fmt(Math.round((kb + ks) / 10) * 10)} kcal</b>${b ? ` (σάκος ~${fmt(Math.round(kb / 10) * 10)})` : ''}. Μην τις ξαναφάς, είναι ήδη μέσα στον στόχο.` : 'Οι γύροι συμπληρώνουν μόνοι τους τα λεπτά (3′ ο καθένας).';
+  $('#burn').innerHTML = kb + ks ? `Εκτιμώμενη δαπάνη <b class="num" style="color:var(--ink)">~${fmt(Math.round((kb + ks) / 10) * 10)} kcal</b>${ks ? ' μαζί με τα βήματα' : ''}${b ? ` (σάκος ~${fmt(Math.round(kb / 10) * 10)})` : ''}. Μην τις ξαναφάς, είναι ήδη μέσα στον στόχο.` : !bagOn() ? '' : 'Οι γύροι συμπληρώνουν μόνοι τους τα λεπτά (3′ ο καθένας).';
   if ($('#quest')) $('#quest').innerHTML = questHTML();
+  if ($('#wgoal')) $('#wgoal').innerHTML = goalHTML() + '<button class="btn btn-s mt-3" data-act="review">Ανασκόπηση εβδομάδας</button>';
+  const wt = waistTrend(sel); if (wt && wt.stall) $('#wnote').innerHTML += ` <span style="color:#6ee7b7">Η μέση σου έπεσε ${fmt(-wt.dw, 1)} cm.</span>`;
   liveRadar(); liveAvatar(); header(); icons();
 }
 
@@ -1009,12 +1277,12 @@ function vBody() {
     <button class="btn btn-p w-full mt-5" data-act="suggest">${ic('sparkles')}Πρότεινέ μου προπόνηση</button></section></div></div>`;
 }
 function muscleSheet(m) {
-  const x = muscleStats()[m], s = stateOf(x.sets), hrs = x.last ? (Date.now() - x.last) / 36e5 : null, ex = Object.entries(EX).filter(([, e]) => e.m[m]).sort((a, b) => b[1].m[m] - a[1].m[m]);
+  const x = muscleStats()[m], s = stateOf(x.sets), hrs = x.last ? (Date.now() - x.last) / 36e5 : null, ex = Object.entries(EX).filter(([id, e]) => e.m[m] && usable(id, e)).sort((a, b) => b[1].m[m] - a[1].m[m]);
   const cell = (n, v, sub) => `<div class="p-3 rounded-2xl" style="background:rgba(148,163,184,.07)"><p class="mute text-xs">${n}</p><p class="disp num mt-1" style="font-size:22px">${v}</p>${sub ? `<p class="dim text-xs mt-0.5">${sub}</p>` : ''}</div>`;
   sheet(MUSCLES[m], `<span class="chip"><span class="dot" style="background:${s.c}"></span>${s.n}</span>
     <div class="flex items-end justify-between mt-4 mb-2"><p class="disp" style="font-size:36px">Level ${x.lvl}</p><p class="mute text-sm num">${fmt(x.left)} XP για Level ${x.lvl + 1}</p></div><div class="bar" style="height:10px"><i style="width:${x.prog * 100}%;background:#10b981"></i></div>
     <div class="grid grid-cols-2 gap-2 mt-4">${cell('Σετ (7 ημέρες)', fmt(x.sets, 1), x.sets < 6 ? `${fmt(6 - x.sets, 1)} ακόμη για Upgraded` : x.sets < 11 ? 'Στη βέλτιστη ζώνη' : 'Δώσε του ξεκούραση')}${cell('XP (7 ημέρες)', fmt(x.wxp), `${fmt(x.xp)} συνολικά`)}${cell('Μέγιστα κιλά (PR)', x.pr ? `${fmt(x.pr, 1)} kg × ${x.prR}` : '—', x.prEx ? EX[x.prEx].n : 'Μόνο σωματικό βάρος ή καμία καταγραφή')}${cell('Τελευταία φορά', agoTxt(x.last), hrs == null ? '' : hrs < 48 ? `Έτοιμος σε ~${Math.ceil(48 - hrs)} ώρες` : 'Έτοιμος για προπόνηση')}</div>
-    <h3 class="font-bold mt-5 mb-1">Ασκήσεις στο Home Gym σου</h3>${ex.map(([id, e]) => `<div class="flex items-center gap-3 py-2.5" style="border-bottom:1px solid var(--line)"><div class="flex-1 min-w-0"><p class="text-sm font-semibold">${e.n}</p><p class="dim text-xs">${EQ[e.eq]} · ${e.m[m] === 1 ? 'κύριος μυς' : 'βοηθητικός (½ σετ)'}</p></div><button class="btn btn-s" data-act="addEx" data-id="${id}" aria-label="Προσθήκη στην προπόνηση: ${e.n}">${ic('plus')}</button></div>`).join('')}`);
+    <h3 class="font-bold mt-5 mb-1">${fem() ? 'Ασκήσεις για σένα' : 'Ασκήσεις στο Home Gym σου'}</h3>${ex.map(([id, e]) => `<div class="flex items-center gap-3 py-2.5" style="border-bottom:1px solid var(--line)"><div class="flex-1 min-w-0"><p class="text-sm font-semibold">${e.n}</p><p class="dim text-xs">${EQ[e.eq]} · ${e.m[m] === 1 ? 'κύριος μυς' : 'βοηθητικός (½ σετ)'}</p></div><button class="btn btn-s" data-act="addEx" data-id="${id}" aria-label="Προσθήκη στην προπόνηση: ${e.n}">${ic('plus')}</button></div>`).join('')}`);
 }
 
 /* ═════════════ 11. ΠΡΟΠΟΝΗΣΗ ═════════════ */
@@ -1026,12 +1294,13 @@ function vTrain() {
     return H('Προπόνηση') + (modeOn() ? overBanner() : '') + `<div class="grid gap-4 lg:grid-cols-2 items-start"><section class="card"><h2 class="disp" style="font-size:25px">Τι χρειάζεται σήμερα το σώμα σου</h2>
       <p class="mute text-sm mt-2">${free.length} από τις 10 μυϊκές ομάδες είναι ξεκούραστες.${zero.length ? ` Χωρίς κανένα σετ αυτή την εβδομάδα: ${zero.map(m => MUSCLES[m]).join(', ')}.` : ''}</p>
       ${light ? `<div class="note n-warn mt-4">${ic('battery-low')}<p class="text-sm">Λόγω ύπνου ή Floor Mode, η πρόταση θα είναι ελαφρύτερη: λιγότερα σετ, 3 RIR.</p></div>` : ''}
-      <button class="btn btn-p w-full mt-5" style="min-height:54px;font-size:16px" data-act="suggest">${ic('sparkles')}Πρότεινέ μου Προπόνηση Σήμερα</button><button class="btn w-full mt-2" data-act="empty">${ic('plus')}Δική μου προπόνηση</button></section>
+      <button class="btn btn-p w-full mt-5" style="min-height:54px;font-size:16px" data-act="suggest">${ic('sparkles')}Πρότεινέ μου Προπόνηση Σήμερα</button><button class="btn w-full mt-2" data-act="empty">${ic('plus')}Δική μου προπόνηση</button>${fem() && !preg() ? `<button class="btn w-full mt-2" data-act="easy">${ic('feather')}Πιο ελαφριά σήμερα</button>` : ''}${preg() ? `<div class="note n-warn mt-4">${ic('stethoscope')}<p class="text-sm">Σε εγκυμοσύνη ή θηλασμό ρώτησε πρώτα τον γυναικολόγο σου ποιες ασκήσεις σου ταιριάζουν. Οι προτάσεις εδώ είναι γενικές και πιο ελαφριές.</p></div>` : ''}</section>
       <section class="card"><h2 class="card-h">Ιστορικό</h2>${S.workouts.length ? S.workouts.slice(-8).reverse().map(w => `<details style="border-bottom:1px solid var(--line)"><summary class="flex items-center gap-2 py-3"><span class="flex-1"><span class="font-semibold text-sm block">${esc(w.title)}</span><span class="dim text-xs">${dfmt(w.date, {weekday:'short', day:'numeric', month:'short'})} · ${sum(w.items.map(i => i.sets.length))} σετ</span></span><span class="chev">${ic('chevron-down', 'width:18px')}</span></summary><div class="pb-3">${w.items.map(i => `<p class="text-sm mb-1.5"><span>${EX[i.ex].n}</span><br><span class="mute num">${perfTxt(EX[i.ex], i.sets)}</span></p>`).join('')}<button class="btn btn-s btn-d mt-1" data-act="rmWk" data-id="${w.id}">Διαγραφή</button></div></details>`).join('') : '<p class="mute text-sm mt-2">Εδώ θα εμφανίζονται οι προπονήσεις που ολοκληρώνεις.</p>'}</section></div>`;
   }
   const done = sum(dr.items.map(i => i.sets.filter(s => s.done).length)), all = sum(dr.items.map(i => i.sets.length));
   return `<div class="flex items-start gap-2 mb-4"><div class="flex-1"><h1 class="disp" style="font-size:32px">${esc(dr.title)}</h1><p class="mute text-sm mt-1 num">~${estMin(dr.items)} λεπτά μαζί με 4′ ζέσταμα · ${done}/${all} σετ</p></div><button class="btn btn-s btn-d" data-act="dropDraft">Ακύρωση</button></div>
   ${dr.why ? `<div class="note mb-4 n-${dr.light ? 'warn' : 'info'}">${ic('scan-search')}<div><p class="text-sm">${esc(dr.why)}</p>${done ? '' : `<button class="btn btn-s mt-3" data-act="suggest">${ic('refresh-cw')}Άλλη πρόταση</button>`}</div></div>` : ''}
+  ${dr.items.length ? `<section class="card mb-4" style="padding:14px 16px"><p class="text-sm font-semibold flex items-center gap-2">${ic('timer', 'width:17px;height:17px;color:var(--sleep)')}Διάλειμμα ανάμεσα στα σετ</p><div class="seg mt-2" style="max-width:420px">${[[0, 'Αυτόματα'], [60, '60″'], [90, '90″'], [120, '120″']].map(([v, n]) => `<button data-act="rest" data-id="${v}" aria-pressed="${T().rest === v}">${n}</button>`).join('')}</div><p class="mute text-xs mt-2">Ξεκινά μόνο του όταν τσεκάρεις ένα σετ και δονεί στο τέλος. Κράτα την εφαρμογή ανοιχτή στην οθόνη.</p></section>` : ''}
   <div class="grid gap-4 lg:grid-cols-2 items-start">${dr.items.map((it, i) => exCard(it, i)).join('')}</div>
   <div class="grid gap-3 mt-4" style="max-width:560px;margin-left:auto;margin-right:auto"><button class="btn" data-act="pick" data-id="">${ic('plus')}Προσθήκη άσκησης</button>
     <label class="flex items-center gap-3 text-sm mute"><span class="flex-1">Ημερομηνία προπόνησης</span><input type="date" class="in" style="width:auto" max="${today()}" value="${dr.date}" data-in="wdate"></label>
@@ -1040,7 +1309,7 @@ function vTrain() {
 function exCard(it, i) {
   const e = EX[it.ex], load = e.kind === 'load' || e.kind === 'plus', h2 = e.kind === 'time' ? 'δευτ.' : e.kind === 'bag' ? 'λεπτά' : 'επαν.', v = x => x == null ? '' : String(x).replace('.', ',');
   const inp = (s, j, k, lab, off) => off ? '<span class="dim text-center">—</span>' : `<input class="in" inputmode="decimal" data-in="set" data-i="${i}" data-j="${j}" data-k="${k}" value="${v(s[k])}" aria-label="${lab}, σετ ${j + 1}">`;
-  return `<section class="card" style="padding:16px"><div class="flex items-start gap-2"><div class="flex-1 min-w-0"><h2 class="disp" style="font-size:21px">${e.n}</h2><p class="text-sm mt-1" style="color:#6ee7b7">${esc(it.target)}</p></div><button class="ib" data-act="pick" data-id="${i}" aria-label="Αλλαγή άσκησης: ${e.n}">${ic('repeat')}</button><button class="ib" data-act="rmEx" data-id="${i}" aria-label="Αφαίρεση άσκησης: ${e.n}">${ic('trash-2')}</button></div>
+  return `<section class="card" style="padding:16px"><div class="flex items-start gap-2"><div class="flex-1 min-w-0"><h2 class="disp" style="font-size:21px">${e.n}</h2><p class="text-sm mt-1" style="color:#6ee7b7">${esc(it.target)}</p>${(r => r ? `<p class="mute text-xs mt-1 flex items-center gap-1.5">${ic('trophy', 'width:13px;height:13px;color:var(--warn)')}Ρεκόρ: ${recTxt(e, r)}</p>` : '')(e.kind === 'bag' ? null : recOf(it.ex))}</div><button class="ib" data-act="pick" data-id="${i}" aria-label="Αλλαγή άσκησης: ${e.n}">${ic('repeat')}</button><button class="ib" data-act="rmEx" data-id="${i}" aria-label="Αφαίρεση άσκησης: ${e.n}">${ic('trash-2')}</button></div>
     <p class="mute text-sm mt-1.5">${e.tip}</p>${it.note ? `<p class="text-sm mt-1.5" style="color:#cbd5e1">${esc(it.note)}</p>` : ''}
     <div class="grid gap-2 mt-3"><div class="setrow dim text-xs text-center"><span></span><span>${load ? (e.kind === 'plus' ? '+kg' : e.c === 2 ? 'kg ανά αλτήρα' : 'kg') : ''}</span><span>${h2}${e.uni ? '/πλευρά' : ''}</span><span>RIR</span><span></span></div>
     ${it.sets.map((s, j) => `<div class="setrow ${s.done ? 'done' : ''}"><span class="mute num text-sm text-center">${j + 1}</span>${inp(s, j, 'kg', 'Κιλά', !load)}${inp(s, j, 'reps', h2)}${inp(s, j, 'rir', 'RIR', e.kind === 'bag')}<button class="chk" data-act="chk" data-i="${i}" data-j="${j}" aria-pressed="${s.done}" aria-label="Ολοκλήρωση σετ ${j + 1}">${ic('check')}</button></div>`).join('')}</div>
@@ -1049,31 +1318,37 @@ function exCard(it, i) {
 function pickSheet(idx) {
   const cur = idx === '' ? null : S.draft.items[+idx].ex, prim = cur ? MK.filter(m => EX[cur].m[m] === 1) : [], used = S.draft ? S.draft.items.map(i => i.ex) : [];
   const row = (id, e) => `<button class="w-full text-left flex items-center gap-3 py-2.5" style="border-bottom:1px solid var(--line);min-height:52px" data-act="picked" data-id="${id}" data-i="${idx}"><span class="flex-1 text-sm font-semibold">${e.n}</span><span class="dim text-xs">${EQ[e.eq]}</span></button>`;
-  const L = Object.entries(EX).filter(([id]) => !used.includes(id)), same = L.filter(([, e]) => prim.some(m => e.m[m] === 1));
+  const L = Object.entries(EX).filter(([id, e]) => !used.includes(id) && usable(id, e)), same = L.filter(([, e]) => prim.some(m => e.m[m] === 1));
   const g = [...MK.map(m => [MUSCLES[m], L.filter(([, e]) => MK.find(k => e.m[k] === 1) === m)]), ['Εκρηκτικότητα', L.filter(([, e]) => e.plyo)], ['Conditioning', L.filter(([, e]) => e.kind === 'bag')]];
   sheet(cur ? 'Αλλαγή άσκησης' : 'Προσθήκη άσκησης', (same.length ? `<h3 class="font-bold mb-1" style="color:#6ee7b7">Για τον ίδιο μυ</h3>${same.map(x => row(...x)).join('')}<h3 class="disp mt-6" style="font-size:20px">Όλες</h3>` : '') + g.filter(x => x[1].length).map(([n, l]) => `<h3 class="mute text-sm font-bold mt-4 mb-1">${n}</h3>${l.map(x => row(...x)).join('')}`).join(''));
 }
 function finish() {
   const dr = S.draft, items = dr.items.map(i => ({ex:i.ex, sets:i.sets.filter(s => s.done && s.reps > 0).map(s => ({kg:s.kg || 0, reps:s.reps, rir:s.rir}))})).filter(i => i.sets.length);
   if (!items.length) return toast('Τσέκαρε τουλάχιστον ένα σετ με επαναλήψεις.');
+  const rec0 = Object.fromEntries(items.map(i => [i.ex, recOf(i.ex)]));
   const before = muscleStats(), a0 = attrs(today()), isT = dr.date === today();
   S.workouts.push({id:uid(), date:dr.date, ts:isT ? Date.now() : dateOf(dr.date).getTime() + 6 * 36e5, title:dr.title, items}); S.workouts.sort((a, b) => a.ts - b.ts);
   S.draft = null; stopTimer(); save();
   const a1 = attrs(today()), gains = AT.filter(a => a1[a.k] > a0[a.k]);
-  const after = muscleStats(), hit = MK.filter(m => after[m].xp > before[m].xp), ups = hit.filter(m => stateOf(after[m].sets).k === 'up' && stateOf(before[m].sets).k !== 'up'), lv = hit.filter(m => after[m].lvl > before[m].lvl), pr = hit.filter(m => after[m].pr && before[m].pr && after[m].pr > before[m].pr);
+  const after = muscleStats(), hit = MK.filter(m => after[m].xp > before[m].xp), ups = hit.filter(m => stateOf(after[m].sets).k === 'up' && stateOf(before[m].sets).k !== 'up'), lv = hit.filter(m => after[m].lvl > before[m].lvl), pr = [...new Set(items.map(i => i.ex))].filter(x => EX[x].kind !== 'bag' && rec0[x] && better(recOf(x), rec0[x]));
   tab = 'body'; render(true);
   const o = document.createElement('div'); o.className = 'upg'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Muscle Upgraded');
-  const line = (c, t) => `<span class="chip"><span class="dot" style="background:${c}"></span>${t}</span>`;
+  const line = (c, t) => `<span class="chip" style="white-space:normal"><span class="dot" style="background:${c}"></span>${t}</span>`;
   o.innerHTML = `<h2 class="disp">${hit.length ? 'Muscle Upgraded!' : 'Έγινε!'}</h2><div class="flex gap-4" style="width:min(270px,64vw)"><div class="flex-1 min-w-0">${bodySVG('front', after, {static:1, hit})}</div><div class="flex-1 min-w-0">${bodySVG('back', after, {static:1, hit})}</div></div>
-    <p class="disp num" style="font-size:26px">+${fmt(sum(hit.map(m => after[m].xp - before[m].xp)))} XP</p><div class="flex flex-wrap justify-center gap-2" style="max-width:460px">${gains.map(a => line('#5eead4', `${a.s} +${a1[a.k] - a0[a.k]}`)).join('')}${ups.map(m => line('#10b981', `${MUSCLES[m]}: Upgraded`)).join('')}${lv.map(m => line('#8b9cf9', `${MUSCLES[m]}: Level ${after[m].lvl}`)).join('')}${pr.map(m => line('#f59e0b', `${MUSCLES[m]}: νέο PR ${fmt(after[m].pr, 1)} kg`)).join('')}${!ups.length && !lv.length && !pr.length ? hit.map(m => line(stateOf(after[m].sets).c, `${MUSCLES[m]}: ${fmt(after[m].sets, 1)} σετ`)).join('') : ''}</div><button class="btn btn-p" data-act="closeUpg" style="min-width:200px">Δες το σώμα σου</button>`;
+    <p class="disp num" style="font-size:26px">+${fmt(sum(hit.map(m => after[m].xp - before[m].xp)))} XP</p><div class="flex flex-wrap justify-center gap-2" style="max-width:460px">${gains.map(a => line('#5eead4', `${a.s} +${a1[a.k] - a0[a.k]}`)).join('')}${ups.map(m => line('#10b981', `${MUSCLES[m]}: Upgraded`)).join('')}${lv.map(m => line('#8b9cf9', `${MUSCLES[m]}: Level ${after[m].lvl}`)).join('')}${pr.map(x => line('#f59e0b', `Ρεκόρ: ${EX[x].n.replace(/ \(.*/, '')}, ${recTxt(EX[x], recOf(x))}`)).join('')}${!ups.length && !lv.length && !pr.length ? hit.map(m => line(stateOf(after[m].sets).c, `${MUSCLES[m]}: ${fmt(after[m].sets, 1)} σετ`)).join('') : ''}</div><button class="btn btn-p" data-act="closeUpg" style="min-width:200px">Δες το σώμα σου</button>`;
   document.body.appendChild(o); $('button', o).focus(); if (navigator.vibrate) navigator.vibrate([60, 50, 120]);
 }
-let tmr = null, tEnd = 0;
-function startTimer(s) { tEnd = Date.now() + s * 1000; clearInterval(tmr); tmr = setInterval(tick, 250); tick(); }
-function tick() { const r = Math.ceil((tEnd - Date.now()) / 1000); if (r <= 0) { stopTimer(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); return toast('Τέλος διαλείμματος. Επόμενο σετ!'); }
+let tmr = null, tEnd = 0, wake = null;
+const LSR = 'cutting_os_rest';   // το τέλος του διαλείμματος, για να συνεχίζει αν κλείσει η εφαρμογή
+/* Κρατά την οθόνη αναμμένη στο διάλειμμα, γιατί με σβηστή οθόνη το κινητό δεν δονεί */
+async function wakeOn() { try { if (!wake && navigator.wakeLock && !document.hidden) { const w = await navigator.wakeLock.request('screen'); if (tEnd < Date.now() || wake) return w.release(); wake = w; w.addEventListener('release', () => { if (wake === w) wake = null; }); } } catch {} }
+function wakeOff() { if (wake) { const w = wake; wake = null; w.release().catch(() => {}); } }
+function startTimer(s) { runTimer(Date.now() + s * 1000); }
+function runTimer(end) { tEnd = end; store.set(LSR, String(end)); wakeOn(); clearInterval(tmr); tmr = setInterval(tick, 250); tick(); }
+function tick() { const r = Math.ceil((tEnd - Date.now()) / 1000); if (r <= 0) { stopTimer(); if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 500]); return toast('Τέλος διαλείμματος. Επόμενο σετ!'); }
   if (!$('#tleft')) $('#timer').innerHTML = `<div class="timer"><span class="mute text-sm">Διάλειμμα</span><span class="disp num" id="tleft" style="font-size:24px;min-width:56px;text-align:center"></span><button class="btn btn-s" data-act="t30" style="border-radius:99px">+30″</button><button class="ib" data-act="tstop" aria-label="Τέλος διαλείμματος" style="border-radius:99px"><b>✕</b></button></div>`;
   $('#tleft').textContent = `${Math.floor(r / 60)}:${pad(r % 60)}`; }
-function stopTimer() { clearInterval(tmr); $('#timer').innerHTML = ''; }
+function stopTimer() { clearInterval(tmr); tEnd = 0; store.del(LSR); wakeOff(); $('#timer').innerHTML = ''; }
 
 /* ═════════════ 12. ΣΥΝΤΑΓΕΣ ═════════════ */
 function vFood() {
@@ -1089,10 +1364,140 @@ const recipeCard = (r, inSheet) => `<article class="${inSheet ? '' : 'card'} fle
   <h3 class="font-bold text-sm mt-4">Υλικά</h3><p class="mute text-sm mt-0.5">${r.i.map(x => x[0]).join(', ')}</p>
   <h3 class="font-bold text-sm mt-3">Εκτέλεση</h3><ol class="mute text-sm mt-0.5 pl-5 m-0 list-decimal grid gap-1">${r.s.map(s => `<li>${s}</li>`).join('')}</ol>
   <div class="mt-auto pt-4"><button class="btn w-full" style="color:#6ee7b7;border-color:rgba(16,185,129,.4)" data-act="eat" data-id="${r.id}">+ Προσθήκη στα σημερινά Macros</button></div></article>`;
+/* ── Γρήγορο γεύμα: τρόφιμα με μερίδες, όλα στη συσκευή ── */
+let meal = [], mealCat = 'p', mealQ = '';
+const noTone = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ');
+const mealSum = () => { const g = m => QF[m.i][3][m.m][1] / 100, t = j => sum(meal.map(m => QF[m.i][2][j] * g(m))); return {kcal:Math.round(t(0) / 5) * 5, p:Math.round(t(1)), c:Math.round(t(2)), f:Math.round(t(3))}; };
+/* Τα 5 πιο συχνά γεύματα των τελευταίων 60 ημερών. Σε ισοπαλία προηγείται το πιο πρόσφατο */
+function frequent() {
+  const from = addD(today(), -60), m = new Map();
+  for (const k of Object.keys(S.days).sort()) if (k >= from) for (const f of S.days[k].foods) if (f.n !== 'Γεύμα') { const id = `${f.n}|${f.kcal}`, o = m.get(id); m.set(id, {f, n:(o ? o.n : 0) + 1, k}); }
+  return [...m.values()].sort((a, b) => b.n - a.n || (a.k < b.k ? 1 : a.k > b.k ? -1 : 0)).slice(0, 5).map(o => o.f);
+}
+function drawTray() {
+  const e = $('#qtray'); if (!e) return; if (!meal.length) { e.innerHTML = ''; return; } const t = mealSum();
+  e.innerHTML = `<section class="note n-good mb-5" style="display:block"><p class="font-bold">Το γεύμα σου</p>${meal.map((m, i) => `<div class="mt-3"><div class="flex items-center gap-2"><p class="text-sm font-semibold flex-1">${QF[m.i][0]}</p><button class="ib" style="width:36px;height:36px" data-act="mpick" data-id="${m.i}" aria-label="Αφαίρεση: ${QF[m.i][0]}">${ic('x', 'width:16px')}</button></div><div class="seg" role="group" aria-label="Μερίδα: ${QF[m.i][0]}">${QF[m.i][3].map(([n, g], j) => `<button data-act="mport" data-i="${i}" data-id="${j}" aria-pressed="${m.m === j}">${n}<span class="block text-xs" style="font-weight:500">${g} ${QF[m.i][1] === 'x' && g > 200 ? 'ml' : 'g'}</span></button>`).join('')}</div></div>`).join('')}
+    <div class="grid gap-2 mt-4 text-center" style="grid-template-columns:repeat(4,1fr)">${[['kcal', t.kcal], ['πρωτ.', t.p + ' g'], ['υδατ.', t.c + ' g'], ['λίπος', t.f + ' g']].map(([n, v]) => `<p><span class="disp num block" style="font-size:22px">${v}</span><span class="mute text-xs">${n}</span></p>`).join('')}</div><button class="btn btn-p w-full mt-3" data-act="madd">Προσθήκη στην ημέρα</button></section>`; icons();
+}
+function drawList() {
+  const e = $('#qlist'); if (!e) return; const q = noTone(mealQ.trim()), l = QF.map((f, i) => [f, i]).filter(([f]) => q ? noTone(f[0]).includes(q) : f[1] === mealCat);
+  e.innerHTML = (q ? '' : `<div class="flex flex-wrap gap-2 mb-3" role="group" aria-label="Κατηγορία">${Object.entries(QC).map(([k, n]) => `<button class="chip" data-act="mcat" data-id="${k}" aria-pressed="${mealCat === k}">${n}</button>`).join('')}</div>`)
+    + (l.length ? `<div class="grid grid-cols-2 gap-2">${l.map(([f, i]) => { const on = meal.some(m => m.i === i); return `<button class="btn btn-s" style="min-height:46px;justify-content:flex-start;text-align:left;${on ? 'border-color:var(--ok);background:rgba(16,185,129,.16)' : ''}" data-act="mpick" data-id="${i}" aria-pressed="${on}">${ic(on ? 'check' : 'plus')}<span class="min-w-0">${f[0]}</span></button>`; }).join('')}</div>` : '<p class="mute text-sm">Δεν υπάρχει στη λίστα. Γράψ’ το με το χέρι παρακάτω.</p>'); icons();
+}
+function drawMeal() { drawTray(); drawList(); }
 function addFood(k, f) {
   const d = edit(k), prev = {kcal:d.kcal, prot:d.prot};
   d.foods.push(f); d.kcal = (d.kcal || 0) + f.kcal; d.prot = Math.round(((d.prot || 0) + f.p) * 10) / 10; save();
   toast(`+${fmt(f.kcal)} kcal, +${fmt(f.p)} g πρωτεΐνης`, () => { const i = d.foods.lastIndexOf(f); if (i >= 0) d.foods.splice(i, 1); d.kcal = prev.kcal == null ? null : Math.max(0, d.kcal - f.kcal); d.prot = prev.prot == null ? null : Math.max(0, d.prot - f.p); save(); refresh(); });
+}
+
+/* ═════════════ 12β. ΡΕΚΟΡ, ΜΕΣΗ, ΕΒΔΟΜΑΔΙΑΙΑ ΑΝΑΣΚΟΠΗΣΗ ═════════════ */
+/* Καλύτερο σετ: πρώτα τα κιλά, μετά οι επαναλήψεις. Στο σωματικό βάρος μετρούν οι επαναλήψεις, στη σανίδα ο χρόνος */
+const better = (a, b) => !b || a.kg > b.kg || (a.kg === b.kg && a.reps > b.reps);
+const exUnit = e => e.kind === 'time' ? 'δευτ.' : 'επαν.';
+const recTxt = (e, r) => e.kind === 'load' || r.kg > 0 ? `${e.kind === 'plus' ? '+' : ''}${fmt(r.kg, 1)} kg × ${r.reps}` : `${r.reps} ${exUnit(e)}`;
+/* Μία γραμμή ανά προπόνηση για την άσκηση: κορυφαίο σετ, σύνολο κιλών και αν ήταν ρεκόρ */
+function exHist(ex) {
+  const e = EX[ex], o = []; let best = null;
+  for (const w of S.workouts) { const sets = w.items.filter(i => i.ex === ex).flatMap(i => i.sets); if (!sets.length) continue;
+    const top = sets.reduce((a, b) => better(b, a) ? b : a), pr = !!best && better(top, best); if (better(top, best)) best = top;
+    o.push({date:w.date, kg:top.kg, reps:top.reps, vol:sum(sets.map(s => s.kg * (e.c || 1) * s.reps * (e.uni ? 2 : 1))), pr}); }
+  return o;
+}
+const recOf = ex => { let r = null; for (const h of exHist(ex)) if (better(h, r)) r = h; return r; };
+const exDone = () => { const m = {}; for (const w of S.workouts) for (const i of w.items) if (EX[i.ex].kind !== 'bag') (m[i.ex] = m[i.ex] || {n:0}).n++; return Object.keys(m).sort((a, b) => m[b].n - m[a].n); };
+/* Μεταβολή μέσης: η τελευταία μέτρηση με την πιο παλιά των προηγούμενων 6 εβδομάδων, τουλάχιστον 10 ημέρες πριν */
+function waistTrend(k = today()) {
+  const ks = Object.keys(S.days).filter(j => j <= k && j >= addD(k, -56) && S.days[j].waist).sort(); if (ks.length < 2) return null;
+  const b = ks[ks.length - 1], a = ks.find(j => j >= addD(b, -42)); if (a > addD(b, -10)) return null;
+  const dw = Math.round((S.days[b].waist - S.days[a].waist) * 10) / 10, wa = ma7(a), wb = ma7(b), kg = wa && wb ? wb - wa : null;
+  return {a, b, dw, kg, stall:dw <= -1 && kg != null && kg > -.5};
+}
+const monday = k => addD(k, -((dateOf(k).getDay() + 6) % 7));
+const weekKeys = m => Array.from({length:7}, (_, i) => addD(m, i));
+/* Μετρήσιμοι στόχοι: πόσες ημέρες (ή προπονήσεις) και ποιο είναι το πλήρες της εβδομάδας */
+const GOALS = {
+  log:{ic:'clipboard-list', full:5, cnt:ks => ks.filter(hasDay).length, t:n => `Κατέγραψε ${n} ημέρες`, one:'ημέρες με καταγραφή', why:'Με λίγες καταγραφές δεν φαίνεται τι σε βοηθά. Αρκούν ύπνος, πρωτεΐνη και βάρος.'},
+  train:{ic:'dumbbell', get full() { return T().perWeek; }, cnt:ks => ks.filter(k => wks(k).length).length, t:n => n === 1 ? 'Κάνε 1 προπόνηση' : `Προπονήσου ${n} ημέρες`, one:'ημέρες με προπόνηση', get why() { return cut() ? 'Στο έλλειμμα, η προπόνηση με βάρη είναι αυτή που κρατά τον μυ.' : 'Η τακτική προπόνηση με βάρη χτίζει μυ και δίνει ενέργεια.'; }},
+  sleep:{ic:'moon', full:5, cnt:ks => ks.filter(k => day(k).sleepH >= T().sleep).length, get t() { return n => `${n === 1 ? '1 νύχτα' : n + ' νύχτες'} με ${hm(T().sleep)} ύπνο`; }, one:'νύχτες στον στόχο ύπνου', why:'Ο ύπνος επηρεάζει πείνα, αποκατάσταση και απόδοση μαζί. Ξεκίνα με σταθερή ώρα που σβήνεις τα φώτα.'},
+  prot:{ic:'beef', full:6, cnt:ks => ks.filter(k => day(k).prot >= T().protein * .95).length, get t() { return n => `${n === 1 ? '1 ημέρα' : n + ' ημέρες'} με ${fmt(T().protein)} g πρωτεΐνης`; }, one:'ημέρες στον στόχο πρωτεΐνης', why:'Ξεκίνα τη μέρα με ένα γεύμα 35–40 g και το υπόλοιπο βγαίνει πιο εύκολα.'},
+  steps:{ic:'footprints', full:5, cnt:ks => ks.filter(k => day(k).steps >= T().steps).length, get t() { return n => `${n === 1 ? '1 ημέρα' : n + ' ημέρες'} με ${fmt(T().steps)} βήματα`; }, one:'ημέρες στον στόχο βημάτων', why:'Ένας περίπατος 10–15 λεπτών μετά το φαγητό προσθέτει βήματα χωρίς να κουράζει.'},
+  def:{ic:'utensils', full:5, cnt:ks => ks.filter(k => day(k).deficit === 'yes').length, t:n => `${n === 1 ? '1 ημέρα' : n + ' ημέρες'} ${cut() ? 'μέσα στο έλλειμμα' : 'στον στόχο θερμίδων'}`, get one() { return cut() ? 'ημέρες στο έλλειμμα' : 'ημέρες στον στόχο θερμίδων'; }, why:'Γράψε το γεύμα πριν το φας. Μετρά ο μέσος όρος της εβδομάδας, όχι η τέλεια μέρα.'}};
+const revReady = m => weekKeys(addD(m, -7)).filter(hasDay).length >= 3;
+/* Οι στόχοι της εβδομάδας m με σειρά ανάγκης, από όσα έγιναν την προηγούμενη */
+function goalRank(m) {
+  const ks = weekKeys(addD(m, -7)), binge = ks.filter(k => day(k).deficit === 'binge').length, logged = ks.filter(hasDay).length;
+  return GK.filter(k => !(k === 'log' && logged >= 4) && !(k === 'def' && binge >= 2)).map(k => { const full = GOALS[k].full, have = Math.min(GOALS[k].cnt(ks), full); return {k, n:Math.min(full, have + 2), gap:k === 'log' ? 2 : 1 - have / full}; }).sort((a, b) => b.gap - a.gap);
+}
+/* Ο στόχος κλειδώνει τη Δευτέρα και αλλάζει μόνο αν το ζητήσει ο χρήστης */
+function goalNow() {
+  const m = monday(today()); if (S.goals[m]) return {...S.goals[m], m}; if (!revReady(m)) return null;
+  const {k, n} = goalRank(m)[0]; S.goals[m] = {k, n}; store.set(LS, JSON.stringify(S)); return {k, n, m};
+}
+function goalHTML() {
+  const g = goalNow(), G = GOALS[g.k], c = G.cnt(weekKeys(g.m)), ok = c >= g.n;
+  return `<p class="text-sm font-bold flex items-center gap-2" style="color:#67e8f9">${ic(G.ic, 'width:17px;height:17px')}<span class="flex-1">Στόχος εβδομάδας</span><span class="num" style="color:${ok ? '#6ee7b7' : 'var(--mute)'}">${Math.min(c, g.n)}/${g.n}</span></p><h2 class="disp mt-2" style="font-size:22px">${G.t(g.n)}</h2><div class="flex gap-1.5 mt-3" role="img" aria-label="${Math.min(c, g.n)} από ${g.n}">${Array.from({length:g.n}, (_, i) => `<span style="flex:1;height:8px;border-radius:9px;background:${i < c ? 'var(--ok)' : 'rgba(148,163,184,.2)'}"></span>`).join('')}</div><p class="mute text-sm mt-2">${ok ? 'Τον έπιασες! Κράτα τον ρυθμό μέχρι την Κυριακή.' : G.why}</p>`;
+}
+/* Η ανασκόπηση της εβδομάδας που ξεκίνησε τη Δευτέρα p */
+function reviewOf(p) {
+  const ks = weekKeys(p), q = weekKeys(addD(p, -7)), t = T(), good = [], bad = [], n = k => GOALS[k].cnt(ks), had = q.filter(hasDay).length >= 3, one = (a, w, W) => a === 1 ? `1 ${w}` : `${a} ${W}`;
+  const tr = n('train'), av = (f, l = ks) => { const x = l.map(k => day(k)[f]).filter(v => v != null); return x.length >= 3 ? avg(x) : null; };
+  const prs = exDone().map(ex => [ex, exHist(ex).filter(h => h.pr && h.date >= p && h.date <= ks[6]).pop()]).filter(a => a[1]).sort((a, b) => b[1].kg - a[1].kg).map(([ex, h]) => `${EX[ex].n.replace(/ \(.*/, '')}, ${recTxt(EX[ex], h)}`);
+  if (prs.length) good.push([95, 'trophy', prs.length === 1 ? `Νέο ρεκόρ: ${prs[0]}` : `Νέα ρεκόρ σε ${prs.length} ασκήσεις: ${prs.slice(0, 2).join(' · ')}${prs.length > 2 ? ' και άλλα' : ''}`]);
+  if (tr >= t.perWeek) good.push([88, 'dumbbell', `${one(tr, 'ημέρα', 'ημέρες')} προπόνησης, όσες είχες στόχο${tr > t.perWeek ? ' και παραπάνω' : ''}`]);
+  else bad.push([1 - tr / t.perWeek, 'dumbbell', tr ? `${tr} από ${t.perWeek} προπονήσεις` : 'Καμία προπόνηση']);
+  const w1 = ma7(ks[6]), w0 = ma7(q[6]), r = w1 && w0 ? (w0 - w1) / w0 * 100 : null, lose = cut() && t.goalWeight < (w1 || t.weight);
+  if (r != null && lose) { if (r > 1.1) bad.push([.9, 'trending-down', `Έχασες ${fmt(w0 - w1, 1)} kg, πάνω από 1% του βάρους. Πρόσθεσε 150–250 kcal την ημέρα`]); else if (r >= .2) good.push([86, 'trending-down', `Μέσο βάρος −${fmt(w0 - w1, 1)} kg, σωστός ρυθμός`]); }
+  const wt = waistTrend(ks[6]); if (wt && wt.dw <= -1 && wt.b >= p) good.push([92, 'ruler', wt.stall ? `Η μέση έπεσε ${fmt(-wt.dw, 1)} cm, παρότι η ζυγαριά δεν κουνήθηκε` : `Μέση −${fmt(-wt.dw, 1)} cm από τις ${dfmt(wt.a)}`]);
+  for (const [k, w, f, tx] of [['sleep', 'moon', 'sleepH', v => `μέσος όρος ${hm(v)}`], ['prot', 'beef', 'prot', v => `μέσος όρος ${fmt(v)} g`], ['steps', 'footprints', 'steps', v => `μέσος όρος ${fmt(Math.round(v / 100) * 100)}`], ['def', 'utensils', null, null]]) {
+    const c = n(k), G = GOALS[k], a = f && av(f), logged = ks.filter(j => f ? day(j)[f] != null : day(j).deficit).length, up = had ? c - G.cnt(q) : 0; if (logged < 3) continue;
+    const txt = `${c} από ${logged} ${G.one}${a ? `, ${tx(a)}` : ''}`;
+    if (c >= G.full) good.push([80, w, txt]); else if (up >= 2) good.push([75, w, `${txt}, ${up} περισσότερες από πριν`]); else if (c / G.full < .6) bad.push([1 - c / G.full, w, txt]);
+  }
+  const logged = ks.filter(hasDay).length; if (logged >= 6) good.push([60, 'clipboard-list', `Κατέγραψες ${logged} από τις 7 ημέρες`]);
+  if (!good.length) good.push([1, 'clipboard-list', `Κατέγραψες ${logged} ημέρες, και αυτό είναι η βάση για όλα τα άλλα`]);
+  if (ks.filter(k => day(k).deficit === 'binge').length >= 2) bad.push([.95, 'heart', 'Δύο ή περισσότερες υπερφαγίες. Μήπως το έλλειμμα είναι πολύ μεγάλο; Δοκίμασε +200 kcal']);
+  const by = (a, b) => b[0] - a[0]; return {ks, good:good.sort(by).slice(0, 4), bad:bad.sort(by).slice(0, 2), goal:S.goals[p]};
+}
+function reviewBody() {
+  const m = monday(today()), p = addD(m, -7);
+  if (!revReady(m)) return `<p class="mute">Η ανασκόπηση βγαίνει κάθε Δευτέρα για την εβδομάδα που τελείωσε, αρκεί να έχει τουλάχιστον 3 ημέρες με καταγραφή.</p><p class="mt-3">Αυτή την εβδομάδα έχεις ${GOALS.log.cnt(weekKeys(m)) === 1 ? '1 ημέρα' : `${GOALS.log.cnt(weekKeys(m))} ημέρες`}.</p>`;
+  const r = reviewOf(p), li = (l, c) => `<ul class="grid gap-2.5 mt-2 list-none p-0 m-0">${l.map(([, i, x]) => `<li class="flex gap-2.5 text-sm">${ic(i, `width:18px;height:18px;flex:none;margin-top:2px;color:${c}`)}<span>${x}</span></li>`).join('')}</ul>`, g = r.goal, c = g && GOALS[g.k].cnt(r.ks);
+  return `<p class="mute text-sm">${dfmt(p)} έως ${dfmt(r.ks[6])}</p>
+    ${g ? `<div class="note ${c >= g.n ? 'n-good' : 'n-info'} mt-4">${ic(c >= g.n ? 'circle-check' : 'target')}<div><p class="font-bold">${c >= g.n ? 'Έπιασες τον στόχο σου' : 'Ο στόχος δεν βγήκε ολόκληρος'}</p><p class="mute text-sm">${GOALS[g.k].t(g.n)}: ${c} από ${g.n}.</p></div></div>` : ''}
+    <h3 class="font-bold mt-5">Τι πήγε καλά</h3>${li(r.good, '#34d399')}${r.bad.length ? `<h3 class="font-bold mt-5">Τι θέλει προσοχή</h3>${li(r.bad, 'var(--warn)')}` : ''}
+    <div class="note mt-5" style="display:block">${goalHTML()}<button class="btn btn-s mt-3" data-act="goalNext">Θέλω άλλον στόχο</button></div>`;
+}
+function exSection() {
+  const l = exDone(); if (!l.length) return `<section class="card mt-4"><h2 class="card-h">${ic('trending-up', 'color:var(--ok)')}Πρόοδος ανά άσκηση</h2><p class="mute text-sm mt-2">Μετά την πρώτη σου προπόνηση θα βλέπεις εδώ κιλά, επαναλήψεις και ρεκόρ για κάθε άσκηση.</p></section>`;
+  if (!l.includes(exSel)) exSel = l[0];
+  return `<section class="card mt-4" id="exprog"><h2 class="card-h">${ic('trending-up', 'color:var(--ok)')}Πρόοδος ανά άσκηση</h2><label class="fld mt-3" style="max-width:460px"><span class="lbl">Άσκηση</span><select class="in" data-in="exsel" id="exsel">${l.map(x => `<option value="${x}" ${x === exSel ? 'selected' : ''}>${EX[x].n}</option>`).join('')}</select><span class="unit">${ic('chevron-down', 'width:18px;height:18px')}</span></label><div id="exbody"></div>
+    <details class="mt-4" style="padding-top:8px;border-top:1px solid var(--line)"><summary class="flex items-center gap-2 font-semibold text-sm" style="min-height:40px">${ic('trophy', 'width:17px;height:17px;color:var(--warn)')}<span class="flex-1">Όλα τα ατομικά ρεκόρ</span><span class="chev">${ic('chevron-down', 'width:18px;height:18px')}</span></summary><ul class="grid gap-1 mt-1 list-none p-0 m-0">${l.map(x => { const r = recOf(x); return `<li><button class="w-full flex items-center gap-3 text-sm " style="text-align:left;min-height:44px" data-act="exgo" data-id="${x}"><span class="flex-1 min-w-0">${EX[x].n}<span class="dim text-xs block">${dfmt(r.date, {day:'numeric', month:'short', year:'numeric'})}</span></span><b class="num" style="white-space:nowrap">${recTxt(EX[x], r)}</b></button></li>`; }).join('')}</ul></details></section>`;
+}
+let exSel = null, exCharts = [];
+function drawEx() {
+  const el = $('#exbody'); if (!el) return; exCharts.forEach(c => c.destroy()); exCharts = [];
+  const e = EX[exSel], all = exHist(exSel), h = all.slice(-30), r = recOf(exSel), f = h[0], z = h[h.length - 1], kg = h.some(x => x.kg > 0), vol = Math.max(...all.map(x => x.vol)), d = z.kg - f.kg, dr = z.reps - f.reps, sg = v => (v > 0 ? '+' : '−') + fmt(Math.abs(v), 1);
+  const cell = (n, v, sub) => `<div><p class="mute text-xs">${n}</p><p class="disp num mt-1" style="font-size:22px">${v}</p><p class="dim text-xs mt-1">${sub}</p></div>`;
+  const ch = (id, n) => `<p class="mute text-sm mt-4">${n}</p><div class="mt-1" style="height:150px;position:relative"><canvas id="${id}" role="img" aria-label="${n}, ${h.length} προπονήσεις. Τελευταία: ${recTxt(e, z)}"></canvas></div>`;
+  el.innerHTML = `<div class="grid grid-cols-2 gap-3 mt-4">${cell('Ατομικό ρεκόρ', recTxt(e, r), dfmt(r.date, {day:'numeric', month:'long'}))}${kg && vol ? cell('Περισσότερα κιλά σε μία προπόνηση', `${fmt(vol)} kg`, 'κιλά × επαναλήψεις') : cell('Προπονήσεις', all.length, 'με αυτή την άσκηση')}</div>
+    ${h.length < 2 ? '<p class="mute text-sm mt-4">Το γράφημα εμφανίζεται από τη δεύτερη φορά που θα την κάνεις.</p>' : `<p class="text-sm mt-4">${d ? `<b>${sg(d)} kg</b> ${d > 0 ? 'από' : 'σε σχέση με'} τις ${dfmt(f.date)}.` : dr ? `<b>${sg(dr)} ${exUnit(e)}</b> ${dr > 0 ? 'από' : 'σε σχέση με'} τις ${dfmt(f.date)}${kg ? ', με τα ίδια κιλά' : ''}.` : `Ίδια απόδοση με τις ${dfmt(f.date)}.`}</p>${kg ? ch('cEk', `Κιλά στο καλύτερο σετ${e.c === 2 ? ', ανά αλτήρα' : ''}`) : ''}${ch('cEr', e.kind === 'time' ? 'Δευτερόλεπτα στο καλύτερο σετ' : 'Επαναλήψεις στο καλύτερο σετ')}<p class="mute text-xs mt-2 flex items-center gap-1.5"><span class="dot" style="background:#f59e0b"></span>Νέο ρεκόρ εκείνη τη μέρα</p>`}`;
+  if (h.length < 2 || !window.Chart) return; chartBase();
+  const mk = (id, k, col, u) => { const c = $('#' + id); if (!c) return; const pc = h.map(x => x.pr ? '#f59e0b' : col);
+    exCharts.push(new Chart(c, {type:'line', data:{labels:h.map(x => dfmt(x.date)), datasets:[{data:h.map(x => x[k]), borderColor:col, borderWidth:2.5, pointBackgroundColor:pc, pointBorderColor:'#141c2d', pointBorderWidth:1.5, pointRadius:h.map(x => x.pr ? 6 : 4), pointHoverRadius:8}]},
+      options:{animation:false, maintainAspectRatio:false, interaction:{mode:'index', intersect:false}, scales:{x:{grid:{display:false}, ticks:{maxTicksLimit:5, maxRotation:0}}, y:{grid:{color:'rgba(148,163,184,.1)'}, border:{display:false}, grace:'15%', ticks:{maxTicksLimit:4, precision:k === 'reps' ? 0 : undefined, callback:v => fmt(v, 1)}}}, plugins:{legend:{display:false}, tooltip:{backgroundColor:'#0b0f19', borderColor:'rgba(148,163,184,.3)', borderWidth:1, padding:10, displayColors:false, callbacks:{label:c => `${fmt(c.parsed.y, 1)} ${u}${h[c.dataIndex].pr ? ', νέο ρεκόρ' : ''}`}}}}})); };
+  mk('cEk', 'kg', '#34d399', 'kg'); mk('cEr', 'reps', '#8b9cf9', exUnit(e));
+}
+function waistSection() {
+  const ks = Object.keys(S.days).filter(k => S.days[k].waist).sort(), tr = waistTrend(), b = ks[ks.length - 1], h = '<h2 class="card-h">' + ic('ruler', 'color:var(--sleep)') + 'Μέση</h2>';
+  if (!b) return `<section class="card mt-4">${h}<p class="mute text-sm mt-2">Μέτρα τη μέση σου μία φορά την εβδομάδα. Δείχνει αν χάνεις λίπος ακόμη και όταν η ζυγαριά κολλάει.</p><button class="btn btn-s mt-3" data-act="waistGo">Πρώτη μέτρηση</button></section>`;
+  const v = S.days[b].waist, ra = v / T().height, days = tr && Math.round((dateOf(tr.b) - dateOf(tr.a)) / DAY);
+  const msg = !tr ? 'Η τάση εμφανίζεται με δύο μετρήσεις που απέχουν τουλάχιστον 10 ημέρες.' : tr.stall ? `Σε ${days} ημέρες η μέση έπεσε ${fmt(-tr.dw, 1)} cm ενώ το βάρος έμεινε σχεδόν ίδιο. Πιθανότατα χάνεις λίπος, οπότε συνέχισε.` : tr.dw <= -1 ? `−${fmt(-tr.dw, 1)} cm σε ${days} ημέρες${tr.kg != null ? ` και ${tr.kg < 0 ? '−' : '+'}${fmt(Math.abs(tr.kg), 1)} kg` : ''}. Το λίπος φεύγει.` : tr.dw >= 1 ? `+${fmt(tr.dw, 1)} cm σε ${days} ημέρες. Μέτρα πάντα στο ίδιο σημείο, πρωί. Αν επιμείνει, έλεγξε τις θερμίδες.` : `Σχεδόν ίδια εδώ και ${days} ημέρες. Αλλαγές κάτω από 1 cm είναι συνήθως λάθος μέτρησης.`;
+  return `<section class="card mt-4" id="waist">${h}<div class="flex items-end gap-4 mt-2"><p class="disp num" style="font-size:34px;white-space:nowrap">${fmt(v, 1)}<span class="mute" style="font-size:17px"> cm</span></p><p class="mute text-sm" style="padding-bottom:3px">${fmt(ra * 100)}% του ύψους σου. Καλός στόχος: κάτω από 50%, δηλαδή ${fmt(T().height / 2, 1)} cm.</p></div><p class="text-sm mt-3">${msg}</p>${ks.length > 1 ? '<div class="mt-3" style="height:170px;position:relative"><canvas id="cM" role="img" aria-label="Μετρήσεις μέσης σε εκατοστά"></canvas></div>' : ''}</section>`;
+}
+function drawWaist() {
+  const c = $('#cM'); if (!c || !window.Chart) return; const ks = Object.keys(S.days).filter(k => S.days[k].waist).sort().slice(-40); chartBase();
+  charts.push(new Chart(c, {type:'line', data:{labels:ks.map(k => dfmt(k)), datasets:[{data:ks.map(k => S.days[k].waist), borderColor:'#06b6d4', borderWidth:2.5, pointBackgroundColor:'#06b6d4', pointBorderColor:'#141c2d', pointRadius:4, pointHoverRadius:7}]}, options:{animation:false, maintainAspectRatio:false, interaction:{mode:'index', intersect:false}, scales:{x:{grid:{display:false}, ticks:{maxTicksLimit:5, maxRotation:0}}, y:{grid:{color:'rgba(148,163,184,.1)'}, border:{display:false}, grace:'15%', ticks:{maxTicksLimit:4, callback:v => fmt(v, 1)}}}, plugins:{legend:{display:false}, tooltip:{displayColors:false, callbacks:{label:c => `${fmt(c.parsed.y, 1)} cm`}}}}}));
 }
 
 /* ═════════════ 13. ΣΤΑΤΙΣΤΙΚΑ ═════════════ */
@@ -1109,15 +1514,17 @@ function vStats() {
   const D = ks.map(day), pd = ks.filter(k => day(k).prot != null && (k !== today() || day(k).prot >= t.protein * .95)).map(day), pOK = pd.filter(d => d.prot >= t.protein * .95).length, sd = D.filter(d => d.sleepH != null), sOK = sd.filter(d => d.sleepH > 7).length;
   const def = D.filter(d => d.deficit), dOK = def.filter(d => d.deficit === 'yes').length, wn = S.workouts.filter(w => w.date >= ks[0]).length, plan = Math.floor(t.perWeek * ks.length / 7), miss = Math.max(0, plan - wn), bag = sum(ks.map(bagMin));
   const W = ks.filter(k => day(k).weight), w0 = W.length ? (W.length > 7 ? avg(W.slice(0, 3).map(k => day(k).weight)) : day(W[0]).weight) : null, w1 = W.length ? (W.length > 7 ? avg(W.slice(-3).map(k => day(k).weight)) : day(W[W.length - 1]).weight) : null, dw = W.length > 1 ? w1 - w0 : null;
-  const losing = t.goalWeight < (w0 || t.weight), wGood = dw == null ? null : losing ? dw < 0 : dw >= 0;
+  const losing = t.goalWeight < (w0 || t.weight), wGood = dw == null || !cut() ? null : losing ? dw < 0 : dw >= 0;
   const c = (n, v, u, sub, ok) => `<div class="card" style="padding:15px"><p class="mute text-sm">${n}</p><p class="disp num mt-1.5" style="font-size:31px">${v}<span class="mute" style="font-size:17px"> ${u}</span></p><p class="text-xs mt-1.5 flex items-center gap-1.5" style="color:${ok == null ? 'var(--mute)' : ok ? '#6ee7b7' : '#fda4af'}">${ok == null ? '' : ic(ok ? 'circle-check' : 'circle-x', 'width:14px;height:14px;flex:none')}${sub}</p></div>`;
   const cmp = (ok, n) => n ? ok / n >= .6 : null;
-  return head + `<h2 class="card-h mb-3">Επιτεύγματα και αστοχίες</h2><div class="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-5">
+  const rv = revReady(monday(today()));
+  return head + `<section class="card mb-5" id="revcard"><div class="flex items-center gap-3">${ic('calendar-check', 'width:24px;height:24px;flex:none;color:#67e8f9')}<div class="flex-1 min-w-0"><h2 class="font-bold">Εβδομαδιαία ανασκόπηση</h2><p class="mute text-sm">${rv ? 'Τι πήγε καλά και ο στόχος αυτής της εβδομάδας.' : 'Βγαίνει κάθε Δευτέρα, με 3 ημέρες καταγραφών και πάνω.'}</p></div>${rv ? '<button class="btn btn-s" data-act="review">Δες την</button>' : ''}</div></section><h2 class="card-h mb-3">Επιτεύγματα και αστοχίες</h2><div class="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-5">
     ${c('Στόχος πρωτεΐνης', pOK, `/ ${pd.length} ημ.`, `${pd.length - pOK} ημέρες εκτός στόχου`, cmp(pOK, pd.length))}${c('Ύπνος πάνω από 7 ώρες', sOK, `/ ${sd.length} ημ.`, `${sd.length - sOK} νύχτες πιο λίγο`, cmp(sOK, sd.length))}
-    ${c('Τήρηση ελλείμματος', dOK, `/ ${def.length} ημ.`, `${def.filter(d => d.deficit === 'binge').length} υπερφαγίες`, cmp(dOK, def.length))}${c('Προπονήσεις', wn, plan ? `/ ${plan}` : '', miss ? (miss === 1 ? 'Χάθηκε 1' : `Χάθηκαν ${miss}`) : 'Καμία χαμένη', plan ? miss <= plan * .25 : null)}
-    ${c('Χρόνος στον σάκο', fmt(bag), 'λεπτά', bag ? `~${fmt(Math.round(sum(ks.map(bagKcal)) / 10) * 10)} kcal` : 'Καμία καταγραφή', bag ? true : null)}${c('Μεταβολή βάρους', dw == null ? '—' : (dw > 0 ? '+' : dw < 0 ? '−' : '') + fmt(Math.abs(dw), 1), 'kg', dw == null ? 'Χρειάζονται 2 ζυγίσεις' : `Απέχεις ${fmt(Math.abs(w1 - t.goalWeight), 1)} kg από τον στόχο`, wGood)}</div>
+    ${c(cut() ? 'Τήρηση ελλείμματος' : 'Στόχος θερμίδων', dOK, `/ ${def.length} ημ.`, `${def.filter(d => d.deficit === 'binge').length} υπερφαγίες`, cmp(dOK, def.length))}${c('Προπονήσεις', wn, plan ? `/ ${plan}` : '', miss ? (miss === 1 ? 'Χάθηκε 1' : `Χάθηκαν ${miss}`) : 'Καμία χαμένη', plan ? miss <= plan * .25 : null)}
+    ${bagOn() ? c('Χρόνος στον σάκο', fmt(bag), 'λεπτά', bag ? `~${fmt(Math.round(sum(ks.map(bagKcal)) / 10) * 10)} kcal` : 'Καμία καταγραφή', bag ? true : null) : (l => c('Βήματα την ημέρα', l.length ? fmt(Math.round(avg(l) / 100) * 100) : '—', '', `Στόχος ${fmt(t.steps)}`, l.length ? avg(l) >= t.steps * .9 : null))(D.map(d => d.steps).filter(x => x != null))}${c('Μεταβολή βάρους', dw == null ? '—' : (dw > 0 ? '+' : dw < 0 ? '−' : '') + fmt(Math.abs(dw), 1), 'kg', dw == null ? 'Χρειάζονται 2 ζυγίσεις' : `Απέχεις ${fmt(Math.abs(w1 - t.goalWeight), 1)} kg από τον στόχο`, wGood)}</div>
   <div class="grid gap-4 lg:grid-cols-2"><section class="card"><h2 class="card-h">Βάρος</h2><p class="mute text-sm mt-1" id="wcap"></p><div class="mt-3" style="height:260px;position:relative"><canvas id="cW" role="img" aria-label="Καμπύλη βάρους με κινητό μέσο όρο 7 ημερών"></canvas></div></section>
     <section class="card"><h2 class="card-h">Ύπνος και τήρηση διατροφής</h2><p class="mute text-sm mt-1" id="scap"></p><div class="mt-3" style="height:260px;position:relative"><canvas id="cS" role="img" aria-label="Συσχέτιση ωρών ύπνου με σκορ διατροφής"></canvas></div></section></div>
+  <div class="grid lg:grid-cols-2 items-start" style="column-gap:16px"><div class="min-w-0">${exSection()}</div><div class="min-w-0">${waistSection()}</div></div>
   ${radarCmpHTML()}
   <section class="card mt-4"><h2 class="card-h">Συνέπεια έτους</h2><p class="mute text-sm mt-1" id="hcap">Πάτησε μια ημέρα για λεπτομέρειες.</p>${heat()}</section>
   <details class="card mt-4"><summary class="flex items-center gap-2 font-semibold">${ic('table', 'width:18px')}<span class="flex-1">Πίνακας ημερών</span><span class="chev">${ic('chevron-down', 'width:18px')}</span></summary><div style="overflow-x:auto" class="mt-3"><table class="text-sm num"><thead><tr><th>Ημέρα</th><th>Σκορ</th><th>Βάρος</th><th>kcal</th><th>Πρωτ.</th><th>Ύπνος</th><th>Βήματα</th></tr></thead><tbody>${ks.slice().reverse().filter(hasDay).slice(0, 90).map(k => { const d = day(k); return `<tr><td>${dfmt(k)}</td><td>${score(k).total}%</td><td>${fmt(d.weight, 1)}</td><td>${fmt(d.kcal)}</td><td>${fmt(d.prot)}</td><td>${d.sleepH == null ? '—' : hm(d.sleepH)}</td><td>${fmt(d.steps)}</td></tr>`; }).join('')}</tbody></table></div></details>`;
@@ -1139,7 +1546,7 @@ function drawCharts() {
   const A = pts.filter(p => p.x >= 7), B = pts.filter(p => p.x < 7);
   $('#scap').textContent = A.length >= 2 && B.length >= 2 ? `Σκορ διατροφής: ${fmt(avg(A.map(p => p.y)))}% μετά από 7+ ώρες ύπνου, ${fmt(avg(B.map(p => p.y)))}% μετά από λιγότερες.` : 'Χρειάζονται λίγες ακόμη ημέρες με ύπνο και διατροφή για συμπέρασμα.';
   if (!window.Chart) { document.querySelectorAll('canvas').forEach(c => c.parentNode.innerHTML = '<p class="mute text-sm">Το γράφημα χρειάζεται σύνδεση στο διαδίκτυο. Δες τον πίνακα ημερών παρακάτω.</p>'); return; }
-  chartBase(); drawRadarCmp();
+  chartBase(); drawRadarCmp(); drawEx(); drawWaist();
   const grid = {color:'rgba(148,163,184,.1)'}, tip = {backgroundColor:'#0b0f19', borderColor:'rgba(148,163,184,.3)', borderWidth:1, padding:10, titleColor:'#eef2f8', bodyColor:'#cbd5e1', usePointStyle:true}, leg = {position:'bottom', labels:{usePointStyle:true, boxWidth:8, boxHeight:8, padding:14}};
   const anim = false;
   charts.push(new Chart($('#cW'), {type:'line', data:{labels:ks.map(k => dfmt(k)), datasets:[
@@ -1147,7 +1554,7 @@ function drawCharts() {
     {label:'Πρωινό βάρος', data:ks.map(k => day(k).weight ?? null), showLine:false, borderColor:'#7a879c', backgroundColor:'#7a879c', pointRadius:period === 'year' && ks.length > 90 ? 1.5 : 3.5, pointHoverRadius:6},
     {label:'Στόχος', data:ks.map(() => t.goalWeight), borderColor:'#10b981', borderDash:[5, 5], borderWidth:1.5, pointRadius:0, pointStyle:'line'}].filter(x => x.label !== 'Στόχος' || !nW || Math.abs(ma7(last) - t.goalWeight) <= 5)},
     options:{animation:anim, maintainAspectRatio:false, interaction:{mode:'index', intersect:false}, scales:{x:{grid:{display:false}, ticks:{maxTicksLimit:6, maxRotation:0}}, y:{grid, border:{display:false}, ticks:{maxTicksLimit:6, callback:v => fmt(v, 1)}, grace:'10%'}}, plugins:{legend:leg, tooltip:{...tip, callbacks:{label:c => ` ${c.dataset.label}: ${fmt(c.parsed.y, 1)} kg`}}}}}));
-  const g = (d, label, color, st) => ({label, data:pts.filter(p => (p.d || 'no') === d), backgroundColor:color, borderColor:'#141c2d', borderWidth:1.5, pointStyle:st, pointRadius:6.5, pointHoverRadius:9});
+  const g = (d, label, color, st) => ({label:cut() ? label : label.replace('Στο έλλειμμα', 'Στον στόχο'), data:pts.filter(p => (p.d || 'no') === d), backgroundColor:color, borderColor:'#141c2d', borderWidth:1.5, pointStyle:st, pointRadius:6.5, pointHoverRadius:9});
   const ds = [g('yes', 'Στο έλλειμμα', '#10b981', 'circle'), g('no', 'Εκτός', '#f59e0b', 'rect'), g('binge', 'Υπερφαγία', '#f43f5e', 'triangle')];
   if (pts.length >= 5) { const mx = avg(pts.map(p => p.x)), my = avg(pts.map(p => p.y)), sx = sum(pts.map(p => (p.x - mx) ** 2)); if (sx > 0) { const b = sum(pts.map(p => (p.x - mx) * (p.y - my))) / sx, x0 = Math.min(...pts.map(p => p.x)), x1 = Math.max(...pts.map(p => p.x)); ds.push({type:'line', label:'Τάση', data:[x0, x1].map(x => ({x, y:clamp(my + b * (x - mx), 0, 100)})), borderColor:'#9aa7bb', borderWidth:1.5, borderDash:[4, 4], pointRadius:0, pointHitRadius:0, pointStyle:'line'}); } }
   charts.push(new Chart($('#cS'), {type:'scatter', data:{datasets:ds}, options:{animation:anim, clip:false, maintainAspectRatio:false, scales:{x:{grid, title:{display:true, text:'Ώρες ύπνου'}, suggestedMin:5, suggestedMax:9, ticks:{stepSize:1}}, y:{grid, border:{display:false}, min:0, max:105, title:{display:true, text:'Σκορ διατροφής %'}, ticks:{stepSize:25, callback:v => v > 100 ? '' : v}}}, plugins:{legend:leg, tooltip:{...tip, filter:c => c.dataset.label !== 'Τάση', callbacks:{label:c => ` ${dfmt(c.raw.k)}: ${hm(c.raw.x)}, διατροφή ${c.raw.y}%`}}}}}));
@@ -1162,7 +1569,7 @@ function vTips() {
   else if (tipTab === 'guide') h = `<h2 class="disp mb-3" style="font-size:25px">Οδηγός Home Cutting</h2><div class="grid gap-3 md:grid-cols-2">${TIPS.guide.map(g => `<div class="card">${item(g)}</div>`).join('')}</div>`;
   else h = `<h2 class="disp mb-3" style="font-size:25px">${tipTab === 'food' ? 'Tips Διατροφής για Cutting' : 'Tips Ύπνου και Κορτιζόλης'}</h2><div class="grid gap-4 md:grid-cols-2 items-start">${TIPS[tipTab].map(([n, l]) => `<section class="card"><h3 class="card-h mb-4">${n}</h3><div class="grid gap-4">${l.map(item).join('')}</div></section>`).join('')}</div>`;
   return H('Επιστήμη και tips') + `<div class="seg mb-5" style="max-width:520px">${seg.map(([k, n]) => `<button data-act="tips" data-id="${k}" aria-pressed="${tipTab === k}">${n}</button>`).join('')}</div>${h}
-  <details class="mt-6"><summary class="mute text-sm font-semibold flex items-center gap-2" style="min-height:40px">Μελέτες πίσω από τις συμβουλές <span class="chev">${ic('chevron-down', 'width:16px')}</span></summary><ul class="dim text-sm pl-5 list-disc grid gap-1">${TIPS.src.map(s => `<li>${s}</li>`).join('')}</ul></details>
+  <details class="mt-6"><summary class="mute text-sm font-semibold flex items-center gap-2" style="min-height:40px">Μελέτες πίσω από τις συμβουλές <span class="chev">${ic('chevron-down', 'width:16px')}</span></summary><ul class="dim text-sm pl-5 list-disc grid gap-1">${(fem() ? [...TIPS.src.filter(s => !/τεστοστερ/i.test(s)), 'Κύκλος και απόδοση: McNulty et al. 2020, Sports Med', 'Κύκλος και πείνα: The Effect of the Menstrual Cycle on Energy Intake, 2025, Nutr Rev', 'Κατακράτηση στον κύκλο: White et al. 2011, Obstet Gynecol Int'] : TIPS.src).map(s => `<li>${s}</li>`).join('')}</ul></details>
   <p class="dim text-xs mt-3" style="max-width:70ch">Γενικές πληροφορίες, όχι ιατρική συμβουλή. Αν έχεις πάθηση, παίρνεις φάρμακα ή έχεις ιστορικό διατροφικής διαταραχής, μίλησε με γιατρό πριν μπεις σε έλλειμμα.</p>`;
 }
 
@@ -1172,6 +1579,108 @@ const HQ = [
   ['e', 'Πρωινή ενέργεια, λίμπιντο και διάθεση για δράση;', ['Χαμηλή', 'Κανονική', 'Υψηλή']],
   ['c', 'Κοινωνική επαφή ή χρόνος στη φύση τις τελευταίες 48 ώρες;', ['Καθόλου', 'Λίγο', 'Αρκετά']],
   ['n', 'Νυχτερινές αφυπνίσεις ή έντονη λιγούρα για ζάχαρη και λίπος;', ['Όχι', 'Μερικές φορές', 'Έντονα']]];
+/* Ερωτήσεις check-in: 12 ανά άξονα. Η σειρά των απαντήσεων είναι πάντα 0, 1, 2 στην κλίμακα του άξονα.
+   Η θέση κάθε ερώτησης αποθηκεύεται μαζί με την απάντηση: πρόσθετε νέες μόνο στο τέλος, τρεις τρεις. */
+const HPOOL = {
+  s: [
+    ['Επίπεδο στρες και εσωτερικής έντασης σήμερα;', ['Χαμηλό', 'Μέτριο', 'Υψηλό']],
+    ['Πόσο σφιγμένοι είναι οι ώμοι, ο αυχένας ή το σαγόνι σου;', ['Χαλαροί', 'Λίγο', 'Πολύ']],
+    ['Πόσο γρήγορα χάνεις την υπομονή σου σήμερα;', ['Δύσκολα', 'Πιο εύκολα', 'Με το παραμικρό']],
+    ['Τρέχουν οι σκέψεις σου όταν προσπαθείς να ηρεμήσεις;', ['Όχι', 'Λίγο', 'Ασταμάτητα']],
+    ['Πόσο σε πιέζουν οι εκκρεμότητες της ημέρας;', ['Καθόλου', 'Διαχειρίσιμα', 'Με πνίγουν']],
+    ['Πώς είναι η αναπνοή σου αυτή τη στιγμή;', ['Ήρεμη, βαθιά', 'Κάπως ρηχή', 'Κοφτή, σφιγμένη']],
+    ['Πόσο δύσκολα ξεκόλλησες από τη δουλειά ή ένα πρόβλημα;', ['Εύκολα', 'Με προσπάθεια', 'Δεν ξεκόλλησα']],
+    ['Νιώθεις ότι όλα πρέπει να γίνουν τώρα;', ['Όχι', 'Κάποιες στιγμές', 'Συνέχεια']],
+    ['Είχες ένταση ή καβγά το τελευταίο 24ωρο;', ['Όχι', 'Κάτι μικρό', 'Ναι, έντονο']],
+    ['Πόσες φορές έλεγξες το κινητό από νευρικότητα;', ['Σχεδόν καμία', 'Μερικές', 'Συνέχεια']],
+    ['Ένιωσες ταχυπαλμία ή κόμπο στο στομάχι από άγχος;', ['Όχι', 'Για λίγο', 'Αρκετή ώρα']],
+    ['Πόσο έλεγχο νιώθεις ότι έχεις στη μέρα σου;', ['Πολύ', 'Μέτριο', 'Ελάχιστο']]],
+  e: [
+    ['Πρωινή ενέργεια, λίμπιντο και διάθεση για δράση;', ['Χαμηλή', 'Κανονική', 'Υψηλή']],
+    ['Πώς ξύπνησες σήμερα;', ['Κουρασμένα, βαριά', 'Κανονικά', 'Με ενέργεια']],
+    ['Πόση όρεξη έχεις για προπόνηση;', ['Καμία', 'Μέτρια', 'Μεγάλη']],
+    ['Πώς ήταν η σεξουαλική σου διάθεση τις τελευταίες 2 μέρες;', ['Χαμηλή', 'Κανονική', 'Υψηλή']],
+    ['Πόσο εύκολα ξεκίνησες την πρώτη δουλειά της ημέρας;', ['Με το ζόρι', 'Κανονικά', 'Αμέσως']],
+    ['Πόσο δυνατό νιώθεις το σώμα σου σήμερα;', ['Αδύναμο', 'Κανονικό', 'Δυνατό']],
+    ['Πόση αυτοπεποίθηση νιώθεις σήμερα;', ['Λίγη', 'Κανονική', 'Πολλή']],
+    ['Πώς κρατάει η ενέργειά σου μέσα στη μέρα;', ['Πέφτει νωρίς', 'Με μικρή πτώση', 'Σταθερή']],
+    ['Σε ενθουσιάζει κάτι που έχεις να κάνεις;', ['Τίποτα', 'Κάτι λίγο', 'Ναι, πολύ']],
+    ['Πόσο καθαρό νιώθεις το μυαλό σου;', ['Θολό', 'Κανονικό', 'Καθαρό']],
+    ['Χρειάζεσαι καφέ για να λειτουργήσεις;', ['Δεν ξεκινάω χωρίς', 'Βοηθάει', 'Όχι ιδιαίτερα']],
+    ['Πόσο έχει ξεκουραστεί το σώμα από την τελευταία προπόνηση;', ['Ακόμη βαρύ', 'Σχεδόν', 'Πλήρως']]],
+  c: [
+    ['Κοινωνική επαφή ή χρόνος στη φύση τις τελευταίες 48 ώρες;', ['Καθόλου', 'Λίγο', 'Αρκετά']],
+    ['Είχες μια ουσιαστική κουβέντα με δικό σου άνθρωπο;', ['Όχι', 'Σύντομη', 'Ναι, καλή']],
+    ['Πόσο γέλασες με άλλους από χθες;', ['Καθόλου', 'Λίγο', 'Πολύ']],
+    ['Πόση ώρα πέρασες έξω από χθες;', ['Ελάχιστη', 'Περίπου μισή ώρα', 'Μία ώρα ή πάνω']],
+    ['Αγκάλιασες ή άγγιξες τρυφερά κάποιον από χθες;', ['Όχι', 'Για λίγο', 'Ναι, αρκετά']],
+    ['Έφαγες παρέα με κάποιον από χθες;', ['Όχι', 'Μία φορά', 'Πάνω από μία']],
+    ['Πόσο κοντά νιώθεις στους ανθρώπους σου αυτές τις μέρες;', ['Μακριά', 'Κάπως', 'Πολύ κοντά']],
+    ['Βοήθησες ή σε βοήθησε κάποιος από χθες;', ['Όχι', 'Σε κάτι μικρό', 'Ναι, ουσιαστικά']],
+    ['Είδες πράσινο, θάλασσα ή ανοιχτό ουρανό με την ησυχία σου;', ['Όχι', 'Στα γρήγορα', 'Ναι, με χρόνο']],
+    ['Μίλησες με φίλο, από κοντά ή στο τηλέφωνο;', ['Όχι', 'Με μηνύματα μόνο', 'Ναι']],
+    ['Πόσο χρόνο πέρασες με παρέα χωρίς οθόνες;', ['Καθόλου', 'Λίγο', 'Αρκετό']],
+    ['Έχεις κανονίσει κάτι με άλλους μέσα στην εβδομάδα;', ['Τίποτα', 'Ίσως', 'Ναι, σίγουρα']]],
+  n: [
+    ['Νυχτερινές αφυπνίσεις ή έντονη λιγούρα για ζάχαρη και λίπος;', ['Όχι', 'Μερικές φορές', 'Έντονα']],
+    ['Πόσες φορές ξύπνησες μέσα στη νύχτα;', ['Καμία ή μία', 'Δύο', 'Τρεις ή πάνω']],
+    ['Πόση ώρα έκανες να κοιμηθείς;', ['Έως 20 λεπτά', '20 έως 45 λεπτά', 'Πάνω από 45']],
+    ['Λιγουρεύτηκες γλυκό το βράδυ;', ['Όχι', 'Λίγο', 'Πολύ']],
+    ['Τσιμπολόγησες χωρίς να πεινάς πραγματικά;', ['Όχι', 'Μία φορά', 'Αρκετές φορές']],
+    ['Πόσο σε ενόχλησε η πείνα από χθες;', ['Ελάχιστα', 'Μέτρια', 'Πολύ']],
+    ['Ξύπνησες πολύ πριν το ξυπνητήρι χωρίς να ξανακοιμηθείς;', ['Όχι', 'Για λίγο', 'Ναι']],
+    ['Ήρθε νύστα μετά το μεσημεριανό;', ['Όχι', 'Λίγη', 'Έντονη']],
+    ['Είχες οθόνη μπροστά σου την τελευταία ώρα πριν τον ύπνο;', ['Όχι', 'Λίγη ώρα', 'Όλη την ώρα']],
+    ['Έφαγες βαρύ γεύμα λίγο πριν ξαπλώσεις;', ['Όχι', 'Κάτι μέτριο', 'Ναι']],
+    ['Σκέφτεσαι το φαγητό ανάμεσα στα γεύματα;', ['Σπάνια', 'Μερικές φορές', 'Συνέχεια']],
+    ['Πόσο ανήσυχος ήταν ο ύπνος σου;', ['Ήρεμος', 'Λίγο ανήσυχος', 'Πολύ ανήσυχος']]]
+};
+/* Quiz γνώσεων: [ερώτηση, επιλογές, θέση σωστής, εξήγηση]. Και εδώ, νέες μόνο στο τέλος, τρεις τρεις. */
+const KQ = [
+  ['Πότε είναι φυσιολογικά πιο ψηλά η κορτιζόλη;', ['Το πρωί', 'Το μεσημέρι', 'Τα μεσάνυχτα'], 0, 'Κορυφώνεται γύρω στο ξύπνημα και πέφτει μέχρι το βράδυ. Αυτή η πρωινή άνοδος σε βοηθά να ξυπνήσεις.'],
+  ['Ποια ορμόνη σου ανοίγει την όρεξη;', ['Λεπτίνη', 'Γκρελίνη', 'Μελατονίνη'], 1, 'Η γκρελίνη βγαίνει κυρίως από το στομάχι, ανεβαίνει πριν το φαγητό και πέφτει μετά.'],
+  ['Από πού βγαίνει κυρίως η λεπτίνη;', ['Από το συκώτι', 'Από τους μυς', 'Από το λίπος'], 2, 'Τα λιποκύτταρα τη στέλνουν ως σήμα ότι υπάρχουν αποθέματα ενέργειας.'],
+  ['Τι μπλοκάρει περισσότερο τη μελατονίνη το βράδυ;', ['Το έντονο φως', 'Το κρύο δωμάτιο', 'Η ησυχία'], 0, 'Το φως στα μάτια λέει στον εγκέφαλο ότι είναι ακόμη μέρα. Χαμήλωσέ το την τελευταία ώρα.'],
+  ['Πού παράγεται η περισσότερη τεστοστερόνη στους άνδρες;', ['Στους μυς', 'Στους όρχεις', 'Στα νεφρά'], 1, 'Οι όρχεις παράγουν σχεδόν όλη την ποσότητα, με εντολή από την υπόφυση.'],
+  ['Ποια ώρα γίνεται σωστά η εξέταση για τεστοστερόνη;', ['Αργά το απόγευμα', 'Μετά την προπόνηση', 'Νωρίς το πρωί'], 2, 'Το πρωί είναι στο ψηλότερο σημείο της. Αν βγει χαμηλή, ο γιατρός συνήθως ζητά επανάληψη.'],
+  ['Ποιο όργανο παράγει την ινσουλίνη;', ['Το πάγκρεας', 'Ο θυρεοειδής', 'Το στομάχι'], 0, 'Συγκεκριμένα τα βήτα κύτταρα του παγκρέατος, κυρίως όταν ανεβαίνει το σάκχαρο.'],
+  ['Τι κάνει κυρίως η ινσουλίνη;', ['Διώχνει τη νύστα', 'Βάζει τη γλυκόζη στα κύτταρα', 'Ανεβάζει τους σφυγμούς'], 1, 'Βοηθά μυς και λίπος να πάρουν γλυκόζη από το αίμα, και έτσι πέφτει το σάκχαρο.'],
+  ['Πού παράγεται η κορτιζόλη;', ['Στο συκώτι', 'Στον θυρεοειδή', 'Στα επινεφρίδια'], 2, 'Είναι δύο μικροί αδένες πάνω από τα νεφρά. Βγάζουν και την αδρεναλίνη.'],
+  ['Τι παθαίνει συνήθως η πείνα μετά από λίγο ύπνο;', ['Ανεβαίνει', 'Πέφτει', 'Μένει ίδια'], 0, 'Μετά από λίγο ύπνο τρώμε κατά μέσο όρο περισσότερο. Σε cutting, ο ύπνος είναι εργαλείο δίαιτας.'],
+  ['Πότε βγαίνει μεγάλο μέρος της αυξητικής ορμόνης;', ['Στο πρωινό', 'Στον βαθύ ύπνο', 'Στο scrolling'], 1, 'Ο μεγαλύτερος παλμός έρχεται συνήθως με τον πρώτο βαθύ ύπνο της νύχτας.'],
+  ['Ποιος αδένας βγάζει τη μελατονίνη;', ['Η υπόφυση', 'Ο θυρεοειδής', 'Η επίφυση'], 2, 'Βρίσκεται στον εγκέφαλο και ενεργοποιείται όταν πέφτει το σκοτάδι.'],
+  ['Πώς σε κρατά σε εγρήγορση η καφεΐνη;', ['Μπλοκάρει την αδενοσίνη', 'Δίνει θερμίδες', 'Ανεβάζει τη μελατονίνη'], 0, 'Η αδενοσίνη μαζεύεται όσες ώρες μένεις σε εγρήγορση και φέρνει νύστα. Η καφεΐνη πιάνει τη θέση της στους υποδοχείς.'],
+  ['Σε πόση ώρα φεύγει περίπου η μισή καφεΐνη;', ['Σε 1 ώρα', 'Σε 5 ώρες', 'Σε 24 ώρες'], 1, 'Ο μέσος όρος είναι γύρω στις 5 ώρες, με μεγάλες διαφορές ανά άτομο. Ο απογευματινός καφές μένει και το βράδυ.'],
+  ['Τι κάνει άμεσα η αδρεναλίνη;', ['Φέρνει ύπνο', 'Ρίχνει το σάκχαρο', 'Ανεβάζει τους παλμούς'], 2, 'Ετοιμάζει το σώμα για δράση: πιο γρήγορη καρδιά και περισσότερη διαθέσιμη ενέργεια.'],
+  ['Τι ρυθμίζουν οι ορμόνες του θυρεοειδούς;', ['Τον μεταβολισμό', 'Το χρώμα των ματιών', 'Τη γεύση'], 0, 'Οι Τ3 και Τ4 επηρεάζουν πόση ενέργεια καίει το σώμα, τη θερμοκρασία και τους παλμούς.'],
+  ['Τι κάνει η λεπτίνη όταν χάνεις βάρος;', ['Ανεβαίνει', 'Πέφτει', 'Μηδενίζεται'], 1, 'Λιγότερο λίπος και λιγότερες θερμίδες σημαίνουν λιγότερη λεπτίνη. Γι’ αυτό η πείνα μεγαλώνει στη δίαιτα.'],
+  ['Με τι συνδέεται περισσότερο η ντοπαμίνη;', ['Με την πέψη', 'Με την όραση', 'Με το κίνητρο'], 2, 'Σε σπρώχνει να κυνηγήσεις κάτι που αξίζει. Δεν είναι απλώς η «ορμόνη της χαράς».'],
+  ['Πού βρίσκεται η περισσότερη σεροτονίνη του σώματος;', ['Στο έντερο', 'Στον εγκέφαλο', 'Στην καρδιά'], 0, 'Περίπου το 90% παράγεται στο έντερο. Δεν περνά στον εγκέφαλο, που φτιάχνει τη δική του.'],
+  ['Από ποια πρώτη ύλη φτιάχνεται η τεστοστερόνη;', ['Από ζάχαρη', 'Από χοληστερόλη', 'Από καφεΐνη'], 1, 'Από την ίδια ύλη φτιάχνεται και η κορτιζόλη. Το σώμα παράγει και μόνο του χοληστερόλη.'],
+  ['Τι κάνει το αλκοόλ στον ύπνο;', ['Τον βαθαίνει όλη νύχτα', 'Τίποτα', 'Τον διακόπτει αργότερα'], 2, 'Μπορεί να σε κοιμίσει πιο γρήγορα, αλλά φέρνει αφυπνίσεις στο δεύτερο μισό της νύχτας.'],
+  ['Ποιο χορταίνει συνήθως περισσότερο με ίδιες θερμίδες;', ['Κοτόπουλο με σαλάτα', 'Κρουασάν', 'Χυμός'], 0, 'Η πρωτεΐνη, οι φυτικές ίνες και ο όγκος του φαγητού βοηθούν τον κορεσμό.'],
+  ['Πώς φτιάχνει το σώμα βιταμίνη D;', ['Με τον ύπνο', 'Με ήλιο στο δέρμα', 'Με διατάσεις'], 1, 'Η υπεριώδης ακτινοβολία UVB ξεκινά την παραγωγή στο δέρμα. Απόφυγε πάντως το έγκαυμα.'],
+  ['Τι κάνει η άσκηση στην ευαισθησία στην ινσουλίνη;', ['Τη χειροτερεύει', 'Τίποτα', 'Τη βελτιώνει'], 2, 'Οι μύες που δουλεύουν παίρνουν πιο εύκολα γλυκόζη, και το όφελος κρατά και μετά την προπόνηση.'],
+  ['Έχουν τεστοστερόνη οι γυναίκες;', ['Ναι, λιγότερη', 'Όχι', 'Μόνο με άσκηση'], 0, 'Παράγεται στις ωοθήκες και στα επινεφρίδια, σε πολύ μικρότερη ποσότητα από τους άνδρες.'],
+  ['Ποια πρόταση για την κορτιζόλη είναι σωστή;', ['Είναι πάντα κακή', 'Τη χρειάζεσαι για να ζήσεις', 'Υπάρχει μόνο στο στρες'], 1, 'Στηρίζει την πίεση, το σάκχαρο και την άμυνα του σώματος. Πρόβλημα είναι όταν μένει ψηλά για καιρό.'],
+  ['Πού παράγεται η ωκυτοκίνη;', ['Στο δέρμα', 'Στο πάγκρεας', 'Στον εγκέφαλο'], 2, 'Παράγεται στον υποθάλαμο και απελευθερώνεται από την υπόφυση. Παίζει ρόλο στον τοκετό, στον θηλασμό και στους δεσμούς.'],
+  ['Τι κάνει η ορμόνη GLP-1 μετά το φαγητό;', ['Ενισχύει τον κορεσμό', 'Ανοίγει την όρεξη', 'Φέρνει ταχυπαλμία'], 0, 'Βγαίνει από το έντερο, επιβραδύνει το άδειασμα του στομάχου και βοηθά την ινσουλίνη.'],
+  ['Ποια ορμόνη ανεβάζει το σάκχαρο όταν πέφτει;', ['Η ινσουλίνη', 'Η γλυκαγόνη', 'Η λεπτίνη'], 1, 'Λέει στο συκώτι να απελευθερώσει γλυκόζη. Κάνει δηλαδή την αντίθετη δουλειά από την ινσουλίνη.'],
+  ['Ίδια δίαιτα με πολύ λιγότερο ύπνο. Τι χάνεις περισσότερο;', ['Λίπος', 'Μόνο νερό', 'Άλιπη μάζα'], 2, 'Σε μικρή μελέτη με 8,5 ή 5,5 ώρες στο κρεβάτι, ο λίγος ύπνος έδωσε λιγότερη απώλεια λίπους και περισσότερη απώλεια άλιπης μάζας.']];
+/* Κάθε μέρα 2 ερωτήσεις ανά άξονα (8) και 3 γνώσεων. Διαδοχικές μέρες δεν έχουν ποτέ κοινή ερώτηση */
+const dayNo = k => Math.round(Date.UTC(...k.split('-').map((x, i) => i === 1 ? x - 1 : +x)) / DAY);
+const hToday = k => { const n = dayNo(k), a = n % 6, b = 6 + (a + Math.floor(n / 6)) % 6; return [a, b].flatMap(i => HQ.map(([ax]) => ({ax, id:ax + i, t:HPOOL[ax][i][0], o:HPOOL[ax][i][1]}))); };
+/* Στη γυναικεία επιλογή αλλάζουν οι ερωτήσεις που αφορούν άνδρες. Η θέση της σωστής απάντησης μένει ίδια */
+const KF = {
+  4:['Ποια όργανα παράγουν τα περισσότερα οιστρογόνα πριν την εμμηνόπαυση;', ['Οι μύες', 'Οι ωοθήκες', 'Τα νεφρά'], 1, 'Οι ωοθήκες, με εντολή από την υπόφυση. Μικρότερες ποσότητες φτιάχνει και ο λιπώδης ιστός.'],
+  5:['Από ποια μέρα ξεκινά η μέτρηση του κύκλου;', ['Από την ωορρηξία', 'Από την τελευταία μέρα της περιόδου', 'Από την πρώτη μέρα της περιόδου'], 2, 'Η ημέρα 1 είναι η πρώτη μέρα της περιόδου. Ο κύκλος τελειώνει την παραμονή της επόμενης.'],
+  19:['Από ποια πρώτη ύλη φτιάχνονται τα οιστρογόνα;', ['Από ζάχαρη', 'Από χοληστερόλη', 'Από καφεΐνη'], 1, 'Από την ίδια ύλη φτιάχνεται και η κορτιζόλη. Το σώμα παράγει και μόνο του χοληστερόλη.'],
+  24:['Ποια ορμόνη κυριαρχεί στο δεύτερο μισό του κύκλου;', ['Η προγεστερόνη', 'Η ινσουλίνη', 'Η αδρεναλίνη'], 0, 'Παράγεται μετά την ωορρηξία και ανεβάζει λίγο τη θερμοκρασία του σώματος.'],
+  6:['Πόσο διαρκεί συνήθως ένας κύκλος σε ενήλικες;', ['21 έως 35 ημέρες', 'Ακριβώς 28 ημέρες', '10 έως 15 ημέρες'], 0, 'Οι 28 ημέρες είναι ο γνωστός μέσος όρος, αλλά όλο το εύρος 21–35 θεωρείται φυσιολογικό.'],
+  7:['Γιατί ανεβαίνει συχνά η ζυγαριά πριν την περίοδο;', ['Από νέο λίπος', 'Από κατακράτηση νερού', 'Από μυϊκή μάζα'], 1, 'Η κατακράτηση κορυφώνεται γύρω στην πρώτη μέρα της περιόδου και μετά υποχωρεί.']};
+const kq1 = i => fem() && KF[i] || KQ[i];
+const kToday = k => { const g = dayNo(k) % (KQ.length / 3); return [0, 1, 2].map(i => i * KQ.length / 3 + g); };
+const kStats = () => { let n = 0, ok = 0; for (const k in S.days) { const q = S.days[k].kq; if (q) for (const i in q) if (KQ[i]) { n++; if (q[i] === kq1(i)[2]) ok++; } } return {n, ok}; };
 const hDone = h => !!h && HQ.every(([k]) => h[k] != null);
 /* Όρια κάθε δείκτη: [κάτω από, κατάσταση, χρώμα] */
 const HI = [
@@ -1179,19 +1688,22 @@ const HI = [
   {k:'test', n:'Υποστήριξη τεστοστερόνης', ic:'dumbbell', lv:[[40, 'Καταπιεσμένη', '#f59e0b'], [70, 'Σταθερή', '#06b6d4'], [101, 'Βέλτιστη', '#10b981']]},
   {k:'dopa', n:'Βασική ντοπαμίνη και κίνητρο', ic:'zap', lv:[[40, 'Χαμηλή', '#f59e0b'], [70, 'Ισορροπημένη', '#06b6d4'], [101, 'Υψηλή', '#10b981']]},
   {k:'soc', n:'Κοινωνικό αντίβαρο', sub:'Ωκυτοκίνη / σεροτονίνη', ic:'users', lv:[[45, 'Έλλειμμα', '#f59e0b'], [101, 'Ικανοποιητικό', '#10b981']]}];
+const HIv = () => fem() ? [HI[0], {k:'sup', n:'Στήριξη ενέργειας και αποκατάστασης', sub:'Από ύπνο, φαγητό, στρες και το πώς νιώθεις', ic:'battery-charging', lv:[[40, 'Πιεσμένη', '#f59e0b'], [70, 'Σταθερή', '#06b6d4'], [101, 'Πολύ καλή', '#10b981']]}, HI[2], HI[3]] : HI;
 const hState = (i, v) => i.lv.find(l => v < l[0]);
 /* Εκτίμηση 0–100 από τις 4 απαντήσεις μαζί με ύπνο, Huawei και έλλειμμα. Κανόνες με βάρη, όχι μέτρηση ορμονών */
 function hormones(k) {
   const d = day(k), h = d.horm; if (!hDone(h)) return null;
-  const prev = Array.from({length:14}, (_, i) => day(addD(k, -i))), def = prev.filter(x => x.deficit === 'yes').length;
+  const at = (a, v) => { const i = Math.floor(v); return a[i] + (v > i ? (a[i + 1] - a[i]) * (v - i) : 0); };   // οι δύο απαντήσεις ενός άξονα δίνουν και μισές τιμές
+  const prev = Array.from({length:14}, (_, i) => day(addD(k, -i))), def = cut() ? prev.filter(x => x.deficit === 'yes').length : 0;
   const kc = prev.slice(1, 4).map(x => x.kcal).filter(Boolean), harsh = kc.length >= 2 && avg(kc) < T().kcal * .75;
   const sl = d.sleepH, hs = d.hScore, load = def >= 12 ? 8 : def >= 8 ? 4 : 0, q = x => Math.round(clamp(x, 0, 100));
   const lifts = Array.from({length:7}, (_, i) => wks(addD(k, -i))).flat().filter(w => w.items.some(i => EX[i.ex].kind !== 'bag')).length;
   const moved = wks(k).length > 0 || wks(addD(k, -1)).length > 0 || (d.steps || 0) >= T().steps / 2;
-  const cort = q(20 + [0, 22, 42][h.s] + [0, 10, 20][h.n] + [0, -4, -10][h.c] + (sl == null ? 0 : sl < 6 ? 20 : sl < 7 ? 8 : 0) + (poorSleep(d) ? 8 : 0) + load + (harsh ? 8 : 0));
-  const test = q(50 + [-20, 6, 24][h.e] + (sl == null ? 0 : sl < 6 ? -18 : sl < 7 ? -6 : sl >= 7.5 ? 10 : 5) + (hs == null ? 0 : hs < 70 ? -6 : hs >= 80 ? 4 : 0) + (lifts >= 2 ? 6 : 0) - load - (harsh ? 10 : 0) - (cort >= 70 ? 10 : 0));
-  const dopa = q(48 + [-22, 6, 26][h.e] + [4, 0, -8][h.s] + [-5, 0, 6][h.c] + (moved ? 8 : 0) - (sl != null && sl < 6 ? 10 : 0));
-  const soc = q([18, 52, 84][h.c] + [4, 0, -6][h.s] + [-4, 0, 4][h.e]);
+  const cort = q(20 + at([0, 22, 42], h.s) + at([0, 10, 20], h.n) + at([0, -4, -10], h.c) + (sl == null ? 0 : sl < 6 ? 20 : sl < 7 ? 8 : 0) + (poorSleep(d) ? 8 : 0) + load + (harsh ? 8 : 0));
+  const test = q(50 + at([-20, 6, 24], h.e) + (sl == null ? 0 : sl < 6 ? -18 : sl < 7 ? -6 : sl >= 7.5 ? 10 : 5) + (hs == null ? 0 : hs < 70 ? -6 : hs >= 80 ? 4 : 0) + (lifts >= 2 ? 6 : 0) - load - (harsh ? 10 : 0) - (cort >= 70 ? 10 : 0));
+  const dopa = q(48 + at([-22, 6, 26], h.e) + at([4, 0, -8], h.s) + at([-5, 0, 6], h.c) + (moved ? 8 : 0) - (sl != null && sl < 6 ? 10 : 0));
+  const soc = q(at([18, 52, 84], h.c) + at([4, 0, -6], h.s) + at([-4, 0, 4], h.e));
+  if (fem()) { const sup = q(52 + at([-20, 6, 22], h.e) + (sl == null ? 0 : sl < 6 ? -18 : sl < 7 ? -6 : sl >= 7.5 ? 12 : 6) + (hs == null ? 0 : hs < 70 ? -6 : hs >= 80 ? 4 : 0) + (moved ? 4 : 0) - load * 1.5 - (harsh ? 16 : 0) - (cort >= 70 ? 10 : 0)); return {cort, sup, dopa, soc, def, harsh, sl, hs}; }
   return {cort, test, dopa, soc, def, harsh, sl, hs};
 }
 function hActions(x) {
@@ -1199,10 +1711,11 @@ function hActions(x) {
   const add = (p, tag, icon, title, why, extra) => A.push({p, tag, icon, title, why, extra});
   if (x.cort >= 40) add(x.cort >= 70 ? 100 : 60, 'Κορτιζόλη', 'trees', `${h >= 20 ? 'Αύριο: ' : ''}20 λεπτά περπάτημα σε πάρκο ή δάσος, χωρίς κινητό`, 'Η επαφή με τη φύση μειώνει μετρήσιμα την κορτιζόλη στο σάλιο. Η μεγαλύτερη απόδοση ανά λεπτό εμφανίζεται στα 20–30 λεπτά.');
   if (x.cort >= 70) add(78, 'Κορτιζόλη', 'wind', 'Κυκλικός αναστεναγμός 5 λεπτά και ελαφριά προπόνηση σήμερα', 'Οι μακριές εκπνοές ηρεμούν το νευρικό σύστημα. Σκληρή προπόνηση πάνω σε στρες, κακό ύπνο και έλλειμμα προσθέτει κι άλλο φορτίο.', 'Μείνε στα 3 RIR και κόψε ένα σετ από κάθε άσκηση.');
+  if (x.sup < 40) add(90, 'Ενέργεια', 'moon', x.harsh ? 'Φάε σήμερα κανονικά, κοντά στον στόχο σου' : 'Κλείσε 7,5+ ώρες ύπνου απόψε', x.harsh ? 'Οι πολύ λίγες θερμίδες ρίχνουν την ενέργεια και μπορούν να επηρεάσουν και τον κύκλο.' : 'Ο λίγος ύπνος ανεβάζει την πείνα και κάνει κάθε προπόνηση πιο βαριά.', `Κράτα και τα λιπαρά στα ${Math.round(w * .8)}–${Math.round(w)} g, από ελαιόλαδο, αυγά, ψάρι και ξηρούς καρπούς.`);
   if (x.test < 40) add(90, 'Τεστοστερόνη', 'moon', `Κλείσε 7,5+ ώρες ύπνου και φάε ${f0}–${f1} g καλά λιπαρά (αυγά, ελαιόλαδο)`, 'Το μεγαλύτερο μέρος της ημερήσιας τεστοστερόνης εκκρίνεται στον ύπνο, και η χοληστερόλη είναι η πρώτη ύλη για τη σύνθεσή της. Διατροφές πολύ χαμηλές σε λιπαρά τη ρίχνουν.', `Είναι 0,7–0,8 g/kg, δηλαδή ${pc(f0)}–${pc(f1)}% των θερμίδων σου. Μέσα στον στόχο, όχι επιπλέον.`);
   if (x.soc < 45) add(85, 'Κοινωνικό αντίβαρο', 'users', 'Βγες 1–2 ώρες με φίλους ή σε μέρος με κόσμο', 'Η παρουσία δικών σου ανθρώπων μειώνει την απόκριση της κορτιζόλης στο στρες. Η ωκυτοκίνη φαίνεται να ενισχύει αυτή την προστασία.', 'Δεν βγαίνει σήμερα; Ένα τηλεφώνημα με φίλο είναι καλή αρχή.');
   if (x.dopa < 40) add(80, 'Ντοπαμίνη', 'sun', `${h >= 12 ? 'Αύριο το πρωί: ' : ''}10 λεπτά φως έξω και κρύο νερό στο τέλος του ντους`, 'Το πρωινό φως ρυθμίζει τον κιρκάδιο ρυθμό. Μία ώρα σε νερό 14 °C ανέβασε τη ντοπαμίνη στο αίμα. Για ένα σύντομο ντους η επίδραση είναι πιθανότατα μικρότερη, αλλά σε ξυπνά χωρίς scrolling.', 'Ξεκίνα με 15–30 δευτ. Απόφυγέ το αν έχεις καρδιακό πρόβλημα ή αρρύθμιστη πίεση.');
-  const base = [[30, 'Διατήρηση', 'moon', 'Κράτα την ίδια ώρα ύπνου και απόψε', 'Ο σταθερός ύπνος στηρίζει ταυτόχρονα κορτιζόλη, τεστοστερόνη και έλεγχο της πείνας.'], [20, 'Διατήρηση', 'footprints', 'Περπάτησε 10–15 λεπτά μετά το φαγητό', 'Εύκολη κίνηση και μικρός στόχος που πετυχαίνεις, χωρίς να επιβαρύνει την αποκατάσταση.']];
+  const base = [[30, 'Διατήρηση', 'moon', 'Κράτα την ίδια ώρα ύπνου και απόψε', fem() ? 'Ο σταθερός ύπνος στηρίζει ταυτόχρονα κορτιζόλη, διάθεση και έλεγχο της πείνας.' : 'Ο σταθερός ύπνος στηρίζει ταυτόχρονα κορτιζόλη, τεστοστερόνη και έλεγχο της πείνας.'], [20, 'Διατήρηση', 'footprints', 'Περπάτησε 10–15 λεπτά μετά το φαγητό', 'Εύκολη κίνηση και μικρός στόχος που πετυχαίνεις, χωρίς να επιβαρύνει την αποκατάσταση.']];
   for (const b of base) if (A.length < 2) add(...b);
   return A.sort((a, b) => b.p - a.p).slice(0, 3);
 }
@@ -1219,51 +1732,64 @@ const HG = [
   ['Μελατονίνη, λεπτίνη, γκρελίνη', 'Ύπνος και πείνα', 'moon-star', [
     ['up', 'Πώς ρυθμίζονται', ['Σκοτεινό και δροσερό δωμάτιο το βράδυ, 18–19 °C', 'Χαμηλά φώτα την τελευταία ώρα, για να ανέβει η μελατονίνη', 'Πρωτεΐνη και φυτικές ίνες σε κάθε γεύμα, για να πέφτει η γκρελίνη (ορμόνη της πείνας)']],
     ['down', 'Τι τις απορρυθμίζει', ['Λίγος ύπνος: ανεβάζει την πείνα την επόμενη μέρα', 'Μεγάλο έλλειμμα για πολλές εβδομάδες: ρίχνει τη λεπτίνη (ορμόνη του κορεσμού)']]]]];
+const HGf = [['Οιστρογόνα και προγεστερόνη', 'Ο ρυθμός του κύκλου', 'calendar-heart', [
+    ['up', 'Τι στηρίζει τον κύκλο', ['Αρκετό φαγητό: το πολύ χαμηλό βάρος και το μεγάλο έλλειμμα μπορούν να τον σταματήσουν', 'Ύπνος 7–8 ώρες', 'Λιπαρά γύρω στα 0,8–1 g/kg, για εσένα {FATF} g την ημέρα', 'Μέρες ξεκούρασης ανάμεσα στις δυνατές προπονήσεις']],
+    ['up', 'Τι αλλάζει μέσα στον μήνα', ['Πρώτο μισό: τα οιστρογόνα ανεβαίνουν σταδιακά', 'Δεύτερο μισό: κυριαρχεί η προγεστερόνη και η θερμοκρασία ανεβαίνει λίγο', 'Πριν την περίοδο: πέφτουν και οι δύο']],
+    ['down', 'Πότε να μιλήσεις με γυναικολόγο', ['Καμία περίοδος για 3 μήνες, χωρίς γνωστό λόγο', 'Κύκλοι συχνά κάτω από 21 ή πάνω από 35 ημέρες', 'Αιμορραγία πάνω από 8 ημέρες ή πόνος που σε σταματά από τη μέρα σου']]]]];
+const HGv = () => fem() ? [...HGf, ...HG.slice(1)] : HG;
 let hEdit = false, hOpen = new Set();
 function vHorm() {
-  const k = today(), h = day(k).horm || {}, n = HQ.filter(([q]) => h[q] != null).length, x = hormones(k), w = bodyW();
+  const k = today(), h = day(k).horm || {}, qs = hToday(k), an = day(k).hq || {}, n = qs.filter(q => an[q.id] != null).length, x = hormones(k), w = bodyW();
   const week = Array.from({length:7}, (_, i) => { const j = addD(k, i - 6); return [j, hormones(j)]; }), done7 = week.filter(a => a[1]).length;
-  const quiz = !x || hEdit;
-  const check = quiz ? `<section class="card"><h2 class="card-h">${ic('clipboard-list', 'color:var(--sleep)')}<span class="flex-1">Ορμονικό Check-in</span><span class="mute num" style="font-size:16px;font-weight:600">${n}/4</span></h2><p class="mute text-sm mt-1">4 ερωτήσεις, 30 δευτερόλεπτα.</p>
-      <div class="grid gap-4 mt-4">${HQ.map(([q, t, o]) => `<div role="group" aria-label="${t}"><p class="text-sm font-semibold mb-2">${t}</p><div class="seg">${o.map((l, i) => `<button data-act="hq" data-id="${q}" data-v="${i}" aria-pressed="${h[q] === i}" ${h[q] === i ? 'style="background:var(--sleep);color:#031519"' : ''}>${l}</button>`).join('')}</div></div>`).join('')}</div>${x ? `<button class="btn btn-p w-full mt-5" data-act="hEdit">Έτοιμο</button>` : ''}</section>`
-    : `<section class="card" style="padding:14px 18px"><div class="flex items-center gap-3">${ic('circle-check', 'color:var(--ok);width:22px;height:22px;flex:none')}<div class="flex-1"><p class="font-bold">Το σημερινό check-in έγινε</p><p class="mute text-sm">${HQ.map(([q, , o], i) => `${['Στρες', 'Ενέργεια', 'Επαφή/φύση', 'Αφυπνίσεις/λιγούρα'][i]}: ${o[h[q]].toLowerCase()}`).join(' · ')}</p></div><button class="btn btn-s" data-act="hEdit">Αλλαγή</button></div></section>`;
+  const quiz = !x || hEdit || (n > 0 && n < qs.length);   // παλιό check-in των 4 ερωτήσεων μετράει ως ολοκληρωμένο
+  const check = quiz ? `<section class="card"><h2 class="card-h">${ic('clipboard-list', 'color:var(--sleep)')}<span class="flex-1">Ορμονικό Check-in</span><span class="mute num" style="font-size:16px;font-weight:600">${n}/${qs.length}</span></h2><p class="mute text-sm mt-1">Νέες ερωτήσεις κάθε μέρα. Με τις 4 πρώτες βγαίνει εκτίμηση, με τις 8 γίνεται πιο σταθερή.</p>
+      <div class="grid gap-4 mt-4">${qs.map(q => `<div role="group" aria-label="${q.t}"><p class="text-sm font-semibold mb-2">${q.t}</p><div class="seg">${q.o.map((l, i) => `<button data-act="hq" data-id="${q.id}" data-v="${i}" aria-pressed="${an[q.id] === i}" ${an[q.id] === i ? 'style="background:var(--sleep);color:#031519"' : ''}>${l}</button>`).join('')}</div></div>`).join('')}</div>${hEdit && x ? `<button class="btn btn-p w-full mt-5" data-act="hEdit">Έτοιμο</button>` : ''}</section>`
+    : `<section class="card" style="padding:14px 18px"><div class="flex items-center gap-3">${ic('circle-check', 'color:var(--ok);width:22px;height:22px;flex:none')}<div class="flex-1"><p class="font-bold">Το σημερινό check-in έγινε</p><p class="mute text-sm">${HQ.map(([q, , o], i) => `${['Στρες', 'Ενέργεια', 'Επαφή/φύση', 'Αφυπνίσεις/λιγούρα'][i]}: ${o[Math.round(h[q])].toLowerCase()}`).join(' · ')}</p></div><button class="btn btn-s" data-act="hEdit">Αλλαγή</button></div></section>`;
   const used = x ? [x.sl != null ? `ύπνος ${hm(x.sl)}` : 'χωρίς καταγραφή ύπνου σήμερα', x.hs != null ? `Sleep Score ${x.hs}` : '', `${x.def} ημέρες σε έλλειμμα τις τελευταίες 14`, x.harsh ? 'πολύ λίγες θερμίδες τις τελευταίες ημέρες' : ''].filter(Boolean).join(', ') : '';
   const gauge = i => { const v = x && x[i.k], s = x && hState(i, v);
     return `<div class="py-4" style="border-top:1px solid var(--line)"><div class="flex items-center gap-2.5">${ic(i.ic, `width:19px;height:19px;flex:none;color:${s ? s[2] : 'var(--dim)'}`)}<div class="flex-1 min-w-0"><p class="font-semibold text-sm">${i.n}</p>${i.sub ? `<p class="dim text-xs">${i.sub}</p>` : ''}</div><p class="disp text-right" style="font-size:19px">${s ? s[1] : '—'}</p></div>
       <div class="bar mt-2.5" style="height:10px" role="img" aria-label="${i.n}: ${s ? `${s[1]}, ${v} στα 100` : 'χωρίς εκτίμηση'}"><i style="width:${v ?? 0}%;background:${s ? s[2] : 'var(--off)'}"></i></div>
       ${done7 > 1 ? `<div class="grid mt-3" style="grid-template-columns:repeat(7,1fr);gap:6px">${week.map(([j, y]) => { const t = y && hState(i, y[i.k]); return `<div class="text-center" title="${dfmt(j)}: ${t ? `${t[1]} (${y[i.k]})` : 'χωρίς check-in'}"><div style="height:34px;display:flex;align-items:flex-end"><i style="display:block;width:100%;height:${y ? Math.max(8, y[i.k]) : 5}%;background:${t ? t[2] : 'var(--off)'};border-radius:4px 4px 0 0;opacity:${j === k ? 1 : .6}"></i></div><span class="text-xs ${j === k ? 'font-bold' : 'dim'}">${dfmt(j, {weekday:'short'}).slice(0, 3)}</span></div>`; }).join('')}</div>` : ''}</div>`; };
-  const low = week.filter(a => a[1] && a[1].test < 40).length;
+  const kq = day(k).kq || {}, ks = kToday(k), kn = ks.filter(i => kq[i] != null).length, kt = kStats();
+  const know = `<section class="card" id="kquiz"><h2 class="card-h">${ic('graduation-cap', 'color:var(--warn)')}<span class="flex-1">Quiz ορμονών της ημέρας</span><span class="mute num" style="font-size:16px;font-weight:600">${kn}/3</span></h2><p class="mute text-sm mt-1">${kn === 3 ? `Σωστές σήμερα ${ks.filter(i => kq[i] === kq1(i)[2]).length} στις 3. Νέες ερωτήσεις αύριο.` : '3 ερωτήσεις γνώσεων, διαφορετικές κάθε μέρα.'}${kt.n > 3 ? ` Συνολικά ${kt.ok} σωστές στις ${kt.n}.` : ''}</p>
+    ${ks.map(i => { const [t, o, r, e] = kq1(i), a = kq[i], done = a != null; return `<div class="pt-4 mt-4" style="border-top:1px solid var(--line)" role="group" aria-label="${t}"><p class="font-semibold text-sm mb-2">${t}</p><div class="grid gap-2">${o.map((l, j) => `<button class="btn kopt ${done && j === r ? 'ok' : done && j === a ? 'no' : ''}" data-act="kq" data-id="${i}" data-v="${j}" ${done ? 'disabled' : ''}><span class="flex-1">${l}</span>${done && j === r ? ic('circle-check', 'color:var(--ok)') : done && j === a ? ic('circle-x', 'color:#fb7185') : ''}</button>`).join('')}</div>${done ? `<p class="mute text-sm mt-2" role="status"><b style="color:var(--ink)">${a === r ? 'Σωστό.' : 'Όχι ακριβώς.'}</b> ${e}</p>` : ''}</div>`; }).join('')}</section>`;
+  const low = week.filter(a => a[1] && (fem() ? a[1].sup : a[1].test) < 40).length;
   return H('Ορμονική ισορροπία', 'Τι δείχνουν οι συνήθειές σου σήμερα και τι να κάνεις γι’ αυτό.') + `
-  <div class="grid gap-4 lg:grid-cols-2 items-start"><div class="grid gap-4 min-w-0">${check}
-    ${x ? `<section id="hres" class="card" style="padding-bottom:6px"><h2 class="card-h mb-1">Κατά προσέγγιση δείκτες</h2><p class="mute text-sm mb-3">Μαζί με τις απαντήσεις μέτρησαν: ${used}.${done7 > 1 ? ' Οι στήλες δείχνουν τις τελευταίες 7 ημέρες.' : ' Η τάση 7 ημερών εμφανίζεται από το δεύτερο check-in.'}</p>${HI.map(gauge).join('')}</section>` : ''}
+  <div class="grid gap-4 lg:grid-cols-2 items-start"><div class="grid gap-4 min-w-0">${cycCard()}${check}
+    ${x ? `<section id="hres" class="card" style="padding-bottom:6px"><h2 class="card-h mb-1">Κατά προσέγγιση δείκτες</h2><p class="mute text-sm mb-3">Μαζί με τις απαντήσεις μέτρησαν: ${used}.${done7 > 1 ? ' Οι στήλες δείχνουν τις τελευταίες 7 ημέρες.' : ' Η τάση 7 ημερών εμφανίζεται από το δεύτερο check-in.'}</p>${HIv().map(gauge).join('')}</section>` : ''}
     <p class="dim text-xs flex gap-2">${ic('info', 'width:15px;height:15px;flex:none;margin-top:1px')}<span>Κατά προσέγγιση εκτίμηση βάσει συμπτωμάτων και συνηθειών. Δεν μετρά ορμόνες και δεν είναι ιατρική ή αιματολογική διάγνωση.</span></p></div>
   <div class="grid gap-4 min-w-0">${x ? `<section class="card"><h2 class="card-h mb-1">${ic('list-checks', 'color:var(--ok)')}Δράσεις για σήμερα</h2>${hActions(x).map((a, i) => `<div class="flex gap-3 py-4" ${i ? 'style="border-top:1px solid var(--line)"' : ''}>${ic(a.icon, 'width:22px;height:22px;flex:none;margin-top:2px;color:#34d399')}<div class="min-w-0"><p class="mute text-xs">${a.tag}</p><h3 class="font-bold">${a.title}</h3><p class="mute text-sm mt-1"><b style="color:var(--ink)">Γιατί:</b> ${a.why}</p>${a.extra ? `<p class="text-sm mt-1" style="color:#cbd5e1">${a.extra}</p>` : ''}</div></div>`).join('')}</section>` : ''}
-    ${low >= 4 ? noteHTML({lvl:'info', icon:'stethoscope', title:'Χαμηλή ενέργεια τις περισσότερες μέρες', text:'Αν η χαμηλή ενέργεια ή λίμπιντο κρατήσει πάνω από 3–4 εβδομάδες, μίλησε με γιατρό. Μόνο πρωινή εξέταση αίματος δείχνει την πραγματική τεστοστερόνη.'}) : ''}
-    <section class="card"><h2 class="card-h mb-2">${ic('book-open', 'color:var(--mute)')}Οδηγός ορμονών</h2>${HG.map(([t, g, icn, L], gi) => `<details data-hg="${gi}" ${hOpen.has(gi) ? 'open' : ''} style="border-top:1px solid var(--line)"><summary class="flex items-center gap-3 py-3.5">${ic(icn, 'width:20px;height:20px;flex:none;color:#34d399')}<span class="flex-1"><span class="font-bold block">${t}</span><span class="mute text-xs">${g}</span></span><span class="chev">${ic('chevron-down', 'width:18px')}</span></summary><div class="grid gap-4 pb-4">${L.map(([c, n, l]) => `<div><h4 class="text-sm font-bold flex items-center gap-2 m-0">${ic(c === 'up' ? 'arrow-up' : c === 'good' ? 'arrow-down' : 'triangle-alert', `width:16px;height:16px;color:${c === 'down' ? 'var(--warn)' : 'var(--ok)'}`)}${n}</h4><ul class="mute text-sm mt-1.5 pl-5 m-0 list-disc grid gap-1">${l.map(s => `<li>${s.replace('{FAT}', `${Math.round(w * .7)}–${Math.round(w * .8)}`)}</li>`).join('')}</ul></div>`).join('')}</div></details>`).join('')}</section>
+    ${low >= 4 ? noteHTML({lvl:'info', icon:'stethoscope', title:'Χαμηλή ενέργεια τις περισσότερες μέρες', text:fem() ? 'Αν κρατήσει πάνω από 3–4 εβδομάδες, μίλησε με γιατρό. Μια απλή εξέταση αίματος δείχνει, για παράδειγμα, σίδηρο και θυρεοειδή.' : 'Αν η χαμηλή ενέργεια ή λίμπιντο κρατήσει πάνω από 3–4 εβδομάδες, μίλησε με γιατρό. Μόνο πρωινή εξέταση αίματος δείχνει την πραγματική τεστοστερόνη.'}) : ''}
+    ${know}<section class="card"><h2 class="card-h mb-2">${ic('book-open', 'color:var(--mute)')}Οδηγός ορμονών</h2>${HGv().map(([t, g, icn, L], gi) => `<details data-hg="${gi}" ${hOpen.has(gi) ? 'open' : ''} style="border-top:1px solid var(--line)"><summary class="flex items-center gap-3 py-3.5">${ic(icn, 'width:20px;height:20px;flex:none;color:#34d399')}<span class="flex-1"><span class="font-bold block">${t}</span><span class="mute text-xs">${g}</span></span><span class="chev">${ic('chevron-down', 'width:18px')}</span></summary><div class="grid gap-4 pb-4">${L.map(([c, n, l]) => `<div><h4 class="text-sm font-bold flex items-center gap-2 m-0">${ic(c === 'up' ? 'arrow-up' : c === 'good' ? 'arrow-down' : 'triangle-alert', `width:16px;height:16px;color:${c === 'down' ? 'var(--warn)' : 'var(--ok)'}`)}${n}</h4><ul class="mute text-sm mt-1.5 pl-5 m-0 list-disc grid gap-1">${l.map(s => `<li>${s.replace('{FATF}', `${Math.round(w * .8)}–${Math.round(w)}`).replace('{FAT}', `${Math.round(w * .7)}–${Math.round(w * .8)}`)}</li>`).join('')}</ul></div>`).join('')}</div></details>`).join('')}</section>
   </div></div>`;
 }
 
 /* ═════════════ 15. ΡΥΘΜΙΣΕΙΣ, IMPORT / EXPORT ═════════════ */
 function settingsSheet() {
   const t = {...T(), weight:bodyW()}, f = (k, n, u, int) => `<label class="fld"><span class="lbl">${n}</span><input class="in" inputmode="${int ? 'numeric' : 'decimal'}" name="${k}" value="${String(t[k]).replace('.', ',')}" ${k === 'protein' && t.protAuto ? 'disabled style="opacity:.6"' : ''} style="padding-right:46px"><span class="unit">${u}</span></label>`;
-  sheet('Ρυθμίσεις', `<form id="sf" data-form="settings"><p class="lbl">Φύλο</p><div class="seg mb-3" id="sexseg">${[['m', 'Άνδρας'], ['f', 'Γυναίκα']].map(([k, n]) => `<button type="button" data-act="sex" data-id="${k}" aria-pressed="${t.sex === k}">${n}</button>`).join('')}</div><div class="grid grid-cols-2 gap-3">${f('height', 'Ύψος', 'cm', 1)}${f('weight', 'Τωρινό βάρος', 'kg')}<label class="fld"><span class="lbl">Λίπος (προαιρετικά)</span><input class="in" inputmode="decimal" name="bodyFat" placeholder="π.χ. 22" value="${bodyF() ? String(bodyF()).replace('.', ',') : ''}" style="padding-right:46px"><span class="unit">%</span></label>${f('goalWeight', 'Στόχος βάρους', 'kg')}${f('kcal', 'Θερμίδες / ημέρα', 'kcal', 1)}${f('protein', 'Πρωτεΐνη / ημέρα', 'g', 1)}${f('sleep', 'Στόχος ύπνου', 'ώρες')}${f('steps', 'Βήματα / ημέρα', '', 1)}${f('perWeek', 'Προπονήσεις / εβδ.', '', 1)}</div>
+  sheet('Ρυθμίσεις', `<form id="sf" data-form="settings"><p class="lbl">Φύλο</p><div class="seg mb-3" id="sexseg">${[['m', 'Άνδρας'], ['f', 'Γυναίκα']].map(([k, n]) => `<button type="button" data-act="sex" data-id="${k}" aria-pressed="${t.sex === k}">${n}</button>`).join('')}</div>${t.sex === 'f' ? `<button type="button" class="btn w-full mb-3" data-act="wom">${ic('calendar-heart')}Στόχος, προπόνηση και κύκλος</button>` : '<p id="womhint" class="mute text-sm mb-3" hidden>Μετά την Αποθήκευση θα σε ρωτήσω για στόχο, προπόνηση και κύκλο.</p>'}<div class="grid grid-cols-2 gap-3">${f('height', 'Ύψος', 'cm', 1)}${f('weight', 'Τωρινό βάρος', 'kg')}<label class="fld"><span class="lbl">Λίπος (προαιρετικά)</span><input class="in" inputmode="decimal" name="bodyFat" placeholder="π.χ. 22" value="${bodyF() ? String(bodyF()).replace('.', ',') : ''}" style="padding-right:46px"><span class="unit">%</span></label>${f('goalWeight', 'Στόχος βάρους', 'kg')}${f('kcal', 'Θερμίδες / ημέρα', 'kcal', 1)}${f('protein', 'Πρωτεΐνη / ημέρα', 'g', 1)}${f('sleep', 'Στόχος ύπνου', 'ώρες')}${f('steps', 'Βήματα / ημέρα', '', 1)}${f('perWeek', 'Προπονήσεις / εβδ.', '', 1)}</div>
     <div class="flex items-center gap-3 mt-4"><span class="flex-1 text-sm">Αυτόματος στόχος πρωτεΐνης (2 g/kg)</span><button type="button" class="sw g" role="switch" aria-checked="${t.protAuto}" aria-label="Αυτόματος στόχος πρωτεΐνης" data-act="protAuto"></button></div>
     <p id="shint" class="mute text-sm mt-3"></p><button class="btn btn-p w-full mt-4" type="submit">Αποθήκευση</button></form>
+    <h3 class="disp mt-7 mb-1" style="font-size:21px">Υπενθυμίσεις</h3><div class="flex items-center gap-3"><p class="mute text-sm flex-1">Όταν ανοίγεις την εφαρμογή, σου ζητά τον ύπνο το πρωί και τα βήματα το βράδυ.</p><button type="button" class="sw g" role="switch" aria-checked="${t.rem}" aria-label="Υπενθυμίσεις μέσα στην εφαρμογή" data-act="remSw"></button></div>
+    <div class="grid grid-cols-2 gap-3 mt-3">${[['remSleep', 'Ύπνος, από τις'], ['remSteps', 'Βήματα, από τις']].map(([k, n]) => `<label class="fld"><span class="lbl">${n}</span><input class="in" type="time" min="${REMR[k][0]}" max="${REMR[k][1]}" value="${t[k]}" data-in="rem" data-k="${k}"></label>`).join('')}</div>
+    <p class="mute text-sm mt-3">Για ειδοποίηση και με κλειστή την εφαρμογή, βάλε δύο καθημερινές υπενθυμίσεις στο ημερολόγιό σου. Πριν πατήσεις Αποθήκευση, έλεγξε ότι γράφει «Καθημερινά» και ότι η ειδοποίηση είναι την ώρα του συμβάντος.</p>
+    <div class="grid grid-cols-2 gap-2 mt-3">${[['remSleep', 'sleep', 'Ύπνος'], ['remSteps', 'steps', 'Βήματα']].map(([k, q, n]) => `<a class="btn btn-s" id="cal-${k}" href="${esc(calURL(q))}" target="_blank" rel="noopener">${ic('calendar-plus')}${n}</a>`).join('')}</div>
     <h3 class="disp mt-7 mb-1" style="font-size:21px">Ύπνος από ρολόι</h3><p class="mute text-sm mb-3">Αρχείο CSV με μία γραμμή ανά νύχτα και στήλες Ημερομηνία, Ώρες Ύπνου, Βαθμολογία. Προαιρετικά και Βαθύς %, REM %.</p>
     <div class="grid gap-2"><label class="btn" style="cursor:pointer">${ic('watch')}Εισαγωγή Ύπνου από CSV (Huawei / Health Sync)<input type="file" accept=".csv,text/csv,text/plain" data-in="csv" class="sr-only"></label><button class="btn btn-s" data-act="csvSample">Λήψη υποδείγματος CSV</button></div><div id="csvmsg" class="mt-2"></div>
-    <h3 class="disp mt-7 mb-3" style="font-size:21px">Δεδομένα</h3><div class="grid grid-cols-2 gap-2"><button class="btn" data-act="export">${ic('download')}Export JSON</button><label class="btn" style="cursor:pointer">${ic('upload')}Import JSON<input type="file" accept=".json,application/json" data-in="json" class="sr-only"></label></div>
+    <h3 class="disp mt-7 mb-3" style="font-size:21px">Δεδομένα</h3><p id="bkat" class="mute text-sm mb-3">${bkTxt()}</p><div class="grid grid-cols-2 gap-2"><button class="btn" data-act="export">${ic('download')}Export JSON</button><label class="btn" style="cursor:pointer">${ic('upload')}Import JSON<input type="file" accept=".json,application/json" data-in="json" class="sr-only"></label></div>
     <div class="grid gap-2 mt-2">${S.demo ? `<button class="btn" data-act="endDemo">Τέλος demo</button>` : `<button class="btn" data-act="demo">${ic('database')}Φόρτωση Demo Δεδομένων (30 ημερών)</button>`}<button class="btn btn-d" data-act="wipe">${ic('trash-2')}Καθαρισμός για πραγματική έναρξη</button></div>
     ${installEvt ? `<button class="btn btn-p w-full mt-2" data-act="install">${ic('download')}Εγκατάσταση ως εφαρμογή</button>` : ''}<p class="dim text-xs mt-3">Όλα μένουν μόνο σε αυτή τη συσκευή. Κάνε Export κάθε τόσο, γιατί το καθάρισμα του browser τα σβήνει.</p>`);
   hint();
 }
 const formVals = () => { const o = {}; for (const i of document.querySelectorAll('#sf input[name]')) o[i.name] = parseN(i.value, ['height','kcal','protein','steps','perWeek'].includes(i.name)); return o; };
+const sexF = () => { const b = $('#sexseg [aria-pressed=true]'); return b && b.dataset.id === 'f'; };
 function hint() {
   const v = formVals(), auto = $('#sf .sw').getAttribute('aria-checked') === 'true', m = [];
   if (auto && v.weight) $('#sf [name=protein]').value = Math.round(v.weight * 2);
-  if (v.weight) { const mt = v.weight * 31; m.push(`Χονδρική εκτίμηση συντήρησης: ~${fmt(Math.round(mt / 50) * 50)} kcal. Με έλλειμμα 300–500: ${fmt(Math.round((mt - 500) / 50) * 50)}–${fmt(Math.round((mt - 300) / 50) * 50)} kcal.`); }
+  if (v.weight) { const mt = v.weight * (sexF() ? 29 : 31); m.push(`Χονδρική εκτίμηση συντήρησης: ~${fmt(Math.round(mt / 50) * 50)} kcal.${sexF() ? '' : ` Με έλλειμμα 300–500: ${fmt(Math.round((mt - 500) / 50) * 50)}–${fmt(Math.round((mt - 300) / 50) * 50)} kcal.`}`); }
   if (v.weight && v.height >= 120) { const b = bmiOf(v.weight, v.height); m.unshift(`<b style="color:var(--ink)">ΔΜΣ (BMI): ${fmt(b, 1)}, ${bmiCat(b)[1].toLowerCase()}.</b>`); }
   const w = (t) => m.push(`<span style="color:#fcd34d">${t}</span>`);
-  if (v.kcal && v.kcal < 1500) w('Κάτω από 1.500 kcal μόνο με παρακολούθηση γιατρού ή διαιτολόγου. Ελάχιστο εδώ: 1.200.');
+  if (v.kcal && v.kcal < (sexF() ? 1400 : 1500)) w('Κάτω από ' + (sexF() ? '1.400' : '1.500') + ' kcal μόνο με παρακολούθηση γιατρού ή διαιτολόγου. Ελάχιστο εδώ: 1.200.');
   if (v.height && v.goalWeight && v.goalWeight / (v.height / 100) ** 2 < 18.5) w('Ο στόχος βάρους βγάζει ΔΜΣ κάτω από 18,5 (ελλιποβαρής). Διάλεξε υψηλότερο.');
   $('#shint').innerHTML = m.join('<br>');
 }
@@ -1308,20 +1834,23 @@ function parseSleepCSV(text) {
 /* ═════════════ 16. DEMO ΔΕΔΟΜΕΝΑ ═════════════ */
 function demoState() {
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, g = (a, b) => a + rnd() * (b - a);
-  const o = blank(), t = today(); o.demo = true; Object.assign(o.settings, {set:true, weight:85, goalWeight:78, protein:170});
+  const o = blank(), t = today(); o.demo = true; Object.assign(o.settings, {set:true, weight:85, goalWeight:78, protein:170}); const W = fem(), me = T(), kf = W ? .77 : 1;
+  if (W) { for (const p of ['sex', 'wom', 'goal', 'place', 'eqp', 'cyc', 'cycWhy', 'cycLen', 'feel']) o.settings[p] = me[p]; Object.assign(o.settings, {height:165, weight:65.5, goalWeight:60, protein:131, kcal:1620}); }
   for (let i = 29; i >= 0; i--) {
     const k = addD(t, -i), bad = [22, 21, 13, 8].includes(i), sleepH = Math.round((bad ? g(4.9, 5.8) : g(6.6, 8.3)) * 4) / 4, binge = i === 21 || i === 13, off = !binge && (i === 25 || i === 17 || i === 8 || i === 4);
     const w = 86.6 - (29 - i) * .075 + g(-.45, .45) + (i === 20 || i === 12 ? .9 : 0);
-    o.days[k] = cleanDay({sleepH, sleepQ:bad ? 2 : rnd() > .45 ? 4 : rnd() > .4 ? 5 : 3, hScore:Math.round(bad ? g(54, 67) : g(74, 91)), deep:Math.round(bad ? g(12, 17) : g(20, 31)), rem:Math.round(g(18, 25)), weight:Math.round(w * 10) / 10, fat:i % 7 === 1 ? Math.round((24.5 - (29 - i) * .07) * 10) / 10 : null,
+    o.days[k] = cleanDay({sleepH, sleepQ:bad ? 2 : rnd() > .45 ? 4 : rnd() > .4 ? 5 : 3, hScore:Math.round(bad ? g(54, 67) : g(74, 91)), deep:Math.round(bad ? g(12, 17) : g(20, 31)), rem:Math.round(g(18, 25)), weight:Math.round(w * 10) / 10, waist:i % 7 === 1 ? Math.round((96.5 - (29 - i) * .09) * 2) / 2 : null, fat:i % 7 === 1 ? Math.round((24.5 - (29 - i) * .07) * 10) / 10 : null,
       kcal:Math.round((binge ? g(3100, 3700) : off ? g(2350, 2600) : g(1900, 2140)) / 10) * 10, prot:Math.round(binge ? g(95, 125) : off ? g(120, 150) : g(158, 185)), deficit:binge ? 'binge' : off ? 'no' : 'yes', steps:Math.round(g(bad ? 3500 : 6200, 11500) / 50) * 50, bagR:i % 6 === 1 ? 4 : null, bagMin:i % 6 === 1 ? 12 : null, bagHi:i % 12 === 1, bagHiit:i % 12 === 1 ? 12 : 0, stretch:i > 3 && i % 3 === 0 ? 10 : null, floor:i === 22});
   }
+  if (W) { for (const k in o.days) { const d = o.days[k]; for (const p of ['kcal', 'prot', 'weight', 'waist']) if (d[p]) d[p] = p === 'weight' || p === 'waist' ? Math.round(d[p] * (p === 'weight' ? kf : .82) * 10) / 10 : Math.round(d[p] * kf); if (d.fat) d.fat += 8; }
+    if (['reg', 'irr'].includes(me.cyc)) for (const i of [47, 46, 45, 44, 19, 18, 17, 16]) (o.days[addD(t, -i)] = o.days[addD(t, -i)] || cleanDay({})).per = true; }
   o.days[addD(t, -22)].prot = 172; o.days[addD(t, -22)].steps = 7350;
   const d0 = o.days[t]; Object.assign(d0, {sleepH:7.5, sleepQ:4, hScore:82, deep:24, rem:22, kcal:R[1].kcal, prot:R[1].p, deficit:null, steps:2400, bagR:null, bagMin:null, foods:[{n:R[1].n, kcal:R[1].kcal, p:R[1].p}]});
   [[0,1,2,0],[1,1,1,1],[1,1,0,1],[0,2,2,0],[2,0,0,2],[1,0,1,1],null,[0,1,2,1],[2,0,0,2]].forEach((h, i) => { if (h) o.days[addD(t, i - 8)].horm = {s:h[0], e:h[1], c:h[2], n:h[3]}; });
   const A = [['floorpress', 12, 10], ['pushup', 0, 10], ['press', 9, 9], ['pushdown', 12, 11], ['bag', 0, 3]], B = [['pullup', 0, 5], ['row1', 16, 10], ['facepull', 10, 13], ['hammer', 8, 10], ['crunch', 14, 12]], C = [['bulgarian', 7, 9], ['rdl', 16, 10], ['calf', 0, 12], ['plank', 0, 40], ['bag', 0, 3]];
   [[28,A],[26,B],[24,C],[19,A],[17,B],[15,C],[11,A],[9,B],[7,C],[6,A],[4,B],[2,B]].forEach(([i, tpl], n) => {
     const date = addD(t, -i), p = Math.floor(n / 3);
-    o.workouts.push({id:'demo' + n, date, ts:dateOf(date).getTime() + 5 * 36e5, title:tpl === A ? 'Στήθος, ώμοι, τρικέφαλοι' : tpl === B ? 'Πλάτη, δικέφαλοι, κορμός' : 'Πόδια και κορμός', items:tpl.map(([ex, kg, r]) => ({ex, sets:Array.from({length:ex === 'bag' || ex === 'pushup' ? 2 : 3}, (_, j) => ({kg:kg ? Math.min(20, kg + p) : 0, reps:ex === 'bag' ? 3 : ex === 'plank' ? r + p * 4 : r + p % 2 - (j === 2 ? 1 : 0), rir:ex === 'bag' ? null : j === 2 ? 1 : 2}))}))});
+    o.workouts.push({id:'demo' + n, date, ts:dateOf(date).getTime() + 5 * 36e5, title:tpl === A ? 'Στήθος, ώμοι, τρικέφαλοι' : tpl === B ? 'Πλάτη, δικέφαλοι, κορμός' : 'Πόδια και κορμός', items:tpl.filter(x => x[0] !== 'bag' || bagOn()).map(([ex, kg, r]) => ({ex, sets:Array.from({length:ex === 'bag' || ex === 'pushup' ? 2 : 3}, (_, j) => ({kg:kg ? Math.min(20, W ? Math.round(kg * .5) + p : kg + p) : 0, reps:ex === 'bag' ? 3 : ex === 'plank' ? r + p * 4 : r + p % 2 - (j === 2 ? 1 : 0), rir:ex === 'bag' ? null : j === 2 ? 1 : 2}))}))});
   });
   return o;
 }
@@ -1347,8 +1876,18 @@ const ACT = {
   star(d) { const x = edit(sel), v = +d.id; x.sleepQ = x.sleepQ === v ? null : v; save(); refresh(); },
   deficit(d) { const x = edit(sel); x.deficit = x.deficit === d.id ? null : d.id; save(); refresh(); },
   rmFood(d) { const x = edit(sel), f = x.foods.splice(+d.id, 1)[0]; if (f) { x.kcal = Math.max(0, (x.kcal || 0) - f.kcal); x.prot = Math.max(0, Math.round(((x.prot || 0) - f.p) * 10) / 10); } save(); refresh(); },
-  quick() { sheet('Προσθήκη γεύματος', `<form data-form="quick" class="grid gap-3"><label class="fld"><span class="lbl">Τι έφαγες</span><input class="in" name="n" placeholder="π.χ. Σουβλάκι κοτόπουλο" autocomplete="off"></label><div class="grid grid-cols-2 gap-3"><label class="fld"><span class="lbl">Θερμίδες</span><input class="in" name="k" inputmode="numeric"><span class="unit">kcal</span></label><label class="fld"><span class="lbl">Πρωτεΐνη</span><input class="in" name="p" inputmode="decimal"><span class="unit">g</span></label></div><button class="btn btn-p mt-2">Προσθήκη</button></form>`); },
-  sex(d) { document.querySelectorAll('#sexseg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === d.id)); },
+  quick() { meal = []; mealCat = 'p'; mealQ = '';
+    const fr = frequent(); sheet('Γρήγορο γεύμα', `${fr.length ? `<p class="lbl">Συχνά και πρόσφατα, με ένα πάτημα</p><div class="grid gap-2 mb-5">${fr.map((f, i) => `<button class="btn btn-s" style="justify-content:flex-start;text-align:left;min-height:44px" data-act="again" data-id="${i}">${ic('plus')}<span class="flex-1 min-w-0">${esc(f.n)}</span><span class="mute num" style="white-space:nowrap">${fmt(f.kcal)} kcal · ${fmt(f.p)} g</span></button>`).join('')}</div>` : ''}
+    <div id="qtray"></div><label class="fld"><span class="lbl">Διάλεξε τρόφιμα</span><input class="in" type="search" data-in="mealq" placeholder="Αναζήτηση, π.χ. κοτόπουλο" autocomplete="off"></label><div id="qlist" class="mt-3"></div>
+    <details class="mt-5 pt-3" style="border-top:1px solid var(--line)"><summary class="flex items-center gap-2 font-semibold text-sm" style="min-height:40px"><span class="flex-1">Δεν το βρίσκεις; Γράψ’ το με το χέρι</span><span class="chev">${ic('chevron-down', 'width:18px;height:18px')}</span></summary><form data-form="quick" class="grid gap-3 mt-2"><label class="fld"><span class="lbl">Τι έφαγες</span><input class="in" name="n" placeholder="π.χ. Σουβλάκι κοτόπουλο" autocomplete="off"></label><div class="grid grid-cols-2 gap-3"><label class="fld"><span class="lbl">Θερμίδες</span><input class="in" name="k" inputmode="numeric"><span class="unit">kcal</span></label><label class="fld"><span class="lbl">Πρωτεΐνη</span><input class="in" name="p" inputmode="decimal"><span class="unit">g</span></label></div><button class="btn btn-p mt-2">Προσθήκη</button></form></details>
+    <p class="dim text-xs mt-4">Εκτίμηση με τυπικές τιμές και μερίδες. Για μεγαλύτερη ακρίβεια ζύγισε το φαγητό.</p>`); drawMeal(); },
+  again(d) { const f = frequent()[+d.id]; if (!f) return; closeSheet(); addFood(sel, {...f}); refresh(); },
+  mcat(d) { mealCat = d.id; drawList(); },
+  mpick(d) { const i = +d.id, had = meal.findIndex(m => m.i === i); if (had >= 0) meal.splice(had, 1); else meal.push({i, m:0}); drawMeal(); },
+  mport(d) { meal[+d.i].m = +d.id; drawTray(); },
+  madd() { if (!meal.length) return; const t = mealSum(), n = meal.map(m => QF[m.i][0]).join(', '); closeSheet(); addFood(sel, {n:n.length > 80 ? n.slice(0, 79) + '…' : n, ...t}); refresh(); },
+  sex(d) { document.querySelectorAll('#sexseg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === d.id)); const h = $('#womhint'); if (h) h.hidden = d.id !== 'f';
+    if (!T().set) for (const [k, v] of Object.entries(d.id === 'f' ? {height:165, weight:65, goalWeight:60, kcal:1650} : {height:DEF.height, weight:DEF.weight, goalWeight:DEF.goalWeight, kcal:DEF.kcal})) $(`#sf [name=${k}]`).value = v; hint(); },
   avWhen(d) { avWhen = d.id; document.querySelectorAll('[data-act=avWhen]').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === d.id)); liveAvatar(); },
   flex() { if (avFlex) return; avFlex = 1; moveAvatar(420); setTimeout(() => { avFlex = 0; moveAvatar(500); }, 1700); },
   toLog() { $('#logs').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); },
@@ -1361,13 +1900,38 @@ const ACT = {
   deload() { S.mode = {t:'deload', until:addD(today(), 6)}; save(); ACT.suggest(); toast('Deload για 7 ημέρες: τα μισά σετ.'); },
   active() { S.mode = {t:'active', until:today()}; save(); refresh(); toast('Σήμερα μόνο διατάσεις και περπάτημα.'); },
   modeOff() { S.mode = null; save(); refresh(); },
-  hq(d) { const x = edit(today()), h = x.horm || (x.horm = {s:null, e:null, c:null, n:null}), was = hDone(h); h[d.id] = +d.v; save(); if (!was && hDone(h)) { render(); scrollTo(0, 0); toast('Έτοιμη η εκτίμηση της ημέρας.'); } else { refresh(); const b = $(`[data-act=hq][data-id=${d.id}][data-v="${d.v}"]`); b && b.focus({preventScroll:true}); } },
+  hq(d) {
+    const k = today(), qs = hToday(k); if (!qs.some(q => q.id === d.id)) return render();   // άλλαξε η μέρα με ανοιχτή οθόνη
+    const x = edit(k), h = x.horm || (x.horm = {s:null, e:null, c:null, n:null}), a = x.hq || (x.hq = {}), cnt = () => qs.filter(q => a[q.id] != null).length, was = hDone(h), n0 = cnt(), ax = d.id[0];
+    a[d.id] = +d.v; h[ax] = avg(qs.filter(q => q.ax === ax && a[q.id] != null).map(q => a[q.id])); save();
+    if (cnt() === qs.length && n0 < qs.length) { hEdit = false; render(true); toast('Έτοιμη η εκτίμηση της ημέρας.'); return; }
+    refresh(); const b = $(`[data-act=hq][data-id=${d.id}][data-v="${d.v}"]`); b && b.focus({preventScroll:true}); if (!was && hDone(h)) toast('Βγήκε η πρώτη εκτίμηση. Συνέχισε για πιο σταθερή.');
+  },
+  kq(d) { const k = today(), x = edit(k); if (!kToday(k).includes(+d.id)) return render(); if (!x.kq) x.kq = {}; if (x.kq[d.id] == null) { x.kq[d.id] = +d.v; save(); } refresh(); },
+  rest(d) { T().rest = +d.id; save(); document.querySelectorAll('[data-act=rest]').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === d.id)); },
+  review() { const m = monday(today()); if (revReady(m) && S.revSeen !== m) { S.revSeen = m; save(); } sheet('Η εβδομάδα σου', reviewBody()); remTick(); },
+  goalNext() { const m = monday(today()), l = goalRank(m), i = l.findIndex(g => g.k === S.goals[m].k), {k, n} = l[(i + 1) % l.length]; S.goals[m] = {k, n}; save(); refresh(); const y = $('.sheet').scrollTop; sheet('Η εβδομάδα σου', reviewBody()); $('.sheet').style.animation = 'none'; $('.sheet').scrollTop = y; $('[data-act=goalNext]').focus({preventScroll:true}); },
+  exgo(d) { exSel = d.id; $('#exsel').value = exSel; drawEx(); icons(); $('#exprog').scrollIntoView({block:'start'}); scrollBy(0, -70); },
+  waistGo() { sel = today(); tab = 'today'; render(); const e = $('[data-k=waist]'); e.scrollIntoView({block:'center'}); e.focus({preventScroll:true}); },
+  wom() { womKcal = wKcal(); sheet('Τα δικά σου δεδομένα', `<div id="wom">${womBody()}</div>`); },
+  womDone() { const n = wKcal(), first = !T().wom, ch = first || n !== womKcal; T().wom = true; if (ch) T().kcal = n; save(); closeSheet(); refresh(); toast(ch ? `Έτοιμο. Στόχος: ${fmt(n)} kcal την ημέρα.` : 'Οι απαντήσεις αποθηκεύτηκαν.'); },
+  wgoal(d, el) { wset({goal:d.id}, el); }, wdays(d, el) { wset({perWeek:+d.id}, el); }, wplace(d, el) { wset({place:d.id}, el); }, wwhy(d, el) { wset({cycWhy:d.id}, el); },
+  weq(d, el) { const e = T().eqp; wset({eqp:e.includes(d.id) ? e.filter(x => x !== d.id) : ['db', 'bar', 'pul', 'bag'].filter(x => x === d.id || e.includes(x))}, el); },
+  wfeel(d, el) { const e = T().feel; wset({feel:e.includes(d.id) ? e.filter(x => x !== d.id) : Object.keys(WF).filter(x => x === d.id || e.includes(x))}, el); },
+  wcyc(d, el) { wset({cyc:d.id, cycWhy:d.id === 'none' ? T().cycWhy : null}, el); },
+  per(d) { const x = edit(d.k); if (x.per) delete x.per; else x.per = true; save(); refresh(); },
+  fx(d) { const x = edit(d.k), v = +d.v; if (!x.fx) x.fx = {}; if (x.fx[d.id] === v) delete x.fx[d.id]; else x.fx[d.id] = v; if (!Object.keys(x.fx).length) delete x.fx; save(); refresh(); const b = $(`[data-act=fx][data-id=${d.id}][data-v="${v}"]`); b && b.focus({preventScroll:true}); },
+  easy() { easy = true; ACT.suggest(); },
+  sl7() { edit(sel).sleepH = 7; save(); refresh(); },
+  remGo(d) { closeSheet(); sel = today(); tab = 'today'; pan.add(d.id); render(); const e = $('#p-' + d.id); e.scrollIntoView(); (d.id === 'steps' ? $('[data-k=steps]') : $('[data-in=sleep]')).focus({preventScroll:true}); },
+  remLater(d) { remOff[d.id] = Date.now() + 36e5; remTick(); },
+  remSw(d, el) { T().rem = !T().rem; el.setAttribute('aria-checked', T().rem); save(); remTick(); },
   hEdit() { hEdit = !hEdit; render(true); },
   cat(d) { recipeCat = d.id; refresh(); },
-  eat(d) { const r = R.find(x => x.id === d.id); closeSheet(); addFood(today(), {n:r.n, kcal:r.kcal, p:r.p}); refresh(); },
+  eat(d) { const r = R.find(x => x.id === d.id); closeSheet(); addFood(today(), {n:r.n, kcal:r.kcal, p:r.p, c:r.ch, f:r.f}); refresh(); },
   openRecipe(d) { const r = R.find(x => x.id === d.id); sheet(r.n, recipeCard(r, 1)); },
   muscle(d) { muscleSheet(d.id); },
-  suggest() { const go = () => { S.draft = generate(); save(); tab = 'train'; render(true); }; S.draft && S.draft.items.some(i => i.sets.some(s => s.done)) ? ask('Νέα πρόταση;', 'Η προπόνηση που έχεις ξεκινήσει θα αντικατασταθεί.', 'Αντικατάσταση', go) : go(); },
+  suggest() { const go = () => { S.draft = generate(); easy = false; save(); tab = 'train'; render(true); }; S.draft && S.draft.items.some(i => i.sets.some(s => s.done)) ? ask('Νέα πρόταση;', 'Η προπόνηση που έχεις ξεκινήσει θα αντικατασταθεί.', 'Αντικατάσταση', go) : go(); },
   empty() { S.draft = {title:'Δική μου προπόνηση', light:false, why:'', date:today(), items:[]}; save(); render(true); pickSheet(''); },
   dropDraft() { const go = () => { S.draft = null; stopTimer(); save(); render(true); }; S.draft.items.some(i => i.sets.some(s => s.done)) ? ask('Ακύρωση προπόνησης;', 'Τα σετ που έχεις τσεκάρει θα χαθούν.', 'Ακύρωση προπόνησης', go, 1) : go(); },
   pick(d) { pickSheet(d.id); },
@@ -1376,30 +1940,37 @@ const ACT = {
   rmEx(d) { const [it] = S.draft.items.splice(+d.id, 1); save(); refresh(); toast('Η άσκηση αφαιρέθηκε.', () => { if (S.draft) { S.draft.items.splice(+d.id, 0, it); save(); refresh(); } }); },
   addSet(d) { const s = S.draft.items[+d.id].sets; s.push({...(s[s.length - 1] || {kg:0, reps:10, rir:2}), done:false}); save(); refresh(); },
   rmSet(d) { const s = S.draft.items[+d.id].sets; if (s.length > 1) s.pop(); save(); refresh(); },
-  chk(d) { const it = S.draft.items[+d.i], s = it.sets[+d.j]; if (!s.done && !(s.reps > 0)) return toast('Βάλε πρώτα επαναλήψεις.'); s.done = !s.done; save(); refresh(); if (s.done && S.draft.items.some(i => i.sets.some(x => !x.done))) startTimer(it.rest); else if (!s.done) stopTimer(); },
+  chk(d) { const it = S.draft.items[+d.i], s = it.sets[+d.j]; if (!s.done && !(s.reps > 0)) return toast('Βάλε πρώτα επαναλήψεις.'); s.done = !s.done; save(); refresh(); if (s.done && S.draft.items.some(i => i.sets.some(x => !x.done))) startTimer(T().rest || it.rest); else if (!s.done) stopTimer(); },
   finish() { const left = sum(S.draft.items.map(i => i.sets.filter(s => !s.done).length)), n = sum(S.draft.items.map(i => i.sets.filter(s => s.done).length)); n && left ? ask('Ολοκλήρωση;', `${left === 1 ? 'Μένει 1 σετ χωρίς τσεκ και δεν θα μετρήσει.' : `Μένουν ${left} σετ χωρίς τσεκ και δεν θα μετρήσουν.`}`, 'Ολοκλήρωση', finish) : finish(); },
-  closeUpg() { $('.upg').remove(); }, t30() { tEnd += 3e4; tick(); }, tstop: stopTimer,
+  closeUpg() { $('.upg').remove(); }, t30() { runTimer(tEnd + 3e4); }, tstop: stopTimer,
   rmWk(d) { const i = S.workouts.findIndex(w => w.id === d.id); if (i < 0) return; const [w] = S.workouts.splice(i, 1); save(); refresh(); toast('Η προπόνηση διαγράφηκε.', () => { S.workouts.push(w); S.workouts.sort((a, b) => a.ts - b.ts); save(); refresh(); }); },
   period(d) { period = d.id; refresh(); },
   heat(d) { const k = d.id, s = score(k); $('#hcap').innerHTML = `<b style="color:var(--ink)">${dfmt(k, {weekday:'long', day:'numeric', month:'long'})}</b>: ${hasDay(k) ? `σκορ ${s.total}%${day(k).floor ? ' (Floor Mode)' : ''}${wks(k).length ? ', προπόνηση' : ''}` : 'χωρίς καταγραφή'}`; },
   protAuto(d, el) { const v = el.getAttribute('aria-checked') !== 'true'; el.setAttribute('aria-checked', v); const p = $('#sf [name=protein]'); p.disabled = v; p.style.opacity = v ? .6 : 1; hint(); },
-  async export() { if (await dl(`cutting-os-${today()}.json`, JSON.stringify({app:'cutting-os', exported:new Date().toISOString(), data:S}, null, 1), 'application/json')) toast('Το αντίγραφο κατέβηκε.'); },
+  async export() { if (await dl(`cutting-os-${today()}.json`, JSON.stringify({app:'cutting-os', exported:new Date().toISOString(), data:S}, null, 1), 'application/json')) { if (!S.demo) { store.set(LSK, JSON.stringify({at:Date.now()})); remTick(); const e = $('#bkat'); if (e) e.textContent = bkTxt(); } toast('Το αντίγραφο πήγε στις Λήψεις.'); } },
+  bkLater() { store.set(LSK, JSON.stringify({...bk(), off:Date.now() + DAY})); remTick(); },
   csvSample() { dl('ypnos-ypodeigma.csv', `\uFEFFΗμερομηνία;Ώρες Ύπνου;Βαθμολογία;Βαθύς %;REM %\n${addD(today(), -1)};7,5;82;24;21\n${today()};6:40;71;19;20\n`, 'text/csv;charset=utf-8'); },
   demo() { const go = () => { if (!S.demo) store.set(LSB, JSON.stringify(S)); S = demoState(); sel = today(); save(); closeSheet(); render(true); toast('Φορτώθηκαν 30 ημέρες demo.'); }; hasReal() ? ask('Φόρτωση demo;', 'Τα δικά σου δεδομένα φυλάσσονται και επιστρέφουν με το «Τέλος demo». Για σιγουριά, κάνε πρώτα Export.', 'Φόρτωση demo', go) : go(); },
   endDemo() { let b = null; try { b = JSON.parse(store.get(LSB) || 'null'); } catch {} S = b ? clean(b) : blank(); S.demo = false; store.del(LSB); sel = today(); stopTimer(); save(); closeSheet(); render(true); toast('Το demo έκλεισε.'); },
-  wipe() { if (S.demo) return ACT.endDemo(); ask('Διαγραφή όλων;', `Σβήνονται καταγραφές, προπονήσεις και ρυθμίσεις από αυτή τη συσκευή. Δεν αναιρείται.`, 'Διαγραφή', () => { S = blank(); store.del(LSB); sel = today(); stopTimer(); save(); tab = 'today'; render(true); }, 1); }
+  wipe() { if (S.demo) return ACT.endDemo(); ask('Διαγραφή όλων;', `Σβήνονται καταγραφές, προπονήσεις και ρυθμίσεις από αυτή τη συσκευή. Δεν αναιρείται.`, 'Διαγραφή', () => { S = blank(); store.del(LSB); store.del(LSK); sel = today(); stopTimer(); save(); tab = 'today'; render(true); }, 1); }
 };
 const INP = {
   sleep(el) { edit(sel).sleepH = +el.value; el.style.setProperty('--p', (el.value - 3) / 8 * 100 + '%'); save(); liveToday(); },
   day(el) {
-    const k = el.dataset.k, lim = {hScore:[0,100], deep:[0,100], rem:[0,100], kcal:[0,15000], prot:[0,800], weight:[35,300], fat:[3,70], steps:[0,120000], bagR:[0,100], bagMin:[0,300]}[k], v = parseN(el.value, el.dataset.int === '1'), ok = !el.value.trim() || (v != null && v >= lim[0] && v <= lim[1]);
+    const k = el.dataset.k, lim = {hScore:[0,100], deep:[0,100], rem:[0,100], kcal:[0,15000], prot:[0,800], weight:[35,300], fat:[3,70], waist:[40,200], steps:[0,120000], bagR:[0,100], bagMin:[0,300]}[k], v = parseN(el.value, el.dataset.int === '1'), ok = !el.value.trim() || (v != null && v >= lim[0] && v <= lim[1]);
     el.classList.toggle('bad', !ok); el.setAttribute('aria-invalid', !ok); const d = edit(sel); d[k] = ok ? v : null;
+    if (k === 'steps') d.stepsH = d.steps != null && sel === today() ? new Date().getHours() : null;
     if (k === 'bagR') { d.bagMin = d.bagR == null ? null : d.bagR * 3; $('[data-k=bagMin]').value = d.bagMin ?? ''; }
     if (k === 'bagMin') { d.bagR = null; $('[data-k=bagR]').value = ''; }
     if (k === 'bagR' || k === 'bagMin') d.bagHiit = d.bagHi ? d.bagMin || 0 : 0;
     save(); liveToday();
   },
   set(el) { const {i, j, k} = el.dataset, v = parseN(el.value), max = {kg:200, reps:600, rir:10}[k], ok = !el.value.trim() || (v != null && v >= 0 && v <= max); el.classList.toggle('bad', !ok); if (ok) { S.draft.items[+i].sets[+j][k] = v; save(); } },
+  rem(el) { const k = el.dataset.k, ok = remOK(k, el.value); el.classList.toggle('bad', !ok); if (!ok) return; T()[k] = el.value; save(); $(`#cal-${k}`).href = calURL(k === 'remSleep' ? 'sleep' : 'steps'); },
+  mealq(el) { mealQ = el.value; drawList(); },
+  perday(el) { const v = el.value; if (!validKey(v) || v > today()) return; const old = perStarts().pop(); if (old && old !== v && (el.closest('#wom') || Math.abs(dgap(old, v)) <= 10) && Object.keys(S.days).filter(k => k >= old && S.days[k].per).length === 1) delete S.days[old].per; edit(v).per = true; save(); if (el.closest('#wom')) return; refresh(); toast(`Γράφτηκε περίοδος στις ${dfmt(v)}.`); },
+  cyclen(el) { T().cycLen = numOr(el.value, 21, 40) ?? 28; save(); },
+  exsel(el) { exSel = el.value; drawEx(); icons(); },
   wdate(el) { if (validKey(el.value) && el.value <= today()) { S.draft.date = el.value; save(); } else el.value = S.draft.date; }
 };
 const FILES = {
@@ -1425,14 +1996,14 @@ const FORMS = {
     // Αν υπάρχουν ήδη ζυγίσεις, η νέα τιμή γράφεται στη σημερινή μέρα για να φανεί παντού
     if (lastVal('weight', today()) && v.weight !== bodyW()) edit(today()).weight = v.weight;
     if (v.bodyFat !== bodyF()) { if (v.bodyFat == null) for (const k in S.days) S.days[k].fat = null; else if (lastVal('fat', today())) edit(today()).fat = v.bodyFat; }
-    Object.assign(S.settings, v, {protAuto:auto, set:true, sex:$('#sexseg [aria-pressed=true]').dataset.id}); save(); closeSheet(); refresh(); toast('Οι ρυθμίσεις αποθηκεύτηκαν.');
+    Object.assign(S.settings, v, {protAuto:auto, set:true, sex:$('#sexseg [aria-pressed=true]').dataset.id}); save(); closeSheet(); refresh(); if (fem() && !T().wom) ACT.wom(); else toast('Οι ρυθμίσεις αποθηκεύτηκαν.');
   },
   quick(f) { const k = parseN(f.k.value, 1), p = parseN(f.p.value); if ((k == null && p == null) || k < 0 || k > 5000 || p < 0 || p > 400) return toast('Βάλε θερμίδες ή πρωτεΐνη.'); closeSheet(); addFood(sel, {n:f.n.value.trim().slice(0, 80) || 'Γεύμα', kcal:k || 0, p:p || 0}); refresh(); }
 };
 document.addEventListener('click', ev => { const el = ev.target.closest('[data-act]'); if (el && ACT[el.dataset.act]) ACT[el.dataset.act](el.dataset, el, ev); });
-document.addEventListener('input', ev => { const h = INP[ev.target.dataset && ev.target.dataset.in]; if (h && ev.target.dataset.in !== 'wdate') h(ev.target); else if (ev.target.closest && ev.target.closest('#sf')) hint(); });
-document.addEventListener('change', ev => { const n = ev.target.dataset && ev.target.dataset.in; if (FILES[n]) FILES[n](ev.target); else if (n === 'wdate') INP.wdate(ev.target); });
-document.addEventListener('toggle', ev => { const g = ev.target.dataset && ev.target.dataset.hg; if (g != null) ev.target.open ? hOpen.add(+g) : hOpen.delete(+g); }, true);
+document.addEventListener('input', ev => { const h = INP[ev.target.dataset && ev.target.dataset.in]; if (h && !['wdate', 'perday'].includes(ev.target.dataset.in)) h(ev.target); else if (ev.target.closest && ev.target.closest('#sf')) hint(); });
+document.addEventListener('change', ev => { const n = ev.target.dataset && ev.target.dataset.in; if (FILES[n]) FILES[n](ev.target); else if (n === 'wdate' || n === 'perday') INP[n](ev.target); else if (['sleep', 'day', 'rem'].includes(n)) remTick(); });
+document.addEventListener('toggle', ev => { const g = ev.target.dataset && ev.target.dataset.hg; if (g != null) ev.target.open ? hOpen.add(+g) : hOpen.delete(+g); const p = ev.target.dataset && ev.target.dataset.pan; if (p) ev.target.open ? pan.add(p) : pan.delete(p); }, true);
 document.addEventListener('submit', ev => { ev.preventDefault(); const f = FORMS[ev.target.dataset.form]; f && f(ev.target); });
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape') { if ($('.upg')) $('.upg').remove(); else if ($('#modal').innerHTML) closeSheet(); }
@@ -1440,10 +2011,12 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'Tab' && $('.sheet')) { const f = [...$('.sheet').querySelectorAll('button,input,select,summary')].filter(x => !x.disabled && x.offsetParent), a = f[0], z = f[f.length - 1]; if (ev.shiftKey && document.activeElement === a) { ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && document.activeElement === z) { ev.preventDefault(); a.focus(); } }
 });
 /* Αν η εφαρμογή μείνει ανοιχτή μετά τα μεσάνυχτα, πέρνα στη νέα μέρα */
-document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== lastToday) { if (sel === lastToday) sel = today(); lastToday = today(); if (!$('#modal').innerHTML) render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== lastToday) { if (sel === lastToday) sel = today(); lastToday = today(); if (!$('#modal').innerHTML) render(); } if (!document.hidden) { remTick(); if (tEnd > Date.now()) wakeOn(); } });
+setInterval(remTick, 6e4);
 /* Συγχρονισμός αν είναι ανοιχτή και σε δεύτερη καρτέλα */
 addEventListener('storage', e => { if (e.key === LS && e.newValue) { try { S = clean(JSON.parse(e.newValue)); wkIdx = null; attC = null; if (!$('#modal').innerHTML) refresh(); } catch {} } });
 render();
+{ const e = +store.get(LSR); if (e > Date.now() && e < Date.now() + 36e5) runTimer(e); else store.del(LSR); }
 /* Ζήτα από τον browser να μη σβήσει μόνος του τα δεδομένα όταν γεμίσει ο χώρος */
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch {}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

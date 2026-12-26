@@ -1,5 +1,5 @@
 // Κρατά την εφαρμογή διαθέσιμη χωρίς ίντερνετ. Δεν αγγίζει τις καταγραφές.
-const CACHE = 'cutting-os-0d8a242c75', FILES = ['./', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'cutting-os-3e573f89f1', FILES = ['./', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache:'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('cutting-os-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
