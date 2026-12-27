@@ -659,6 +659,7 @@ function cleanDay(d) {
   r.bagHiit = Math.min(r.bagHiit || 0, r.bagMin || 0);
   if (d.horm && typeof d.horm === 'object') { const h = {}; for (const q of ['s','e','c','n']) { const v = d.horm[q]; h[q] = typeof v === 'number' && v >= 0 && v <= 2 ? v : null; } if (Object.values(h).some(v => v != null)) r.horm = h; }
   r.stepsH = r.steps == null ? null : numOr(d.stepsH, 0, 23);
+  if (d.stepsA && r.steps != null) r.stepsA = true; if (d.sleepA && r.sleepH != null) r.sleepA = true;   // γράφτηκαν μόνα τους από το κινητό ή το ρολόι
   for (const [f, re] of [['hq', /^[secn]\d{1,2}$/], ['kq', /^\d{1,3}$/]]) if (d[f] && typeof d[f] === 'object') { const o = {}; for (const q of Object.keys(d[f])) if (re.test(q) && [0, 1, 2].includes(d[f][q])) o[q] = d[f][q]; if (Object.keys(o).length) r[f] = o; }
   if (d.per) r.per = true;
   if (d.fx && typeof d.fx === 'object') { const x = {}; for (const f of ['energy', 'hunger', 'sleep', 'mood', 'water']) if ([0, 1, 2].includes(d.fx[f])) x[f] = d.fx[f]; if (Object.keys(x).length) r.fx = x; }
@@ -1630,7 +1631,7 @@ function bkDue() {
   if (!first || b.off > Date.now()) return false;
   return Date.now() - (b.at ?? dateOf(first).getTime()) >= 7 * DAY;
 }
-const stepsDue = d => d.steps == null || (d.stepsH != null && d.stepsH < +T().remSteps.slice(0, 2));   // βήματα γραμμένα πριν το βράδυ θέλουν ενημέρωση
+const stepsDue = d => d.steps == null || (!d.stepsA && d.stepsH != null && d.stepsH < +T().remSteps.slice(0, 2));   // βήματα γραμμένα πριν το βράδυ θέλουν ενημέρωση
 const foodDue = d => d.kcal == null || d.prot == null;
 function remDue() {
   const t = T(); if (!t.rem || !t.set || S.demo) return bkDue() ? 'backup' : null;
@@ -1725,7 +1726,7 @@ function vToday() {
           <div class="grid grid-cols-3 gap-2 mt-2">${num('hScore', 'Sleep Score', '', '0–100', d.hScore)}${num('deep', 'Βαθύς', '%', '20–40', d.deep, 0)}${num('rem', 'REM', '%', '20–25', d.rem, 0)}</div></details>
       </details>
       <details class="card pan" data-pan="steps" id="p-steps" style="scroll-margin-top:76px" ${pan.has('steps') ? 'open' : ''}><summary class="card-h">${ic('footprints', 'color:var(--move)')}<span class="flex-1">Βήματα</span><span id="stv" class="num" style="font-size:24px"></span><span class="chev">${ic('chevron-down')}</span></summary>
-        <div class="mt-3">${num('steps', isT ? 'Βήματα σήμερα' : 'Βήματα της ημέρας', '', fmt(t.steps), d.steps)}</div><div id="stbar" class="mt-3"></div></details>
+        <div class="mt-3">${num('steps', isT ? 'Βήματα σήμερα' : 'Βήματα της ημέρας', '', fmt(t.steps), d.steps)}</div><div id="stauto"></div><div id="stbar" class="mt-3"></div></details>
       ${cycPanel(sel)}
       <details class="card pan" data-pan="food" id="p-food" style="scroll-margin-top:76px" ${pan.has('food') ? 'open' : ''}><summary class="card-h">${ic('utensils', 'color:var(--ok)')}<span class="flex-1">Διατροφή</span><span id="fdv" class="num text-right" style="font-size:19px"></span><span class="chev">${ic('chevron-down')}</span></summary>
         <div class="grid grid-cols-2 gap-3 mt-3">${num('kcal', 'Θερμίδες', 'kcal', fmt(t.kcal), d.kcal)}${num('prot', 'Πρωτεΐνη', 'g', fmt(t.protein), d.prot)}</div><div id="macro" class="mt-3"></div>
@@ -1759,7 +1760,8 @@ function liveToday() {
   const tp = tipOfDay(sel);
   $('#tip').innerHTML = `<p class="text-sm font-bold flex items-center gap-2" style="color:#67e8f9">${ic('lightbulb', 'width:17px;height:17px')}Tip της Ημέρας</p><h2 class="disp mt-2" style="font-size:22px">${esc(tp.title)}</h2><p class="mute text-sm mt-1.5">${esc(tp.text)}</p>${tp.act ? `<button class="btn btn-s mt-3" data-act="${tp.act.act}" data-id="${tp.act.id || ''}">${esc(tp.act.label)}</button>` : ''}`;
   $('#slv').innerHTML = d.sleepH == null ? '<span class="dim" style="font-size:15px;font-weight:600">δεν γράφτηκε</span>' : `<span style="color:${d.sleepH < 6 ? '#fb7185' : 'inherit'}">${hm(d.sleepH)}</span>`;
-  $('#slok').innerHTML = d.sleepH == null ? '<p class="mute text-sm mt-1">Σύρε για να βάλεις ώρες.</p><button class="btn btn-s mt-2" data-act="sl7">Κοιμήθηκα 7 ώρες</button>' : '';
+  $('#slok').innerHTML = d.sleepH == null ? '<p class="mute text-sm mt-1">Σύρε για να βάλεις ώρες.</p><button class="btn btn-s mt-2" data-act="sl7">Κοιμήθηκα 7 ώρες</button>' : d.sleepA ? autoTxt : '';
+  $('#stauto').innerHTML = d.stepsA ? autoTxt : '';
   $('#stv').innerHTML = d.steps == null ? '<span class="dim" style="font-size:15px;font-weight:600">δεν γράφτηκαν</span>' : fmt(d.steps);
   const none = '<span class="dim" style="font-size:15px;font-weight:600">δεν γράφτηκε</span>', bm = bagMin(sel);
   $('#mbsum').textContent = mealLeft(d);
@@ -2352,7 +2354,7 @@ function vHorm() {
 }
 
 /* ═════════════ 15. ΡΥΘΜΙΣΕΙΣ, IMPORT / EXPORT ═════════════ */
-const VER = '4.9';
+const VER = '5.0';
 function settingsSheet() {
   const t = {...T(), weight:bodyW()}, f = (k, n, u, int) => `<label class="fld"><span class="lbl">${n}</span><input class="in" inputmode="${int ? 'numeric' : 'decimal'}" name="${k}" value="${String(t[k]).replace('.', ',')}" ${k === 'protein' && t.protAuto ? 'disabled style="opacity:.6"' : ''} style="padding-right:46px"><span class="unit">${u}</span></label>`;
   sheet('Ρυθμίσεις', `<form id="sf" data-form="settings"><p class="lbl">Φύλο</p><div class="seg mb-3" id="sexseg">${[['m', 'Άνδρας'], ['f', 'Γυναίκα']].map(([k, n]) => `<button type="button" data-act="sex" data-id="${k}" aria-pressed="${t.sex === k}">${n}</button>`).join('')}</div>${t.sex === 'f' ? `<button type="button" class="btn w-full mb-3" data-act="wom">${ic('calendar-heart')}Στόχος, προπόνηση και κύκλος</button>` : '<p id="womhint" class="mute text-sm mb-3" hidden>Μετά την Αποθήκευση θα σε ρωτήσω για στόχο, προπόνηση και κύκλο.</p>'}<div class="grid grid-cols-2 gap-3">${f('height', 'Ύψος', 'cm', 1)}${f('weight', 'Τωρινό βάρος', 'kg')}<label class="fld"><span class="lbl">Λίπος (προαιρετικά)</span><input class="in" inputmode="decimal" name="bodyFat" placeholder="π.χ. 22" value="${bodyF() ? String(bodyF()).replace('.', ',') : ''}" style="padding-right:46px"><span class="unit">%</span></label>${f('goalWeight', 'Στόχος βάρους', 'kg')}${f('kcal', 'Θερμίδες / ημέρα', 'kcal', 1)}${f('protein', 'Πρωτεΐνη / ημέρα', 'g', 1)}${f('sleep', 'Στόχος ύπνου', 'ώρες')}${f('steps', 'Βήματα / ημέρα', '', 1)}${f('perWeek', 'Προπονήσεις / εβδ.', '', 1)}</div>
@@ -2362,7 +2364,8 @@ function settingsSheet() {
     <div class="grid grid-cols-2 gap-3 mt-3">${[['remSleep', 'Ύπνος, από τις'], ['remSteps', 'Βραδινή, από τις']].map(([k, n]) => `<label class="fld"><span class="lbl">${n}</span><input class="in" type="time" min="${REMR[k][0]}" max="${REMR[k][1]}" value="${t[k]}" data-in="rem" data-k="${k}"></label>`).join('')}</div>
     <p class="mute text-sm mt-3">Με κλειστή την εφαρμογή δεν βγαίνει ειδοποίηση από εδώ. Για να χτυπά το κινητό σου ούτως ή άλλως, βάλε δύο καθημερινές υπενθυμίσεις στο ημερολόγιό σου. Πριν πατήσεις Αποθήκευση, έλεγξε ότι γράφει «Καθημερινά» και ότι η ειδοποίηση είναι την ώρα του συμβάντος.</p>
     <div class="grid grid-cols-2 gap-2 mt-3">${[['remSleep', 'sleep', 'Ύπνος'], ['remSteps', 'steps', 'Βραδινή']].map(([k, q, n]) => `<a class="btn btn-s" id="cal-${k}" href="${esc(calURL(q))}" target="_blank" rel="noopener">${ic('calendar-plus')}${n}</a>`).join('')}</div>
-    <h3 class="disp mt-7 mb-1" style="font-size:21px">Ύπνος από ρολόι</h3><p class="mute text-sm mb-3">Αρχείο CSV με μία γραμμή ανά νύχτα και στήλες Ημερομηνία, Ώρες Ύπνου, Βαθμολογία. Προαιρετικά και Βαθύς %, REM %.</p>
+    ${autoHTML()}
+    <h3 class="disp mt-7 mb-1" style="font-size:21px">Ύπνος από αρχείο</h3><p class="mute text-sm mb-3">Αρχείο CSV με μία γραμμή ανά νύχτα και στήλες Ημερομηνία, Ώρες Ύπνου, Βαθμολογία. Προαιρετικά και Βαθύς %, REM %.</p>
     <div class="grid gap-2"><label class="btn" style="cursor:pointer">${ic('watch')}Εισαγωγή Ύπνου από CSV (Huawei / Health Sync)<input type="file" accept=".csv,text/csv,text/plain" data-in="csv" class="sr-only"></label><button class="btn btn-s" data-act="csvSample">Λήψη υποδείγματος CSV</button></div><div id="csvmsg" class="mt-2"></div>
     <h3 class="disp mt-7 mb-3" style="font-size:21px">Δεδομένα</h3><p id="bkat" class="mute text-sm mb-3">${bkTxt()}</p><div class="grid grid-cols-2 gap-2"><button class="btn" data-act="export">${ic('download')}Export JSON</button><label class="btn" style="cursor:pointer">${ic('upload')}Import JSON<input type="file" accept=".json,application/json" data-in="json" class="sr-only"></label></div>
     <div class="grid gap-2 mt-2">${S.demo ? `<button class="btn" data-act="endDemo">Τέλος demo</button>` : `<button class="btn" data-act="demo">${ic('database')}Φόρτωση Demo Δεδομένων (30 ημερών)</button>`}<button class="btn btn-d" data-act="wipe">${ic('trash-2')}Καθαρισμός για πραγματική έναρξη</button></div>
@@ -2382,6 +2385,7 @@ function hint() {
   $('#shint').innerHTML = m.join('<br>');
 }
 async function dl(name, text, type) {
+  if (NA) return new Promise(ok => { naSaved = ok; naSend({t:'save', name, type:type.split(';')[0], text}); });
   if (window.claude && claude.use) { try { const d = await claude.use('downloads'); if (!d) throw 0; await d.save({filename:name, data:text}); return true; } catch { toast('Η λήψη δεν ολοκληρώθηκε.'); return false; } } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return true; }
 async function readText(file) { const b = await file.arrayBuffer(); let t = new TextDecoder('utf-8').decode(b); if (t.includes('\uFFFD')) t = new TextDecoder('windows-1253').decode(b); return t.replace(/^\uFEFF/, ''); }
 
@@ -2443,6 +2447,60 @@ function demoState() {
   return o;
 }
 
+/* ═════════════ 16β. ΑΥΤΟΜΑΤΑ ΒΗΜΑΤΑ ΚΑΙ ΥΠΝΟΣ ═════════════
+   Μόνο μέσα στην εφαρμογή Android (φάκελος android/). Εκείνη διαβάζει το Health Connect και δίνει εδώ τα νούμερα μέσω του cosNative.
+   Σε browser το cosNative δεν υπάρχει και τίποτα από αυτά δεν τρέχει. */
+const NA = window.cosNative || null; let naSt = null, naSaved = null;
+const naSend = m => NA.postMessage(JSON.stringify(m)), naSync = () => { if (NA) naSend({t:'sync', days:7}); };
+const autoTxt = `<p class="mute text-sm mt-2">Γράφτηκε μόνο του. Αν το αλλάξεις, κρατάω το δικό σου.</p>`;
+/* Ποτέ δεν πατάει πάνω σε κάτι που έγραψε ο χρήστης */
+function autoFill(days) {
+  if (S.demo || !days) return 0; let n = 0;
+  for (const k of Object.keys(days)) {
+    if (!validKey(k) || k > today()) continue;
+    const x = days[k] || {}, d = day(k), st = numOr(x.steps, 0, 120000), sl = numOr(x.sleepMin, 0, 960), pc = v => v == null || !sl ? null : Math.round(numOr(v, 0, sl) / sl * 100);
+    if (st > 0 && (d.steps == null || d.stepsA) && Math.round(st) !== d.steps) { const e = edit(k); e.steps = Math.round(st); e.stepsA = true; e.stepsH = k === today() ? new Date().getHours() : null; n++; }
+    if (sl >= 30 && (d.sleepH == null || d.sleepA)) {
+      const h = Math.round(sl / 60 * 100) / 100, dp = pc(x.deepMin), rm = pc(x.remMin), e = edit(k);
+      if (e.sleepH !== h) { e.sleepH = h; n++; }
+      if (!e.sleepA && (e.deep != null || e.rem != null)) continue;   // τα στάδια τα έγραψε ο χρήστης
+      e.sleepA = true; for (const [f, v] of [['deep', dp], ['rem', rm]]) if (v != null && e[f] !== v) { e[f] = v; n++; }
+    }
+  }
+  if (n) save(); return n;
+}
+function naMsg(m) {
+  if (m.t === 'saved') { const f = naSaved; naSaved = null; if (f) f(!!m.ok); return; }
+  if (m.t !== 'data') return;
+  naSt = m; const n = autoFill(m.days), a = document.activeElement;
+  if (n && !$('#modal').innerHTML && !(a && a.matches('input,select,textarea'))) refresh(); else if (n && tab === 'today') liveToday();
+  remTick(); naBar(); const b = $('#auto'); if (b) { b.outerHTML = autoHTML(); icons(); }
+  if (m.asked) toast(n ? 'Τα βήματα και ο ύπνος ενημερώθηκαν.' : m.steps || m.sleep || m.phone ? 'Συνδέθηκε. Δεν βρήκα κάτι νεότερο.' : 'Δεν δόθηκε άδεια.');
+}
+const naOn = () => naSt && (naSt.steps || naSt.sleep || naSt.phone);
+function autoHTML() {
+  const h = x => `<section id="auto"><h3 class="disp mt-7 mb-1" style="font-size:21px">Αυτόματα βήματα και ύπνος</h3>${x}</section>`, b = (a, t, c = '') => `<button type="button" class="btn w-full mt-2 ${c}" data-act="${a}">${t}</button>`;
+  if (!NA) return '';
+  if (!naSt) return h('<p class="mute text-sm">Έλεγχος…</p>');
+  const row = (n, on, v) => `<div class="flex items-center gap-2 text-sm py-1.5">${ic(on ? 'circle-check' : 'circle-x', `width:18px;height:18px;color:${on ? 'var(--ok)' : 'var(--dim)'}`)}<span class="flex-1">${n}</span><span class="mute">${v}</span></div>`;
+  const L = Object.values(naSt.days || {}), st = L.filter(x => x.steps > 0).length, sl = L.filter(x => x.sleepMin > 0).length, dn = n => n ? `${n} από 7 ημέρες` : 'δεν βρέθηκαν';
+  const src = (naSt.src || []).map(esc).join(', ');
+  return h(`<p class="mute text-sm mb-2">Διαβάζονται κάθε φορά που ανοίγεις την εφαρμογή και μένουν στο κινητό. Ό,τι γράφεις εσύ υπερισχύει.</p>
+    ${row('Βήματα', naSt.steps || naSt.phone, naSt.steps || naSt.phone ? dn(st) : 'χωρίς άδεια')}${row('Ύπνος', naSt.sleep, naSt.sleep ? dn(sl) : naSt.hc === 'ok' ? 'χωρίς άδεια' : 'θέλει Health Connect')}${src ? `<p class="dim text-xs mt-1">Πηγές: ${src}</p>` : ''}
+    ${naSt.hc === 'install' ? b('naInstall', 'Εγκατάσταση Health Connect', 'btn-p') : ''}${(naSt.hc === 'ok' && !(naSt.steps && naSt.sleep)) || (naSt.hc !== 'ok' && !naSt.phone) ? b('naAsk', 'Σύνδεση', 'btn-p') : ''}${naOn() ? b('naNow', 'Ενημέρωση τώρα') : ''}${naSt.hc === 'ok' ? b('naOpen', 'Άνοιγμα Health Connect') : ''}
+    ${naSt.sleep && !sl ? '<p class="mute text-sm mt-3">Δεν ήρθε ύπνος. Η εφαρμογή του ρολογιού σου πρέπει να στέλνει τα δεδομένα της στο Health Connect.</p>' : ''}`);
+}
+/* Πρώτο άνοιγμα της εφαρμογής Android: σύνδεση, και μεταφορά των καταγραφών από τον browser */
+function naBar() {
+  const old = $('#nabar'); if (old) old.remove(); if (!NA || !naSt) return;
+  const need = !naOn(), move = !hasReal() && !S.demo; if (!need && !move) return;
+  const d = document.createElement('div'); d.id = 'nabar'; d.className = 'note n-info mt-4';
+  d.innerHTML = `${ic(move ? 'upload' : 'watch')}<div class="flex-1 min-w-0">${move ? `<p class="font-bold">Φέρε τις καταγραφές σου</p><p class="mute text-sm mt-0.5">Στο CUTTING OS του Chrome πάτα Ρυθμίσεις, Export JSON. Μετά διάλεξε εδώ το αρχείο.</p><label class="btn btn-s btn-p mt-3" style="cursor:pointer">Import JSON<input type="file" accept=".json,application/json" data-in="json" class="sr-only"></label>` : `<p class="font-bold">Βήματα και ύπνος μόνα τους</p><p class="mute text-sm mt-0.5">Δώσε άδεια για ανάγνωση και δεν θα τα γράφεις πια με το χέρι.</p><button class="btn btn-s btn-p mt-3" data-act="naAsk">Σύνδεση</button>`}</div>`;
+  $('#banner').before(d); icons();
+}
+/* Το κουμπί «πίσω» του Android. Επιστρέφει false όταν πρέπει να κλείσει η εφαρμογή */
+window.cosBack = () => { if ($('.upg')) $('.upg').remove(); else if ($('#modal').innerHTML) closeSheet(); else if (tab !== 'today') ACT.go({id:'today'}); else return false; return true; };
+
 /* ═════════════ 17. ΕΝΕΡΓΕΙΕΣ ═════════════ */
 const hasReal = () => !S.demo && (Object.keys(S.days).some(hasDay) || S.workouts.length || S.settings.set);
 let installEvt = null;
@@ -2454,6 +2512,7 @@ function installBar() {
   $('#banner').before(d); icons();
 }
 const ACT = {
+  naAsk() { naSend({t:'ask', days:7}); }, naNow() { naSend({t:'sync', days:7, asked:true}); }, naOpen() { naSend({t:'open'}); }, naInstall() { naSend({t:'install'}); },
   duel:duelHub, duelShow, duelScan, duelWait, duelGo, duelSkip() { duelSkip && duelSkip(); },
   async install() { const e = installEvt; if (!e) return; installEvt = null; const b = $('#instbar'); if (b) b.remove(); closeSheet(); e.prompt(); },
   go(d) { closeSheet(); hEdit = false; avWhen = 'now'; tab = d.id; render(true); },
@@ -2523,7 +2582,7 @@ const ACT = {
   per(d) { const x = edit(d.k); if (x.per) delete x.per; else x.per = true; save(); refresh(); },
   fx(d) { const x = edit(d.k), v = +d.v; if (!x.fx) x.fx = {}; if (x.fx[d.id] === v) delete x.fx[d.id]; else x.fx[d.id] = v; if (!Object.keys(x.fx).length) delete x.fx; save(); refresh(); const b = $(`[data-act=fx][data-id=${d.id}][data-v="${v}"]`); b && b.focus({preventScroll:true}); },
   easy() { easy = true; ACT.suggest(); },
-  sl7() { edit(sel).sleepH = 7; save(); refresh(); },
+  sl7() { const x = edit(sel); x.sleepH = 7; delete x.sleepA; save(); refresh(); },
   remGo(d) { closeSheet(); sel = today(); tab = 'today'; pan.add(d.id); render(); if (d.id === 'food' && day(sel).kcal == null) return ACT.quick(); const e = $('#p-' + d.id); e.scrollIntoView(); (d.id === 'steps' ? $('[data-k=steps]') : d.id === 'food' ? e.firstElementChild : $('[data-in=sleep]')).focus({preventScroll:true}); },
   remLater(d) { remOff[d.id] = Date.now() + 36e5; remTick(); },
   remSw(d, el) { T().rem = !T().rem; el.setAttribute('aria-checked', T().rem); save(); remTick(); },
@@ -2557,10 +2616,11 @@ const ACT = {
 };
 const INP = {
   duelname(el) { S.duel.name = duelName(el.value); save(); },
-  sleep(el) { edit(sel).sleepH = +el.value; el.style.setProperty('--p', (el.value - 3) / 8 * 100 + '%'); save(); liveToday(); },
+  sleep(el) { const x = edit(sel); x.sleepH = +el.value; delete x.sleepA; el.style.setProperty('--p', (el.value - 3) / 8 * 100 + '%'); save(); liveToday(); },
   day(el) {
     const k = el.dataset.k, lim = {hScore:[0,100], deep:[0,100], rem:[0,100], kcal:[0,15000], prot:[0,800], weight:[35,300], fat:[3,70], waist:[40,200], steps:[0,120000], bagR:[0,100], bagMin:[0,300]}[k], v = parseN(el.value, el.dataset.int === '1'), ok = !el.value.trim() || (v != null && v >= lim[0] && v <= lim[1]);
     el.classList.toggle('bad', !ok); el.setAttribute('aria-invalid', !ok); const d = edit(sel); d[k] = ok ? v : null;
+    if (k === 'steps') delete d.stepsA; if (k === 'deep' || k === 'rem') delete d.sleepA;
     if (k === 'steps') d.stepsH = d.steps != null && sel === today() ? new Date().getHours() : null;
     if (k === 'bagR') { d.bagMin = d.bagR == null ? null : d.bagR * 3; $('[data-k=bagMin]').value = d.bagMin ?? ''; }
     if (k === 'bagMin') { d.bagR = null; $('[data-k=bagR]').value = ''; }
@@ -2582,13 +2642,13 @@ const FILES = {
     const f = el.files[0]; if (!f) return; const r = parseSleepCSV(await readText(f)); el.value = '';
     if (r.err) { $('#csvmsg').innerHTML = noteHTML({lvl:'bad', icon:'circle-x', title:'Δεν έγινε εισαγωγή', text:r.err}); icons(); return; }
     const ks = Object.keys(r.rows).sort();
-    for (const k of ks) { const d = edit(k), x = r.rows[k]; d.sleepH = x.sleepH; for (const p of ['hScore','deep','rem']) if (x[p] != null) d[p] = x[p]; }
+    for (const k of ks) { const d = edit(k), x = r.rows[k]; d.sleepH = x.sleepH; delete d.sleepA; for (const p of ['hScore','deep','rem']) if (x[p] != null) d[p] = x[p]; }
     save(); refresh(); $('#csvmsg').innerHTML = noteHTML({lvl:'good', icon:'circle-check', title:ks.length === 1 ? 'Πέρασε 1 νύχτα' : `Πέρασαν ${ks.length} νύχτες`, text:`Από ${dfmt(ks[0])} έως ${dfmt(ks[ks.length - 1])}.${r.bad ? ` ${r.bad} ${r.bad === 1 ? 'γραμμή αγνοήθηκε' : 'γραμμές αγνοήθηκαν'} (λάθος ημερομηνία ή ώρες).` : ''}`}); icons();
   },
   async json(el) {
     const f = el.files[0]; if (!f) return; let raw; try { raw = JSON.parse(await readText(f)); raw = raw.data || raw; if (!raw.settings || !raw.days) throw 0; } catch { el.value = ''; return toast('Το αρχείο δεν είναι αντίγραφο του CUTTING OS.'); }
     const n = clean(raw); el.value = '';
-    ask('Επαναφορά αντιγράφου;', `Το αρχείο έχει ${Object.keys(n.days).length} ημέρες και ${n.workouts.length} προπονήσεις. Θα αντικαταστήσει ό,τι υπάρχει τώρα.`, 'Επαναφορά', () => { S = n; sel = today(); save(); render(true); toast('Το αντίγραφο φορτώθηκε.'); });
+    ask('Επαναφορά αντιγράφου;', `Το αρχείο έχει ${Object.keys(n.days).length} ημέρες και ${n.workouts.length} προπονήσεις. Θα αντικαταστήσει ό,τι υπάρχει τώρα.`, 'Επαναφορά', () => { S = n; sel = today(); save(); render(true); toast('Το αντίγραφο φορτώθηκε.'); naSync(); });
   }
 };
 const FORMS = {
@@ -2633,11 +2693,12 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'Tab' && $('.sheet')) { const f = [...$('.sheet').querySelectorAll('button,input,textarea,select,summary')].filter(x => !x.disabled && x.offsetParent), a = f[0], z = f[f.length - 1]; if (ev.shiftKey && document.activeElement === a) { ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && document.activeElement === z) { ev.preventDefault(); a.focus(); } }
 });
 /* Αν η εφαρμογή μείνει ανοιχτή μετά τα μεσάνυχτα, πέρνα στη νέα μέρα */
-document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== lastToday) { if (sel === lastToday) sel = today(); lastToday = today(); if (!$('#modal').innerHTML) render(); } if (document.hidden) stopCam(); else if ($('#cam') && !camS) camOn(); if (!document.hidden) { remTick(); if (tEnd > Date.now()) wakeOn(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== lastToday) { if (sel === lastToday) sel = today(); lastToday = today(); if (!$('#modal').innerHTML) render(); } if (document.hidden) stopCam(); else if ($('#cam') && !camS) camOn(); if (!document.hidden) { naSync(); remTick(); if (tEnd > Date.now()) wakeOn(); } });
 setInterval(remTick, 6e4);
 /* Συγχρονισμός αν είναι ανοιχτή και σε δεύτερη καρτέλα */
 addEventListener('storage', e => { if (e.key === LS && e.newValue) { try { S = clean(JSON.parse(e.newValue)); wkIdx = null; attC = null; if (!$('#modal').innerHTML) refresh(); } catch {} } });
 render(); duelLink(); addEventListener('hashchange', duelLink);
+if (NA) { NA.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } naMsg(m); }; naSync(); }
 { const e = +store.get(LSR); if (e > Date.now() && e < Date.now() + 36e5) runTimer(e); else store.del(LSR); }
 /* Ζήτα από τον browser να μη σβήσει μόνος του τα δεδομένα όταν γεμίσει ο χώρος */
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch {}
