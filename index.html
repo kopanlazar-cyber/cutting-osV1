@@ -1992,10 +1992,10 @@ function readMeal() {
   for (const it of r.items) { const o = old[it.key]; if (o && o.sig === it.sig) it.m = o.m; }
   meal = [...r.items, ...meal.filter(m => !m.t)];
 }
-/* Τα συνηθισμένα γεύματα των τελευταίων 60 ημερών. Προηγούνται όσα τρώει τέτοια ώρα, και σε ισοπαλία το πιο πρόσφατο */
+/* Τα συνηθισμένα γεύματα των τελευταίων 60 ημερών. Τα σημερινά δεν μετρούν, για να μην μπαίνουν δεύτερη φορά κατά λάθος. Προηγούνται όσα τρώει τέτοια ώρα, και σε ισοπαλία το πιο πρόσφατο */
 function frequent() {
   const from = addD(today(), -60), m = new Map(), now = new Date().getHours();
-  for (const k of Object.keys(S.days).sort()) if (k >= from) for (const f of S.days[k].foods) if (f.n !== 'Γεύμα') { const id = `${f.n}|${f.kcal}`, o = m.get(id); m.set(id, {f, n:(o ? o.n : 0) + (f.h != null && Math.min(Math.abs(f.h - now), 24 - Math.abs(f.h - now)) <= 2 ? 3 : 1), k}); }
+  for (const k of Object.keys(S.days).sort()) if (k >= from && k < today()) for (const f of S.days[k].foods) if (f.n !== 'Γεύμα') { const id = `${f.n}|${f.kcal}`, o = m.get(id); m.set(id, {f, n:(o ? o.n : 0) + (f.h != null && Math.min(Math.abs(f.h - now), 24 - Math.abs(f.h - now)) <= 2 ? 3 : 1), k}); }
   return [...m.values()].sort((a, b) => b.n - a.n || (a.k < b.k ? 1 : a.k > b.k ? -1 : 0)).slice(0, 5).map(o => o.f);
 }
 const freqBtns = l => l.map((f, i) => `<button class="btn btn-s" style="justify-content:flex-start;text-align:left;min-height:44px" data-act="again" data-id="${i}">${ic('plus')}<span class="flex-1 min-w-0">${esc(f.n)}</span><span class="mute num" style="white-space:nowrap">${fmt(f.kcal)} kcal · ${fmt(f.p)} g</span></button>`).join('');
@@ -2004,6 +2004,7 @@ const mealLeft = d => `${fmt(d.kcal || 0)} από ${fmt(T().kcal)} kcal · ${fmt
 function mealBar() {
   const fr = frequent().slice(0, 2);
   return `<section class="card mb-4" id="mealbar" aria-label="Καταγραφή φαγητού"><button class="in flex items-center gap-3" style="text-align:left;min-height:52px;cursor:pointer" data-act="quick">${ic('utensils', 'width:19px;height:19px;color:var(--ok)')}<span class="mute flex-1">${sel === today() ? 'Τι έφαγες; Γράψ’ το ή πες το' : 'Τι έφαγες εκείνη τη μέρα;'}</span></button><p id="mbsum" class="mute text-sm mt-2 num"></p>
+    ${day(sel).foods.length ? `<p class="lbl mt-3">${sel === today() ? 'Έφαγες σήμερα' : 'Έφαγες εκείνη τη μέρα'}</p><ul class="list-none p-0 m-0">${day(sel).foods.map((f, i) => `<li class="flex items-center gap-2 text-sm" style="border-top:1px solid var(--line)"><span class="flex-1 min-w-0 py-2">${esc(f.n)}<span class="mute num block text-xs">${fmt(f.kcal)} kcal · ${fmt(f.p)} g</span></span><button class="ib" data-act="rmFood" data-id="${i}" aria-label="Αφαίρεση: ${esc(f.n)}">${ic('trash-2', 'width:18px')}</button></li>`).join('')}</ul>` : ''}
     ${fr.length ? `<p class="lbl mt-3">Τα συνηθισμένα σου, με ένα πάτημα</p><div class="grid gap-2">${freqBtns(fr)}</div>` : ''}</section>`;
 }
 function drawTray() {
@@ -2351,7 +2352,7 @@ function vHorm() {
 }
 
 /* ═════════════ 15. ΡΥΘΜΙΣΕΙΣ, IMPORT / EXPORT ═════════════ */
-const VER = '4.8';
+const VER = '4.9';
 function settingsSheet() {
   const t = {...T(), weight:bodyW()}, f = (k, n, u, int) => `<label class="fld"><span class="lbl">${n}</span><input class="in" inputmode="${int ? 'numeric' : 'decimal'}" name="${k}" value="${String(t[k]).replace('.', ',')}" ${k === 'protein' && t.protAuto ? 'disabled style="opacity:.6"' : ''} style="padding-right:46px"><span class="unit">${u}</span></label>`;
   sheet('Ρυθμίσεις', `<form id="sf" data-form="settings"><p class="lbl">Φύλο</p><div class="seg mb-3" id="sexseg">${[['m', 'Άνδρας'], ['f', 'Γυναίκα']].map(([k, n]) => `<button type="button" data-act="sex" data-id="${k}" aria-pressed="${t.sex === k}">${n}</button>`).join('')}</div>${t.sex === 'f' ? `<button type="button" class="btn w-full mb-3" data-act="wom">${ic('calendar-heart')}Στόχος, προπόνηση και κύκλος</button>` : '<p id="womhint" class="mute text-sm mb-3" hidden>Μετά την Αποθήκευση θα σε ρωτήσω για στόχο, προπόνηση και κύκλο.</p>'}<div class="grid grid-cols-2 gap-3">${f('height', 'Ύψος', 'cm', 1)}${f('weight', 'Τωρινό βάρος', 'kg')}<label class="fld"><span class="lbl">Λίπος (προαιρετικά)</span><input class="in" inputmode="decimal" name="bodyFat" placeholder="π.χ. 22" value="${bodyF() ? String(bodyF()).replace('.', ',') : ''}" style="padding-right:46px"><span class="unit">%</span></label>${f('goalWeight', 'Στόχος βάρους', 'kg')}${f('kcal', 'Θερμίδες / ημέρα', 'kcal', 1)}${f('protein', 'Πρωτεΐνη / ημέρα', 'g', 1)}${f('sleep', 'Στόχος ύπνου', 'ώρες')}${f('steps', 'Βήματα / ημέρα', '', 1)}${f('perWeek', 'Προπονήσεις / εβδ.', '', 1)}</div>
@@ -2463,7 +2464,13 @@ const ACT = {
   floor() { const d = edit(sel); d.floor = !d.floor; save(); refresh(); if (d.floor) toast('Floor Mode: σήμερα μετράει μόνο το ελάχιστο.'); },
   star(d) { const x = edit(sel), v = +d.id; x.sleepQ = x.sleepQ === v ? null : v; save(); refresh(); },
   deficit(d) { const x = edit(sel); x.deficit = x.deficit === d.id ? null : d.id; save(); refresh(); },
-  rmFood(d) { const x = edit(sel), f = x.foods.splice(+d.id, 1)[0]; if (f) { x.kcal = Math.max(0, (x.kcal || 0) - f.kcal); x.prot = Math.max(0, Math.round(((x.prot || 0) - f.p) * 10) / 10); } save(); refresh(); },
+  rmFood(d) {
+    const k = sel, x = edit(k), i = +d.id, f = x.foods[i], was = {kcal:x.kcal, prot:x.prot}; if (!f) return; x.foods.splice(i, 1);
+    x.kcal = Math.max(0, (x.kcal || 0) - f.kcal); x.prot = Math.max(0, Math.round(((x.prot || 0) - f.p) * 10) / 10);
+    if (!x.foods.length) { if (!x.kcal) x.kcal = null; if (!x.prot) x.prot = null; }   // άδεια μέρα, όχι μέρα με μηδέν θερμίδες
+    const now = {kcal:x.kcal, prot:x.prot}; save(); refresh();
+    toast('Το γεύμα αφαιρέθηκε.', () => { const y = edit(k); y.foods.splice(i, 0, f); if (y.kcal === now.kcal && y.prot === now.prot) Object.assign(y, was); else { y.kcal = (y.kcal || 0) + f.kcal; y.prot = Math.round(((y.prot || 0) + f.p) * 10) / 10; } save(); refresh(); });
+  },
   quick() { stopCam(); meal = mealKeep ? meal.filter(m => !m.t) : []; mealKeep = false; mealCat = 'p'; mealQ = ''; readMeal();
     const fr = frequent(), dt = (t, id, b) => `<details class="mt-4 pt-3" id="${id}" style="border-top:1px solid var(--line)"><summary class="flex items-center gap-2 font-semibold text-sm" style="min-height:40px"><span class="flex-1">${t}</span><span class="chev">${ic('chevron-down', 'width:18px;height:18px')}</span></summary>${b}</details>`, inp = (n, l, u, dec) => `<label class="fld"><span class="lbl">${l}</span><input class="in" name="${n}" inputmode="${dec ? 'decimal' : 'numeric'}" autocomplete="off"><span class="unit">${u}</span></label>`;
     sheet('Τι έφαγες;', `<label class="fld"><span class="lbl">Γράψε όλο το γεύμα μαζί</span><textarea class="in" id="mealtxt" data-in="mealtxt" rows="2" maxlength="400" style="resize:vertical;font-weight:500" placeholder="π.χ. 2 αυγά, 2 φέτες ψωμί και μισό αβοκάντο" autocomplete="off">${esc(mealTxt)}</textarea></label><p class="mute text-xs mt-1.5">Για να το πεις αντί να το γράψεις, πάτα το μικρόφωνο στο πληκτρολόγιο. Με γραμμάρια βγαίνει πιο ακριβές, π.χ. «200 γρ κοτόπουλο».</p><button class="btn w-full mt-3" data-act="barScan">${ic('barcode')}Σκάναρε barcode συσκευασίας</button><div id="qtray"></div>
