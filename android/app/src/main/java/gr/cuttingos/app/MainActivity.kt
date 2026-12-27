@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.view.ViewGroup
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -136,6 +137,11 @@ class MainActivity : ComponentActivity() {
     private fun open(i: Intent) = try { startActivity(i) } catch (_: ActivityNotFoundException) { }
 
     private inner class Client : WebViewClient() {
+        // Αν το Android κλείσει τη σελίδα για μνήμη, ξανάνοιξέ την αντί να πέσει η εφαρμογή. Οι καταγραφές είναι ήδη αποθηκευμένες
+        override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean {
+            reply = null; (v.parent as? ViewGroup)?.removeView(v); recreate(); return true
+        }
+
         override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
             val u = r.url
             if (u.scheme == "https" && "https://${u.host}" == ORIGIN) return false
