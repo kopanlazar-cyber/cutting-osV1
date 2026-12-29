@@ -161,6 +161,8 @@ var qrcode=(function(){var P=function(x,w){var g=236,l=17,n=x,s=O[w],t=null,r=0,
   .timer{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;background:#1c2740;border:1px solid var(--sleep);border-radius:99px;padding:4px 6px 4px 18px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
   @media(min-width:900px){.timer,.toasts{bottom:24px}}
 
+  .coach{padding:14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--c) 38%,transparent);background:color-mix(in srgb,var(--c) 8%,transparent)}
+  .cchip{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--c);white-space:nowrap} .cchip svg{width:16px;height:16px}
   .setrow{display:grid;grid-template-columns:22px 1fr 1fr 64px 44px;gap:7px;align-items:center}
   .setrow .in{padding:8px 4px;text-align:center;min-height:44px}
   .setrow.done .in{border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.08)}
@@ -607,7 +609,7 @@ const TIPS = {
 
 /* ═════════════ 3. ΚΑΤΑΣΤΑΣΗ & ΑΠΟΘΗΚΕΥΣΗ ═════════════ */
 const LS = 'cutting_os_v1', LSB = 'cutting_os_before_demo';
-const DEF = {height:178, weight:85, goalWeight:78, kcal:2100, protein:170, protAuto:true, sleep:7.5, steps:8000, perWeek:3, sex:'m', bodyFat:null, set:false, rem:true, remSleep:'07:00', remSteps:'20:00', remV:2, rest:0,
+const DEF = {height:178, weight:85, goalWeight:78, kcal:2100, protein:170, protAuto:true, sleep:7.5, steps:8000, perWeek:3, sex:'m', bodyFat:null, set:false, rem:true, remSleep:'07:00', remSteps:'20:00', remV:2, rest:0, kgStep:0,
   wom:false, goal:null, place:'home', eqp:['db'], cyc:null, cycWhy:null, cycLen:28, feel:[]};
 /* Επιτρεπτές ώρες υπενθύμισης: ο ύπνος το πρωί, τα βήματα το βράδυ */
 const REMR = {remSleep:['04:00', '13:30'], remSteps:['17:00', '23:30']};
@@ -634,7 +636,7 @@ function clean(raw) {
   o.settings.protAuto = s.protAuto !== false; o.settings.set = !!s.set; o.settings.sex = s.sex === 'f' ? 'f' : 'm'; o.settings.bodyFat = numOr(s.bodyFat, 3, 70);
   const oneOf = (v, l) => l.includes(v) ? v : null, some = (v, l) => Array.isArray(v) ? l.filter(x => v.includes(x)) : null;
   Object.assign(o.settings, {wom:!!s.wom, goal:oneOf(s.goal, ['lose', 'tone', 'muscle', 'energy']), place:s.place === 'gym' ? 'gym' : 'home', eqp:some(s.eqp, ['db', 'bar', 'pul', 'bag']) || ['db'], cyc:oneOf(s.cyc, ['reg', 'irr', 'none']), cycWhy:oneOf(s.cycWhy, ['contra', 'preg', 'bf', 'meno', 'other']), cycLen:numOr(s.cycLen, 21, 40) ?? 28, feel:some(s.feel, ['energy', 'hunger', 'sleep', 'mood', 'water']) || []});
-  o.settings.rem = s.rem !== false; o.settings.rest = [60, 90, 120].includes(s.rest) ? s.rest : 0; for (const k in REMR) o.settings[k] = remOK(k, s[k]) ? s[k] : DEF[k];
+  o.settings.rem = s.rem !== false; o.settings.rest = [60, 90, 120].includes(s.rest) ? s.rest : 0; o.settings.kgStep = [1, 2, 2.5].includes(s.kgStep) ? s.kgStep : 0; for (const k in REMR) o.settings[k] = remOK(k, s[k]) ? s[k] : DEF[k];
   if (s.remV !== 2 && !(o.settings.remSteps >= '20:00' && o.settings.remSteps < '21:00')) o.settings.remSteps = '20:00';   // έως την 4.5 η βραδινή ήταν στις 21:00 και μόνο για τα βήματα
   if (raw.days && typeof raw.days === 'object') for (const k of Object.keys(raw.days)) if (validKey(k)) { const d = cleanDay(raw.days[k]); if (d) o.days[k] = d; }
   if (Array.isArray(raw.workouts)) o.workouts = raw.workouts.map(cleanWk).filter(Boolean).sort((a, b) => a.ts - b.ts);
@@ -642,6 +644,7 @@ function clean(raw) {
   try { o.duel = cleanDuel(raw.duel); } catch {}   // μια χαλασμένη μάχη δεν πρέπει να πειράξει τις καταγραφές
   // Τα φαγητά που έμαθε ο χρήστης στην εφαρμογή, ανά μερίδα
   if (Array.isArray(raw.my)) { const my = raw.my.filter(m => m && m.n).slice(0, 300).map(m => ({n:String(m.n).slice(0, 60), kcal:numOr(m.kcal, 0, 5000) ?? 0, p:numOr(m.p, 0, 400) ?? 0, c:numOr(m.c, 0, 1000), f:numOr(m.f, 0, 1000), ...(numOr(m.g, 1, 5000) == null ? {} : {g:numOr(m.g, 1, 5000)}), ...(/^\d{8,13}$/.test(m.bc) ? {bc:String(m.bc)} : {})})); if (my.length) o.my = my; }
+  if (raw.cal && validKey(String(raw.cal.at))) o.cal = {at:raw.cal.at, log:(Array.isArray(raw.cal.log) ? raw.cal.log : []).filter(x => x && validKey(String(x.k)) && numOr(x.from, 1200, 6000) === x.from && numOr(x.to, 1200, 6000) === x.to).map(x => ({k:x.k, from:x.from, to:x.to})).sort((a, b) => a.k < b.k ? -1 : 1).slice(-60)};
   if (validKey(String(raw.revSeen))) o.revSeen = raw.revSeen;
   if (raw.mode && ['deload', 'active'].includes(raw.mode.t) && validKey(String(raw.mode.until))) o.mode = {t:raw.mode.t, until:raw.mode.until};
   if (raw.draft && Array.isArray(raw.draft.items)) {
@@ -804,7 +807,7 @@ function score(k) {
   // Διατροφή 55%: έλλειμμα 50 + πρωτεΐνη 35 + θερμίδες 15
   let nut = ({yes:50, no:15, binge:0})[d.deficit] || 0;
   nut += Math.min((d.prot || 0) / t.protein, 1) * 35;
-  if (d.kcal) { const r = d.kcal / t.kcal; nut += r > 1.05 ? Math.max(0, 15 * (1 - (r - 1.05) / .25)) : r < .75 ? 5 : 15; }
+  if (d.kcal) { const r = d.kcal / kcalAt(k); nut += r > 1.05 ? Math.max(0, 15 * (1 - (r - 1.05) / .25)) : r < .75 ? 5 : 15; }
   // Κίνηση 25%: η προπόνηση δίνει 75, τα βήματα και ο σάκος συμπληρώνουν. Μέρα ξεκούρασης με τα βήματά της = 100
   const mov = clamp((wks(k).length ? 75 : 0) + (d.steps || 0) / t.steps * 100 + (d.bagMin || 0) / 15 * 60, 0, 100);
   // Ύπνος 20%: ώρες + ποιότητα, 50/50 με το Huawei score όταν υπάρχει
@@ -857,29 +860,84 @@ const stateOf = n => STATES[n <= 0 ? 0 : n < 6 ? 1 : n < 11 ? 2 : 3];
 const lastPerf = ex => { for (let i = S.workouts.length - 1; i >= 0; i--) { const it = S.workouts[i].items.find(x => x.ex === ex); if (it) return it; } return null; };
 const REST = o => o <= 2 ? 90 : 60;
 let easy = false;   // ελαφριά προπόνηση κατ' επιλογή
-function prescribe(ex, light) {
-  const e = EX[ex], L = lastPerf(ex), [lo, hi] = e.r; let kg = e.kind === 'load' ? startKg(e) : 0, cap = e.eq === 'gym' ? 200 : 20, reps = e.reps || Math.round((lo + hi) / 2), note = 'Πρώτη φορά: ξεκίνα συντηρητικά και βρες το βάρος που αφήνει 2 RIR.';
-  if (e.kind === 'bag') return {kg:0, reps:light ? 2 : 3, note:light ? 'Χαλαρά, μόνο τεχνική.' : 'Ανάπαυλα 1 λεπτό ανάμεσα στους γύρους.'};
-  if (L) {
-    const top = Math.max(...L.sets.map(s => s.kg)), mn = Math.min(...L.sets.map(s => s.reps)), hard = L.sets.some(s => s.rir === 0);
-    kg = top; reps = clamp(mn + (hard ? 0 : 1), lo, hi);
-    note = `Τελευταία φορά: ${perfTxt(e, L.sets)}.`;
-    if (mn >= hi && !hard && !light) {
-      if (e.kind === 'load' && top < cap) { kg = Math.min(cap, top + (e.eq === 'gym' ? 2.5 : top < 8 ? .5 : 1)); reps = lo; note += ` Έπιασες το όριο, ανέβα στα ${fmt(kg, 1)} kg.`; }
-      else if (e.kind === 'load') note += ' Στα 20 kg: κατέβασμα σε 4 δευτ. και παύση 2 δευτ. κάτω.';
-      else if (e.kind === 'plus') { kg = Math.min(20, top + 1); reps = lo; note += ` Πρόσθεσε βάρος: +${fmt(kg, 1)} kg.`; }
-      else note += ' Έπιασες το όριο: πιο αργό κατέβασμα ή δυσκολότερη εκδοχή.';
-    } else if (hard) note += ' Έφτασες στην αποτυχία, κράτα τα ίδια.';
-    else if (!light && reps > mn) note += ' Στόχος: +1 επανάληψη.';
-  }
-  if (light && e.kind === 'load') { kg = Math.max(.5, Math.round(kg * .85 * 2) / 2); note = (easy || preg() ? 'Πιο ελαφριά σήμερα. ' : 'Μειωμένη ένταση λόγω ύπνου. ') + note; }
-  return {kg, reps, note};
-}
 const perfTxt = (e, sets) => sets.map(s => e.kind === 'load' ? `${fmt(s.kg, 1)}×${s.reps}` : e.kind === 'plus' ? `${s.kg ? '+' + fmt(s.kg, 1) + ' kg ' : ''}${s.reps}` : e.kind === 'time' ? `${s.reps}″` : e.kind === 'bag' ? `${fmt(s.reps, 1)}′` : s.reps).join(' · ');
+/* ═════════════ 5β. ΤΙ ΚΙΛΑ ΣΗΜΕΡΑ ═════════════
+   Διπλή πρόοδος: πρώτα επαναλήψεις μέχρι το πάνω όριο σε όλα τα σετ, μετά κιλά. Οι ελαφριές προπονήσεις δεν μετρούν ως «προηγούμενη φορά». */
+const r2 = v => Math.round(v * 100) / 100;
+const stepOf = (e, kg) => e.eq === 'gym' ? 2.5 : e.kind === 'plus' ? T().kgStep || 1 : e.eq === 'db' && T().kgStep ? T().kgStep : kg < 8 ? .5 : 1;
+const exSess = ex => S.workouts.map(w => ({date:w.date, light:/^(Ελαφριά|Deload|Ενεργή)/.test(w.title), sets:w.items.filter(i => i.ex === ex).flatMap(i => i.sets)})).filter(x => x.sets.length);
+/* Τα σετ που μετρούν: το μεγαλύτερο βάρος που έγινε σε 2+ σετ, αλλιώς το μεσαίο */
+function workSets(sets) {
+  const c = {}; for (const s of sets) c[s.kg] = (c[s.kg] || 0) + 1;
+  const ks = Object.keys(c).map(Number).sort((a, b) => b - a), all = sets.map(s => s.kg).sort((a, b) => a - b), kg = ks.find(k => c[k] > 1) ?? all[(all.length - 1) >> 1];
+  return {kg, sets:sets.filter(s => s.kg === kg)};
+}
+const HARDER = {incline:'pushup', pushup:'decline', hipbridge:'bridge', bwsquat:'bulgarian', bwlunge:'lunge'};
+const kgCap = (e, kg) => e.eq === 'gym' || kg > 20 ? 200 : 20;
+/* Πιο ελαφρύ κατά p, σε βήματα που υπάρχουν. Αν το βήμα είναι πολύ μεγάλο για το βάρος, μένουν τα ίδια κιλά */
+function lighter(e, kg, p) { const st = stepOf(e, kg), v = r2(kg - Math.max(1, Math.round(kg * p / st)) * st); return e.kind === 'plus' ? Math.max(0, v) : v > 0 && v >= kg * .7 ? v : kg; }
+function coach(ex, light) {
+  const e = EX[ex]; if (e.kind === 'bag') return null;
+  const [lo, hi] = e.r, w = e.kind === 'load' || e.kind === 'plus', all = exSess(ex), full = all.filter(x => !x.light), L = (full.length ? full : all).slice(-1)[0], dl = !!modeOn('deload'), u = e.kind === 'time' ? 'δευτ.' : 'επαν.'; light = light || preg();
+  if (!L) { const k = e.kind === 'load' ? startKg(e) : 0; return {tr:'new', kg:light && k ? lighter(e, k, .15) : k, reps:[e.reps || Math.round((lo + hi) / 2)], goal:hi, why:w && e.kind === 'load' ? 'Πρώτη φορά, οπότε τα κιλά είναι μόνο μια αφετηρία. Βρες το βάρος που σου αφήνει 2 επαναλήψεις στην άκρη.' : 'Πρώτη φορά: σταμάτα όταν νιώθεις ότι σου μένουν άλλες 2 επαναλήψεις.'}; }
+  const {kg:top, sets} = workSets(L.sets), r = sets.map(s => s.reps), mn = Math.min(...r), st = stepOf(e, top), fail = sets.some(s => s.rir === 0), roomy = sets.every(s => s.rir >= 3), days = dgap(L.date, today());
+  const goal = hi + (e.kind === 'load' && st > top * .2 ? 3 : 0), out = (tr, kg, reps, why) => ({tr, kg, reps, why, L, top, r, goal});
+  /* Πόσες επαναλήψεις βγαίνουν σε άλλο βάρος με 2 στην άκρη (Epley) */
+  const at = kg => clamp(Math.floor(30 * (top * (1 + (mn + Math.min(...sets.map(s => s.rir ?? 2))) / 30) / kg - 1)) - 2, lo, hi);
+  if (light) { const kg = w && top ? lighter(e, top, .15) : top; return out('light', kg, r.map(x => clamp(kg < top ? x : Math.round(x * .8), 1, hi)), preg() ? 'Κρατάμε χαμηλή ένταση. Σταμάτα πολύ πριν κουραστείς.' : 'Ελαφριά μέρα: άφησε 3 επαναλήψεις στην άκρη. Την επόμενη φορά συνεχίζεις από τα κανονικά σου.'); }
+  if (dl) return out('light', top, r.map(x => clamp(x, 1, hi)), 'Εβδομάδα deload: ίδια κιλά, τα μισά σετ, 3 επαναλήψεις στην άκρη.');
+  if (days >= 21) { const kg = w && top ? lighter(e, top, .1) : top; return out('back', kg, r.map(x => clamp(kg < top ? x : Math.round(x * .85), 1, hi)), `Πέρασαν ${days} ημέρες από την τελευταία φορά. Ξαναμπές λίγο πιο ελαφριά, θα τα ξαναβρείς γρήγορα.`); }
+  if (mn >= goal && !fail) {
+    const cap = kgCap(e, top);
+    if (w && top < cap) { const kg = r2(Math.min(cap, top + st * (roomy && e.kind === 'load' && st * 2 <= top * .2 ? 2 : 1))); return out('up', kg, [e.kind === 'load' ? at(kg) : lo], `Έπιασες ${goal} επαναλήψεις σε όλα τα σετ${roomy ? ' και σου περίσσευαν' : ''}. Ώρα για περισσότερα κιλά, με λιγότερες επαναλήψεις.`); }
+    const v = HARDER[ex], ok = v && usable(v);
+    return {...out('hard', top, r.map(x => Math.max(x, goal)), w ? `Έφτασες στα ${fmt(top, 1)} kg. Κάν’ το πιο δύσκολο: κατέβασμα σε 4 δευτ. και παύση 2 δευτ. κάτω.` : `Έπιασες το πάνω όριο σε όλα τα σετ. ${ok ? 'Είσαι έτοιμος για την πιο δύσκολη εκδοχή.'.replace('έτοιμος', fem() ? 'έτοιμη' : 'έτοιμος') : e.kind === 'time' ? 'Κάν’ την πιο δύσκολη: σήκωσε ένα πόδι εναλλάξ.' : 'Κάν’ το πιο δύσκολο: κατέβασμα σε 4 δευτ. και παύση κάτω.'}`), next:ok ? v : null};
+  }
+  if (w && top && r.every(x => x < lo)) { const kg = lighter(e, top, .08); if (kg < top) return out('down', kg, [lo], `Την τελευταία φορά δεν έφτασες τις ${lo} επαναλήψεις. Με λίγο λιγότερα κιλά θα δουλέψει καλύτερα ο μυς.`); }
+  const f3 = full.slice(-3).map(x => workSets(x.sets));
+  if (e.kind === 'load' && f3.length === 3 && f3.every(x => x.kg === top) && avg(f3[2].sets.map(s => s.reps)) <= avg(f3[0].sets.map(s => s.reps)) && avg(f3[1].sets.map(s => s.reps)) <= avg(f3[0].sets.map(s => s.reps))) { const kg = lighter(e, top, .1); if (kg < top) return out('reset', kg, [at(kg)], `Τρεις φορές στα ${fmt(top, 1)} kg χωρίς πρόοδο. Κάνε ένα βήμα πίσω, μάζεψε επαναλήψεις και ξαναπερνάς.`); }
+  if (fail) return out('same', top, r, 'Έφτασες στην αποτυχία. Κράτα τα ίδια και άφησε 1–2 επαναλήψεις στην άκρη.');
+  /* +1 στα σετ που είχαν περιθώριο, αλλιώς μόνο στο πιο αδύναμο */
+  const add = e.kind === 'time' ? 5 : 1, can = sets.map((s, j) => (s.rir ?? 2) >= 2 && r[j] < goal), i0 = r.indexOf(mn), reps = r.map((x, j) => (can.some(Boolean) ? can[j] : j === i0) ? Math.min(x + add, Math.max(goal, x)) : x);
+  return out('rep', top, reps, `Στόχος σήμερα: ${add === 5 ? '5 δευτερόλεπτα' : 'μία επανάληψη'} παραπάνω${w && top ? ', με τα ίδια κιλά' : ''}.`);
+}
+function prescribe(ex, light) {
+  if (EX[ex].kind === 'bag') return {kg:0, reps:[light ? 2 : 3], note:light ? 'Χαλαρά, μόνο τεχνική.' : 'Ανάπαυλα 1 λεπτό ανάμεσα στους γύρους.'};
+  return {...coach(ex, light), note:''};
+}
+const repAt = (p, j) => p.reps[Math.min(j, p.reps.length - 1)];
+const COACH = {up:['trending-up', 'Ανέβα κιλά', '#34d399'], rep:['plus', 'Μία παραπάνω', '#a5b4fc'], same:['equal', 'Κράτα τα ίδια', '#cbd5e1'], hard:['flame', 'Πιο δύσκολα', '#34d399'], down:['trending-down', 'Λίγο πιο ελαφριά', '#fcd34d'], reset:['rotate-ccw', 'Βήμα πίσω', '#fcd34d'], back:['history', 'Επιστροφή', '#fcd34d'], light:['feather', 'Ελαφριά', '#67e8f9'], new:['sparkles', 'Πρώτη φορά', '#67e8f9']};
+const sayKg = (e, kg) => e.kind === 'plus' ? kg ? `+${fmt(kg, 1)} kg` : '' : e.kind === 'load' ? `${fmt(kg, 1)} kg` : '';
+function coachHTML(it, i, light) {
+  const e = EX[it.ex], p = coach(it.ex, light); if (!p) return ''; const [icn, lab, col] = COACH[p.tr], n = it.sets.length, K = sayKg(e, p.kg), R = Array.from({length:n}, (_, j) => repAt(p, j)), rs = R.every(x => x === R[0]) ? `${n} × ${R[0]}` : R.join(' · '), un = exUnit(e), add = p.tr === 'rep' && e.kind === 'time' ? '+5 δευτ.' : p.tr === 'up' ? `+${fmt(p.kg - p.top, 1)} kg` : lab;
+  const w = e.kind === 'load' || e.kind === 'plus', nk = w && p.kg < kgCap(e, p.kg) ? r2(Math.min(kgCap(e, p.kg), p.kg + stepOf(e, p.kg))) : null, g = e.r[1] + (e.kind === 'load' && stepOf(e, p.kg) > p.kg * .2 ? 3 : 0), fr = p.r && ['rep', 'same'].includes(p.tr) ? avg(p.r.map(x => clamp((x - e.r[0] + 1) / (g - e.r[0] + 1), 0, 1))) : 0;
+  const nx = ['light', 'hard', 'new'].includes(p.tr) || !nk ? '' : `Μόλις βγάλεις ${g} ${un} σε όλα τα σετ, πας στα ${sayKg(e, nk)}.`;
+  const swap = p.next && !S.draft.items.some(x => x.ex === p.next) ? `<button class="btn btn-s mt-3" data-act="picked" data-id="${p.next}" data-i="${i}">${ic('repeat')}${EX[p.next].n.replace(/ \(.*/, '')}</button>` : '';
+  return `<div class="coach mt-3" style="--c:${col}"><div class="flex items-center gap-2"><p class="text-xs font-bold flex-1" style="color:var(--mute)">Πρόταση για σήμερα</p><span class="cchip">${ic(icn)}${add}</span></div>
+    <p class="disp num mt-1.5" style="font-size:30px">${K ? `${K}<span class="mute" style="font-size:19px;font-weight:650"> ${e.c === 2 ? 'ανά αλτήρα' : ''}</span>` : `${rs}<span class="mute" style="font-size:19px;font-weight:650"> ${un}</span>`}</p>${K ? `<p class="font-bold num mt-1">${rs} ${un}</p>` : ''}
+    ${p.L ? `<p class="mute text-sm mt-1 num">Τελευταία, ${dfmt(p.L.date)}: ${perfTxt(e, p.L.sets)}</p>` : ''}<p class="text-sm mt-2">${p.why}</p>
+    ${nx ? `${fr ? `<div class="bar mt-3" role="img" aria-label="${Math.round(fr * 100)}% του δρόμου μέχρι την επόμενη αύξηση"><i style="width:${fr * 100}%;background:var(--c)"></i></div>` : ''}<p class="mute text-xs mt-2">${nx}</p>` : ''}${swap}</div>`;
+}
+/* Μέσα στην προπόνηση: αν το σετ βγήκε πολύ βαρύ ή πολύ εύκολο, διόρθωσε τα επόμενα */
+function setHint(it, i, light) {
+  const e = EX[it.ex]; if (e.kind !== 'load') return ''; let j = -1; it.sets.forEach((s, x) => { if (s.done) j = x; }); const s = it.sets[j], nx = it.sets.slice(j + 1).find(x => !x.done); if (!s || !nx || !s.kg || nx.kg !== s.kg) return '';
+  const lo = e.r[0], st = stepOf(e, s.kg); let v = null, t = '';
+  if (s.reps < lo || (s.rir === 0 && s.reps <= lo)) { v = lighter(e, s.kg, .08); t = 'Βγήκε βαρύ.'; } else if (!light && !preg() && !modeOn('deload') && s.rir >= 4 && s.kg < kgCap(e, s.kg) && st <= s.kg * .2) { v = r2(Math.min(kgCap(e, s.kg), s.kg + st)); t = 'Σου περίσσευαν πολλές.'; }
+  return v == null || v === s.kg ? '' : `<div class="note n-info mt-3" role="status" style="align-items:center;padding:10px 12px">${ic(v < s.kg ? 'trending-down' : 'trending-up')}<p class="text-sm flex-1">${t}</p><button class="btn btn-s" data-act="setKg" data-i="${i}" data-v="${v}">Επόμενα με ${fmt(v, 1)} kg</button></div>`;
+}
+/* Στην καρτέλα Προπόνηση, πριν ξεκινήσεις: τι σε περιμένει σε κάθε άσκηση */
+function coachList() {
+  const seen = []; for (let i = S.workouts.length - 1; i >= 0; i--) for (const x of S.workouts[i].items) if (EX[x.ex].kind !== 'bag' && usable(x.ex) && !seen.includes(x.ex)) seen.push(x.ex);
+  seen.sort((a, b) => (coach(b, false).tr === 'up') - (coach(a, false).tr === 'up'));   // πρώτα όσες ανεβαίνουν
+  if (!seen.length) return `<section class="card">${`<h2 class="card-h">${ic('trending-up', 'color:var(--ok)')}Τα επόμενα κιλά σου</h2>`}<p class="mute text-sm mt-2">Μετά την πρώτη σου προπόνηση θα βλέπεις εδώ τι κιλά και πόσες επαναλήψεις να βάλεις σε κάθε άσκηση.</p></section>`;
+  const row = ex => { const e = EX[ex], p = coach(ex, false), [icn, lab, col] = COACH[p.tr], K = sayKg(e, p.kg), r = repAt(p, 0); return `<li style="border-top:1px solid var(--line)"><button class="w-full flex items-center gap-3 py-2.5" style="text-align:left;min-height:56px" data-act="goEx" data-id="${ex}"><span style="color:${col};flex:none">${ic(icn, 'width:20px;height:20px')}</span><span class="flex-1 min-w-0"><span class="text-sm font-semibold block">${e.n.replace(/ \(.*/, '')}</span><span class="dim text-xs num block">Τελευταία: ${perfTxt(e, p.L.sets)}</span></span><span class="text-right num" style="white-space:nowrap"><b class="block" style="font-size:16px">${K || `${r} ${exUnit(e)}`}</b><span class="text-xs block" style="color:${col}">${K ? `${r} ${exUnit(e)}` : lab}</span></span></button></li>`; };
+  const ul = l => `<ul class="list-none p-0 m-0">${l.map(row).join('')}</ul>`, up = seen.filter(x => coach(x, false).tr === 'up').length;
+  return `<section class="card" id="coachlist"><h2 class="card-h">${ic('trending-up', 'color:var(--ok)')}Τα επόμενα κιλά σου</h2><p class="mute text-sm mt-1 mb-3">${up ? up === 1 ? 'Σε 1 άσκηση είναι ώρα να ανέβεις.' : `Σε ${up} ασκήσεις είναι ώρα να ανέβεις.` : 'Με βάση την προηγούμενη φορά.'} Πάτησε μία για να ξεκινήσεις από αυτήν.</p>${ul(seen.slice(0, 5))}${seen.length > 5 ? `<details style="border-top:1px solid var(--line)"><summary class="flex items-center gap-2 font-semibold text-sm" style="min-height:44px"><span class="flex-1">Όλες οι ασκήσεις (${seen.length})</span><span class="chev">${ic('chevron-down', 'width:18px;height:18px')}</span></summary>${ul(seen.slice(5))}</details>` : ''}</section>`;
+}
 function mkItem(ex, sets, light) {
   const e = EX[ex], p = prescribe(ex, light), rir = light ? 3 : 2, unit = e.kind === 'time' ? 'δευτ.' : e.kind === 'bag' ? 'λεπτά' : 'επαν.';
-  return {ex, note:p.note, rest:e.kind === 'bag' ? 60 : REST(e.o), target:e.kind === 'bag' ? `${sets} × ${p.reps} ${unit}` : `${sets} × ${e.r[0]}–${e.r[1]} ${unit}${e.uni ? ' ανά πλευρά' : ''} · RIR ${light ? '3' : '1–2'}`,
-    sets:Array.from({length:sets}, () => ({kg:p.kg, reps:p.reps, rir:e.kind === 'bag' ? null : rir, done:false}))};
+  return {ex, note:p.note, rest:e.kind === 'bag' ? 60 : REST(e.o), target:e.kind === 'bag' ? `${sets} × ${p.reps[0]} ${unit}` : `${sets} × ${e.r[0]}–${e.r[1]} ${unit}${e.uni ? ' ανά πλευρά' : ''} · RIR ${light ? '3' : '1–2'}`,
+    sets:Array.from({length:sets}, (_, j) => ({kg:p.kg, reps:repAt(p, j), rir:e.kind === 'bag' ? null : rir, done:false}))};
 }
 function estMin(items) {
   return Math.round(4 + sum(items.map(it => { const e = EX[it.ex]; return 1 + sum(it.sets.map(s => { const w = e.kind === 'bag' ? s.reps * 60 : e.kind === 'time' ? s.reps : s.reps * 4 * (e.uni ? 2 : 1); return (w + it.rest) / 60; })); })));
@@ -922,6 +980,89 @@ function generate() {
   return {title:!strength ? 'Ενεργή αποκατάσταση' : dl ? 'Deload' : light ? 'Ελαφριά προπόνηση' : 'Προπόνηση ημέρας', light, why:(dl ? 'Deload: τα μισά σετ, στα 3 RIR. ' : '') + why, date:k, items};
 }
 
+/* ═════════════ 6β. ΘΕΡΜΙΔΕΣ ΠΟΥ ΔΙΟΡΘΩΝΟΝΤΑΙ ═════════════
+   Πόσες καις = όσες έτρωγες − (κλίση βάρους × 7.700 kcal ανά κιλό). Όσο πιο θολή η κλίση, τόσο περισσότερο μετρά ο τύπος του βάρους.
+   Προτείνει το πολύ μία αλλαγή την εβδομάδα, έως 150 kcal, και δεν αλλάζει τίποτα χωρίς πάτημα. */
+const CALD = 10, CALW = 6, CALMAX = 150;
+const kcalFloor = () => fem() ? 1400 : 1500;
+/* Ο στόχος που ίσχυε εκείνη τη μέρα, ώστε μια αλλαγή να μην πειράζει τα παλιά σκορ */
+const kcalAt = k => { const c = S.cal && S.cal.log.find(x => x.k > k); return c ? c.from : T().kcal; };
+/* Μέρα με μισή καταγραφή δεν μετρά ως μέρα με λίγο φαγητό */
+const fullDay = k => { const v = day(k).kcal; return v != null && v >= kcalAt(k) * .5; };
+function calWindow(k, fut) {
+  const now = today(), F = j => fut && j >= now ? true : fullDay(j), G = j => fut && j > now ? true : !!day(j).weight;
+  for (let L = 28; L >= 14; L--) {
+    const a = addD(k, -L), ks = Array.from({length:L}, (_, i) => addD(a, i)), ws = [...ks, k].filter(G);
+    if (ks.filter(F).length >= Math.max(CALD, Math.ceil(L * .7)) && ws.length >= CALW && dgap(a, ws[0]) <= 2 && dgap(ws[ws.length - 1], k) <= 4) return {L, ks, ws};
+  }
+  return null;
+}
+function calPlan() {
+  const k = today(), t = T(), cur = t.kcal;
+  if (preg()) return {st:'off'};
+  const w = calWindow(k);
+  if (!w) { const l = Array.from({length:14}, (_, i) => addD(k, i - 14)); let left = 1; while (left < 14 && !calWindow(addD(k, left), 1)) left++; return {st:'wait', nk:Math.min(CALD, l.filter(fullDay).length), nw:Math.min(CALW, [...l, k].filter(j => day(j).weight).length), left}; }
+  const xs = w.ws.map(dnum), ys = w.ws.map(j => day(j).weight), mx = avg(xs), my = avg(ys), sxx = sum(xs.map(x => (x - mx) ** 2)), b = sum(xs.map((x, i) => (x - mx) * (ys[i] - my))) / sxx;
+  const sd = Math.max(.35, Math.sqrt(sum(xs.map((x, i) => (ys[i] - my - b * (x - mx)) ** 2)) / (xs.length - 2))), se = Math.hypot(sd / Math.sqrt(sxx) * 7700, 60);
+  const fd = w.ks.filter(fullDay), eat = avg(fd.map(j => day(j).kcal)), W = my + b * (dnum(k) - mx), prior = maint(W), burn = clamp(((eat - b * 7700) / se ** 2 + prior / 300 ** 2) / (1 / se ** 2 + 1 / 300 ** 2), prior * .6, prior * 1.45);
+  const rate = b * 7 / W * 100, g = t.goal || 'lose', thin = bmiOf(W) < 20, there = W <= t.goalWeight + .5 && W > t.goalWeight - 2;
+  let mode = 'keep', want = burn;
+  if (fem()) { if (cut() && !thin && W > t.goalWeight + .5) { mode = 'lose'; want = burn * (g === 'tone' ? .9 : .82); } else if (g === 'muscle') { mode = 'gain'; want = burn * 1.08; } }
+  else if (W > t.goalWeight + .5 && !thin) { mode = 'lose'; want = burn - Math.min(.006 * W * 1100, burn * .22); }
+  else if (W <= t.goalWeight - 2) { mode = 'gain'; want = burn * 1.06; }
+  const fl = kcalFloor(), aim = (want - burn) * 7 / 7700 / W * 100, binge = Array.from({length:14}, (_, i) => day(addD(k, -i))).filter(d => d.deficit === 'binge').length, ws = waistTrend(k);
+  const bal = {st:'ready', L:w.L, nk:fd.length, nw:w.ws.length, eat, burn, rate, dw:b * 7, mode, cur, to:cur, at:S.cal ? S.cal.at : null};
+  bal.next = bal.at ? addD(bal.at, 7) : k; bal.due = k >= bal.next;
+  const hold = (icon, title, text) => ({...bal, dir:'same', icon, title, text}), R = v => Math.round(v / 50) * 50, kg = `${fmt(Math.abs(b * 7), 1)} kg την εβδομάδα`, moves = Math.abs(b * 7) < .1 ? 'το βάρος σου έμεινε σταθερό' : `${b < 0 ? 'χάνεις' : 'παίρνεις'} ${kg}`;
+  let d = want - cur;
+  if (cur < fl) d = Math.max(d, fl - cur);
+  if (binge >= 3 && mode === 'lose' && cur < burn - 150) return {...bal, dir:'up', to:R(Math.min(burn, cur + CALMAX)), icon:'heart', title:'Δώσε λίγο χώρο', text:`Είχες ${binge} υπερφαγίες σε 14 ημέρες, σημάδι ότι το έλλειμμα σε πιέζει. Με λίγο περισσότερο φαγητό κάθε μέρα κρατιέται πιο εύκολα.`};
+  if (Math.abs(d) < 75 || (cur >= fl && Math.abs(rate - aim) < .2 && Math.abs(eat - cur) < cur * .05)) return hold('circle-check', 'Κράτα τον ίδιο στόχο', mode === 'keep' ? there ? `Έφτασες στον στόχο βάρους και ${moves}. Μείνε εδώ.` : `Ο στόχος σου ταιριάζει με όσα καις. Τώρα ${moves}.` : `Τώρα ${moves}, κοντά στον ρυθμό που θέλουμε.`);
+  if (d < 0) {
+    if (mode === 'lose' && rate <= -.9) return hold('shield', 'Κράτα τον ίδιο στόχο', `Τώρα ${moves}. Πιο γρήγορα θα χανόταν και μυς.`);
+    if (eat > cur * 1.07) return hold('target', 'Ο στόχος δεν χρειάζεται αλλαγή', `Έτρωγες κατά μέσο όρο ${fmt(R(eat))} kcal, πάνω από τον στόχο των ${fmt(cur)}. Πριν τον χαμηλώσουμε, δοκίμασε να τον πιάσεις μία εβδομάδα.`);
+    if (binge >= 2) return hold('heart', 'Δεν χαμηλώνουμε τώρα', 'Είχες δύο υπερφαγίες σε 14 ημέρες. Με λιγότερο φαγητό θα γινόταν πιο δύσκολο.');
+    if (ws && ws.stall) return hold('ruler', 'Κράτα τον ίδιο στόχο', `Η ζυγαριά κόλλησε, όμως η μέση έπεσε ${fmt(-ws.dw, 1)} cm. Μάλλον χάνεις λίπος.`);
+    if (fem() && t.cyc === 'none' && [null, 'other'].includes(t.cycWhy)) return hold('stethoscope', 'Δεν χαμηλώνουμε τώρα', 'Όσο λείπει η περίοδος χωρίς γνωστό λόγο, η εφαρμογή δεν κόβει θερμίδες. Μίλησε πρώτα με γυναικολόγο.');
+    if (fem() && ['reg', 'irr'].includes(t.cyc) && w.L < 26) return hold('calendar-heart', 'Περιμένουμε έναν ολόκληρο κύκλο', 'Η κατακράτηση μέσα στον μήνα κρύβει την αλλαγή. Θα προτείνω μείωση μόνο αφού δω 4 εβδομάδες.');
+    const to = Math.max(fl, R(cur + Math.max(d, -CALMAX)));
+    if (to >= cur) return hold('footprints', 'Όχι λιγότερο φαγητό', `Τα ${fmt(cur)} kcal είναι ήδη χαμηλά. Για πιο γρήγορη αλλαγή πρόσθεσε 2.000 βήματα την ημέρα.`);
+    return {...bal, dir:'down', to, icon:'trending-down', title:'Λίγο πιο χαμηλά', text:`Τώρα ${moves}. ${mode === 'lose' ? 'Με αυτή τη μικρή αλλαγή ο ρυθμός έρχεται εκεί που χάνεις λίπος και κρατάς μυ.' : mode === 'gain' ? 'Λίγο πιο χαμηλά, ώστε να μπαίνει μυς και όχι περιττό λίπος.' : 'Με αυτόν τον στόχο το βάρος μένει σταθερό.'}`};
+  }
+  if (cur >= fl && eat < cur * .9) return hold('utensils', 'Φάε μέχρι τον στόχο σου', `Έτρωγες κατά μέσο όρο ${fmt(R(eat))} kcal, κάτω από τον στόχο των ${fmt(cur)}. Δεν χρειάζεται νέος στόχος, χρειάζεται να πιάνεις αυτόν.`);
+  return {...bal, dir:'up', to:R(cur + (cur < fl ? Math.max(fl - cur, Math.min(d, CALMAX)) : Math.min(d, CALMAX))), icon:'trending-up', title:'Χωράει περισσότερο φαγητό', text:cur < fl ? `Ο στόχος σου είναι πιο χαμηλά από τα ${fmt(fl)} kcal, που είναι το ελάχιστο χωρίς παρακολούθηση γιατρού.` : `Τώρα ${moves}. ${mode === 'lose' ? 'Με λίγο περισσότερο φαγητό προστατεύεις τον μυ και αντέχεις περισσότερο.' : mode === 'gain' ? 'Χρειάζεσαι λίγο παραπάνω για να ανέβει το βάρος.' : there ? 'Έφτασες στον στόχο βάρους, ώρα να ανεβούμε σιγά σιγά.' : 'Με αυτόν τον στόχο το βάρος μένει σταθερό.'}`};
+}
+const calAsk = p => p.st === 'ready' && p.due && p.dir !== 'same' && p.to !== p.cur;
+const calBtns = p => `<div class="flex gap-2 mt-4"><button class="btn btn-p flex-1" data-act="calYes" data-id="${p.to}">Βάλε ${fmt(p.to)} kcal</button><button class="btn" data-act="calNo">Κράτα ${fmt(p.cur)}</button></div>`;
+const calMove = p => `<p class="disp num flex items-center gap-2.5 mt-2" style="font-size:34px"><span class="mute" style="font-size:26px">${fmt(p.cur)}</span>${ic('arrow-right', 'width:22px;height:22px;color:var(--mute)')}<span style="color:${p.dir === 'up' ? '#34d399' : '#67e8f9'}">${fmt(p.to)}</span><span class="mute" style="font-size:17px">kcal</span></p>`;
+function calBody(p) {
+  const bar = (n, v, m) => `<div class="mt-3"><div class="flex justify-between text-sm mb-1"><span>${n}</span><b class="num">${v} από ${m}</b></div><div class="bar"><i style="width:${v / m * 100}%;background:var(--ok)"></i></div></div>`, cell = (n, v, u) => `<div><p class="mute text-xs">${n}</p><p class="disp num mt-1" style="font-size:22px">${v}</p><p class="dim text-xs">${u}</p></div>`;
+  const log = S.cal && S.cal.log.length ? `<details class="mt-4" style="border-top:1px solid var(--line)"><summary class="flex items-center gap-2 font-semibold text-sm" style="min-height:44px"><span class="flex-1">Προηγούμενες αλλαγές</span><span class="chev">${ic('chevron-down', 'width:18px;height:18px')}</span></summary><ul class="list-none p-0 m-0 grid gap-1.5">${S.cal.log.slice(-6).reverse().map(x => `<li class="flex text-sm num"><span class="mute flex-1">${dfmt(x.k, {day:'numeric', month:'long'})}</span>${fmt(x.from)} → <b>&nbsp;${fmt(x.to)}</b></li>`).join('')}</ul></details>` : '';
+  if (p.st === 'off') return '<p class="mute text-sm mt-2">Σε εγκυμοσύνη ή θηλασμό η εφαρμογή δεν προτείνει αλλαγές στις θερμίδες. Ακολούθησε τον γιατρό σου.</p>';
+  if (p.st === 'wait') return `<p class="mute text-sm mt-2">Μαθαίνω πόσες θερμίδες καις πραγματικά, από το φαγητό και το βάρος σου. Χρειάζομαι δύο εβδομάδες με αρκετές καταγραφές.</p>${bar('Ημέρες με όλο το φαγητό', p.nk, CALD)}${bar('Πρωινές ζυγίσεις', p.nw, CALW)}<p class="text-sm mt-3">Αν γράφεις κάθε μέρα, η πρώτη πρόταση βγαίνει ${p.left === 1 ? 'αύριο' : `σε ${p.left} ημέρες`}.</p>${log}`;
+  return `${calAsk(p) ? calMove(p) : `<p class="disp num mt-2" style="font-size:34px">${fmt(p.cur)}<span class="mute" style="font-size:17px"> kcal την ημέρα</span></p>`}
+    <p class="font-bold mt-3 flex items-center gap-2">${ic(p.icon, 'width:18px;height:18px;flex:none;color:#34d399')}${p.due || p.dir === 'same' ? p.title : 'Ο στόχος ρυθμίστηκε'}</p><p class="mute text-sm mt-1">${p.due || p.dir === 'same' ? p.text : `Δίνουμε 7 ημέρες στην απόφασή σου πριν την ξαναδούμε.`}</p>
+    <div class="grid grid-cols-3 gap-3 mt-4 pt-4" style="border-top:1px solid var(--line)">${cell('Έτρωγες', fmt(Math.round(p.eat / 10) * 10), 'kcal την ημέρα')}${cell('Καις περίπου', fmt(Math.round(p.burn / 50) * 50), 'kcal την ημέρα')}${cell('Βάρος', (Math.abs(p.dw) < .05 ? '' : p.dw < 0 ? '−' : '+') + fmt(Math.abs(p.dw), 1), 'kg την εβδομάδα')}</div>
+    ${calAsk(p) ? calBtns(p) : p.due ? '' : `<p class="text-sm mt-4">Επόμενος έλεγχος: ${dfmt(p.next, {weekday:'long', day:'numeric', month:'long'})}.</p>`}
+    <p class="dim text-xs mt-4">Από ${p.nk} ημέρες φαγητού και ${p.nw} ζυγίσεις. Είναι εκτίμηση και μετρά ό,τι γράφεις: λάδι και ποτά που λείπουν τη χαμηλώνουν.</p>${log}`;
+}
+const calCard = () => `<section class="card mb-5" id="calcard"><h2 class="card-h">${ic('flame', 'color:var(--warn)')}Οι θερμίδες σου</h2>${calBody(calPlan())}</section>`;
+/* Στο «Σήμερα» μόνο όταν υπάρχει κάτι να αποφασίσεις */
+function calPrompt() {
+  const p = calPlan(); if (!calAsk(p)) return '';
+  return `<section class="card mb-4" id="calask" style="border-color:rgba(16,185,129,.45)"><h2 class="card-h">${ic('flame', 'color:var(--warn)')}<span class="flex-1">Νέος στόχος θερμίδων</span></h2>${calMove(p)}<p class="mute text-sm mt-2">${p.text}</p>${calBtns(p)}<button class="btn btn-s w-full mt-2" data-act="cal">Πώς βγαίνει</button></section>`;
+}
+function calLine() {
+  const p = calPlan(); if (p.st === 'off') return '';
+  return `<button class="w-full flex items-center gap-2 text-sm mt-4 pt-3" style="text-align:left;min-height:44px;border-top:1px solid var(--line)" data-act="cal">${ic('flame', 'width:17px;height:17px;flex:none;color:var(--warn)')}<span class="flex-1">${p.st === 'wait' ? `Ρύθμιση θερμίδων: πρώτη πρόταση ${p.left === 1 ? 'αύριο' : `σε ${p.left} ημέρες`}` : calAsk(p) ? `Πρόταση: ${fmt(p.to)} kcal την ημέρα` : `Καις περίπου ${fmt(Math.round(p.burn / 50) * 50)} kcal την ημέρα`}</span>${ic('chevron-right', 'width:17px;height:17px;color:var(--mute)')}</button>`;
+}
+function calSet(to) {
+  const k = today(), was = S.cal ? JSON.stringify(S.cal) : null, from = T().kcal, c = S.cal || (S.cal = {at:k, log:[]}); c.at = k;
+  if (to !== from) { c.log.push({k, from, to}); c.log = c.log.slice(-60); T().kcal = to; }
+  save(); closeSheet(); refresh();
+  toast(to !== from ? `Νέος στόχος: ${fmt(to)} kcal την ημέρα.` : 'Μένουμε στα ίδια. Το ξαναβλέπουμε σε 7 ημέρες.', () => { if (was) S.cal = JSON.parse(was); else delete S.cal; T().kcal = from; save(); refresh(); });
+}
+
 /* ═════════════ 6. ΣΥΜΒΟΥΛΟΣ: ειδοποιήσεις & Tip της Ημέρας ═════════════ */
 function bestRecipe() {
   const d = day(today()), rk = T().kcal - (d.kcal || 0), h = new Date().getHours(), c = h < 11 ? ['b'] : h < 17 ? ['l'] : ['d','s'];
@@ -949,10 +1090,13 @@ function advise(k = today()) {
   const lowK = back(3, 1).filter(x => x.kcal && x.kcal < t.kcal * .75).length;
   if (lowK >= 2) add(75, 'warn', 'battery-low', 'Τρως πολύ λιγότερο από τον στόχο', 'Μεγαλύτερο έλλειμμα δεν σημαίνει καλύτερη γράμμωση. Φέρνει απώλεια μυός, κακό ύπνο και υπερφαγίες. Γύρνα κοντά στον στόχο σου.');
   const a = ma7(k), b = ma7(addD(k, -7)), c = ma7(addD(k, -14)), nW = back(21).filter(x => x.weight).length;
+  const cp = isT ? calPlan() : {}, plan = cp.st === 'ready';
+  if (isT && calAsk(cp)) add(62, 'info', 'flame', `Νέος στόχος: ${fmt(cp.to)} kcal την ημέρα`, cp.text, {act:'cal', label:'Δες την πρόταση'});
   if (a && b && nW >= 8) { const r = (b - a) / b * 100;
-    if (r > 1.1) add(60, 'warn', 'trending-down', `Χάνεις ${fmt(r, 1)}% του βάρους την εβδομάδα`, 'Πάνω από 1% την εβδομάδα κινδυνεύει ο μυς. Πρόσθεσε 150–250 kcal, κυρίως υδατάνθρακα γύρω από την προπόνηση.');
+    if (r > 1.1 && plan) {}
+    else if (r > 1.1) add(60, 'warn', 'trending-down', `Χάνεις ${fmt(r, 1)}% του βάρους την εβδομάδα`, 'Πάνω από 1% την εβδομάδα κινδυνεύει ο μυς. Πρόσθεσε 150–250 kcal, κυρίως υδατάνθρακα γύρω από την προπόνηση.');
     else if (c && nW >= 12 && Math.abs(c - a) < .2 && (waistTrend(k) || {}).dw <= -1) add(50, 'good', 'ruler', `Η ζυγαριά κόλλησε, η μέση έπεσε ${fmt(-waistTrend(k).dw, 1)} cm`, 'Πιθανότατα χάνεις λίπος και το βάρος κρατιέται από νερό ή μυ. Μην κόψεις κι άλλες θερμίδες.');
-    else if (c && nW >= 12 && Math.abs(c - a) < .2 && !cut()) {}
+    else if (c && nW >= 12 && Math.abs(c - a) < .2 && (!cut() || plan)) {}
     else if (c && nW >= 12 && Math.abs(c - a) < .2 && cyc(k)) add(50, 'info', 'scale', 'Στάσιμο βάρος, ίσως από τον κύκλο', 'Η κατακράτηση κρύβει συχνά την απώλεια λίπους. Σύγκρινε με την ίδια φάση του προηγούμενου κύκλου πριν κόψεις θερμίδες.');
     else if (c && nW >= 12 && Math.abs(c - a) < .2) add(50, 'info', 'scale', 'Στασιμότητα 2 εβδομάδων', 'Έλεγξε πρώτα λάδι, σως και σνακ που δεν μετράς. Αν είναι όλα σωστά, κόψε 100–150 kcal ή πρόσθεσε 2.000 βήματα.');
     else if (r > .3 && cut()) add(20, 'good', 'trending-down', `Σωστός ρυθμός: −${fmt(b - a, 1)} kg την εβδομάδα`, 'Είσαι στη ζώνη που χάνεις λίπος και κρατάς μυ. Μην αλλάξεις τίποτα.'); }
@@ -1706,6 +1850,7 @@ function vToday() {
     <button class="ib" data-act="shift" data-id="1" aria-label="Επόμενη ημέρα" ${isT ? 'style="visibility:hidden"' : ''}>${ic('chevron-right')}</button>
   </div>
   ${mealBar()}
+  ${isT ? calPrompt() : ''}
   ${avatarCard()}
   <div class="grid gap-4 grid-cols-1 lg:grid-cols-2 items-start">
     <div class="max-lg:contents lg:grid gap-4 min-w-0">
@@ -1732,7 +1877,7 @@ function vToday() {
         <div class="grid grid-cols-2 gap-3 mt-3">${num('kcal', 'Θερμίδες', 'kcal', fmt(t.kcal), d.kcal)}${num('prot', 'Πρωτεΐνη', 'g', fmt(t.protein), d.prot)}</div><div id="macro" class="mt-3"></div>
         <p class="lbl mt-4">${cut() ? 'Τήρηση ελλείμματος' : 'Έμεινες στον στόχο θερμίδων;'}</p><div class="seg">${seg('yes', 'Ναι', 's-ok')}${seg('no', 'Όχι', 's-warn')}${seg('binge', 'Υπερφαγία', 's-bad')}</div>
         ${(m => m.length ? `<p class="mute text-sm mt-3">Από ${m.length === 1 ? 'το γεύμα' : `τα ${m.length} γεύματα`} της λίστας: υδατάνθρακες <b class="num" style="color:var(--ink)">${fmt(sum(m.map(f => f.c)))} g</b>, λίπος <b class="num" style="color:var(--ink)">${fmt(sum(m.map(f => f.f)))} g</b>.</p>` : '')(d.foods.filter(f => f.c != null))}${d.foods.length ? `<ul class="mt-4 grid gap-1 list-none p-0 m-0">${d.foods.map((f, i) => `<li class="flex items-center gap-2 text-sm"><span class="flex-1">${esc(f.n)}</span><span class="mute num">${fmt(f.kcal)} kcal · ${fmt(f.p)} g</span><button class="ib" style="width:36px;height:36px" data-act="rmFood" data-id="${i}" aria-label="Αφαίρεση ${esc(f.n)}">${ic('x', 'width:16px')}</button></li>`).join('')}</ul>` : ''}
-        <div class="flex flex-wrap gap-2 mt-4"><button class="btn btn-s" data-act="quick">${ic('plus')}Πρόσθεσε γεύμα</button><button class="btn btn-s" data-act="go" data-id="food">${ic('chef-hat')}Συνταγές</button></div>
+        <div class="flex flex-wrap gap-2 mt-4"><button class="btn btn-s" data-act="quick">${ic('plus')}Πρόσθεσε γεύμα</button><button class="btn btn-s" data-act="go" data-id="food">${ic('chef-hat')}Συνταγές</button></div>${isT ? calLine() : ''}
       </details>
       <details class="card pan" data-pan="body" id="p-body" style="scroll-margin-top:76px" ${pan.has('body') ? 'open' : ''}><summary class="card-h">${ic('scale', 'color:var(--mute)')}<span class="flex-1">Βάρος, λίπος και μέση</span><span id="wtv" class="num text-right" style="font-size:19px"></span><span class="chev">${ic('chevron-down')}</span></summary><div class="grid grid-cols-2 gap-3 mt-3">${num('weight', 'Πρωινό βάρος', 'kg', fmt(bodyW(), 1), d.weight, 0)}${num('fat', 'Λίπος (προαιρετικά)', '%', bodyF() ? fmt(bodyF(), 1) : 'π.χ. 22', d.fat, 0)}${num('waist', 'Μέση (1 φορά την εβδ.)', 'cm', lastVal('waist', sel) ? fmt(lastVal('waist', sel), 1) : 'π.χ. 94', d.waist, 0)}<p class="mute text-xs" style="align-self:end;padding-bottom:4px">Πρωί, στο ύψος του αφαλού, αφού εκπνεύσεις και χωρίς να ρουφάς την κοιλιά.</p></div><p id="wnote" class="mute text-sm mt-3"></p></details>
       <details class="card pan" data-pan="bag" id="p-bag" style="scroll-margin-top:76px" ${pan.has('bag') ? 'open' : ''}><summary class="card-h">${ic('dumbbell', 'color:var(--move)')}<span class="flex-1">${bagOn() ? 'Σάκος και διατάσεις' : 'Διατάσεις και προπόνηση'}</span><span id="bgv" class="num text-right" style="font-size:19px"></span><span class="chev">${ic('chevron-down')}</span></summary>
@@ -1811,12 +1956,12 @@ function vTrain() {
       <p class="mute text-sm mt-2">${free.length} από τις 10 μυϊκές ομάδες είναι ξεκούραστες.${zero.length ? ` Χωρίς κανένα σετ αυτή την εβδομάδα: ${zero.map(m => MUSCLES[m]).join(', ')}.` : ''}</p>
       ${light ? `<div class="note n-warn mt-4">${ic('battery-low')}<p class="text-sm">Λόγω ύπνου ή Floor Mode, η πρόταση θα είναι ελαφρύτερη: λιγότερα σετ, 3 RIR.</p></div>` : ''}
       <button class="btn btn-p w-full mt-5" style="min-height:54px;font-size:16px" data-act="suggest">${ic('sparkles')}Πρότεινέ μου Προπόνηση Σήμερα</button><button class="btn w-full mt-2" data-act="empty">${ic('plus')}Δική μου προπόνηση</button>${fem() && !preg() ? `<button class="btn w-full mt-2" data-act="easy">${ic('feather')}Πιο ελαφριά σήμερα</button>` : ''}${preg() ? `<div class="note n-warn mt-4">${ic('stethoscope')}<p class="text-sm">Σε εγκυμοσύνη ή θηλασμό ρώτησε πρώτα τον γυναικολόγο σου ποιες ασκήσεις σου ταιριάζουν. Οι προτάσεις εδώ είναι γενικές και πιο ελαφριές.</p></div>` : ''}</section>
-      <section class="card"><h2 class="card-h">Ιστορικό</h2>${S.workouts.length ? S.workouts.slice(-8).reverse().map(w => `<details style="border-bottom:1px solid var(--line)"><summary class="flex items-center gap-2 py-3"><span class="flex-1"><span class="font-semibold text-sm block">${esc(w.title)}</span><span class="dim text-xs">${dfmt(w.date, {weekday:'short', day:'numeric', month:'short'})} · ${sum(w.items.map(i => i.sets.length))} σετ</span></span><span class="chev">${ic('chevron-down', 'width:18px')}</span></summary><div class="pb-3">${w.items.map(i => `<p class="text-sm mb-1.5"><span>${EX[i.ex].n}</span><br><span class="mute num">${perfTxt(EX[i.ex], i.sets)}</span></p>`).join('')}<button class="btn btn-s btn-d mt-1" data-act="rmWk" data-id="${w.id}">Διαγραφή</button></div></details>`).join('') : '<p class="mute text-sm mt-2">Εδώ θα εμφανίζονται οι προπονήσεις που ολοκληρώνεις.</p>'}</section></div>`;
+      ${coachList()}<section class="card"><h2 class="card-h">Ιστορικό</h2>${S.workouts.length ? S.workouts.slice(-8).reverse().map(w => `<details style="border-bottom:1px solid var(--line)"><summary class="flex items-center gap-2 py-3"><span class="flex-1"><span class="font-semibold text-sm block">${esc(w.title)}</span><span class="dim text-xs">${dfmt(w.date, {weekday:'short', day:'numeric', month:'short'})} · ${sum(w.items.map(i => i.sets.length))} σετ</span></span><span class="chev">${ic('chevron-down', 'width:18px')}</span></summary><div class="pb-3">${w.items.map(i => `<p class="text-sm mb-1.5"><span>${EX[i.ex].n}</span><br><span class="mute num">${perfTxt(EX[i.ex], i.sets)}</span></p>`).join('')}<button class="btn btn-s btn-d mt-1" data-act="rmWk" data-id="${w.id}">Διαγραφή</button></div></details>`).join('') : '<p class="mute text-sm mt-2">Εδώ θα εμφανίζονται οι προπονήσεις που ολοκληρώνεις.</p>'}</section></div>`;
   }
   const done = sum(dr.items.map(i => i.sets.filter(s => s.done).length)), all = sum(dr.items.map(i => i.sets.length));
   return `<div class="flex items-start gap-2 mb-4"><div class="flex-1"><h1 class="disp" style="font-size:32px">${esc(dr.title)}</h1><p class="mute text-sm mt-1 num">~${estMin(dr.items)} λεπτά μαζί με 4′ ζέσταμα · ${done}/${all} σετ</p></div><button class="btn btn-s btn-d" data-act="dropDraft">Ακύρωση</button></div>
   ${dr.why ? `<div class="note mb-4 n-${dr.light ? 'warn' : 'info'}">${ic('scan-search')}<div><p class="text-sm">${esc(dr.why)}</p>${done ? '' : `<button class="btn btn-s mt-3" data-act="suggest">${ic('refresh-cw')}Άλλη πρόταση</button>`}</div></div>` : ''}
-  ${dr.items.length ? `<section class="card mb-4" style="padding:14px 16px"><p class="text-sm font-semibold flex items-center gap-2">${ic('timer', 'width:17px;height:17px;color:var(--sleep)')}Διάλειμμα ανάμεσα στα σετ</p><div class="seg mt-2" style="max-width:420px">${[[0, 'Αυτόματα'], [60, '60″'], [90, '90″'], [120, '120″']].map(([v, n]) => `<button data-act="rest" data-id="${v}" aria-pressed="${T().rest === v}">${n}</button>`).join('')}</div><p class="mute text-xs mt-2">Ξεκινά μόνο του όταν τσεκάρεις ένα σετ και δονεί στο τέλος. Κράτα την εφαρμογή ανοιχτή στην οθόνη.</p></section>` : ''}
+  ${dr.items.length ? `<section class="card mb-4" style="padding:14px 16px"><p class="text-sm font-semibold flex items-center gap-2">${ic('timer', 'width:17px;height:17px;color:var(--sleep)')}Διάλειμμα ανάμεσα στα σετ</p><div class="seg mt-2" style="max-width:420px">${[[0, 'Αυτόματα'], [60, '60″'], [90, '90″'], [120, '120″']].map(([v, n]) => `<button data-act="rest" data-id="${v}" aria-pressed="${T().rest === v}">${n}</button>`).join('')}</div><p class="mute text-xs mt-2">Ξεκινά μόνο του όταν τσεκάρεις ένα σετ και δονεί στο τέλος. Κράτα την εφαρμογή ανοιχτή στην οθόνη.</p>${dr.items.some(i => EX[i.ex].eq === 'db' || EX[i.ex].kind === 'plus') ? `<p class="text-sm font-semibold flex items-center gap-2 mt-4 pt-3" style="border-top:1px solid var(--line)">${ic('dumbbell', 'width:17px;height:17px;color:var(--ok)')}Κάθε πόσα κιλά ανεβαίνουν οι αλτήρες σου;</p><div class="seg mt-2" style="max-width:420px">${[[0, 'Αυτόματα'], [1, '1 kg'], [2, '2 kg'], [2.5, '2,5 kg']].map(([v, n]) => `<button data-act="kgStep" data-id="${v}" aria-pressed="${T().kgStep === v}">${n}</button>`).join('')}</div>` : ''}</section>` : ''}
   <div class="grid gap-4 lg:grid-cols-2 items-start">${dr.items.map((it, i) => exCard(it, i)).join('')}</div>
   <div class="grid gap-3 mt-4" style="max-width:560px;margin-left:auto;margin-right:auto"><button class="btn" data-act="pick" data-id="">${ic('plus')}Προσθήκη άσκησης</button>
     <label class="flex items-center gap-3 text-sm mute"><span class="flex-1">Ημερομηνία προπόνησης</span><input type="date" class="in" style="width:auto" max="${today()}" value="${dr.date}" data-in="wdate"></label>
@@ -1826,9 +1971,9 @@ function exCard(it, i) {
   const e = EX[it.ex], load = e.kind === 'load' || e.kind === 'plus', h2 = e.kind === 'time' ? 'δευτ.' : e.kind === 'bag' ? 'λεπτά' : 'επαν.', v = x => x == null ? '' : String(x).replace('.', ',');
   const inp = (s, j, k, lab, off) => off ? '<span class="dim text-center">—</span>' : `<input class="in" inputmode="decimal" data-in="set" data-i="${i}" data-j="${j}" data-k="${k}" value="${v(s[k])}" aria-label="${lab}, σετ ${j + 1}">`;
   return `<section class="card" style="padding:16px"><div class="flex items-start gap-2"><div class="flex-1 min-w-0"><h2 class="disp" style="font-size:21px">${e.n}</h2><p class="text-sm mt-1" style="color:#6ee7b7">${esc(it.target)}</p>${(r => r ? `<p class="mute text-xs mt-1 flex items-center gap-1.5">${ic('trophy', 'width:13px;height:13px;color:var(--warn)')}Ρεκόρ: ${recTxt(e, r)}</p>` : '')(e.kind === 'bag' ? null : recOf(it.ex))}</div><button class="ib" data-act="pick" data-id="${i}" aria-label="Αλλαγή άσκησης: ${e.n}">${ic('repeat')}</button><button class="ib" data-act="rmEx" data-id="${i}" aria-label="Αφαίρεση άσκησης: ${e.n}">${ic('trash-2')}</button></div>
-    <p class="mute text-sm mt-1.5">${e.tip}</p>${it.note ? `<p class="text-sm mt-1.5" style="color:#cbd5e1">${esc(it.note)}</p>` : ''}
+    <p class="mute text-sm mt-1.5">${e.tip}</p>${e.kind === 'bag' ? it.note ? `<p class="text-sm mt-1.5" style="color:#cbd5e1">${esc(it.note)}</p>` : '' : coachHTML(it, i, S.draft.light)}
     <div class="grid gap-2 mt-3"><div class="setrow dim text-xs text-center"><span></span><span>${load ? (e.kind === 'plus' ? '+kg' : e.c === 2 ? 'kg ανά αλτήρα' : 'kg') : ''}</span><span>${h2}${e.uni ? '/πλευρά' : ''}</span><span>RIR</span><span></span></div>
-    ${it.sets.map((s, j) => `<div class="setrow ${s.done ? 'done' : ''}"><span class="mute num text-sm text-center">${j + 1}</span>${inp(s, j, 'kg', 'Κιλά', !load)}${inp(s, j, 'reps', h2)}${inp(s, j, 'rir', 'RIR', e.kind === 'bag')}<button class="chk" data-act="chk" data-i="${i}" data-j="${j}" aria-pressed="${s.done}" aria-label="Ολοκλήρωση σετ ${j + 1}">${ic('check')}</button></div>`).join('')}</div>
+    ${it.sets.map((s, j) => `<div class="setrow ${s.done ? 'done' : ''}"><span class="mute num text-sm text-center">${j + 1}</span>${inp(s, j, 'kg', 'Κιλά', !load)}${inp(s, j, 'reps', h2)}${inp(s, j, 'rir', 'RIR', e.kind === 'bag')}<button class="chk" data-act="chk" data-i="${i}" data-j="${j}" aria-pressed="${s.done}" aria-label="Ολοκλήρωση σετ ${j + 1}">${ic('check')}</button></div>`).join('')}</div>${setHint(it, i, S.draft.light)}
     <div class="flex gap-2 mt-3"><button class="btn btn-s flex-1" data-act="addSet" data-id="${i}">${ic('plus')}Σετ</button><button class="btn btn-s flex-1" data-act="rmSet" data-id="${i}" ${it.sets.length < 2 ? 'disabled style="opacity:.4"' : ''}>${ic('minus')}Σετ</button></div></section>`;
 }
 function pickSheet(idx) {
@@ -1851,7 +1996,7 @@ function finish() {
   const o = document.createElement('div'); o.className = 'upg'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Muscle Upgraded');
   const line = (c, t) => `<span class="chip" style="white-space:normal"><span class="dot" style="background:${c}"></span>${t}</span>`;
   o.innerHTML = `<h2 class="disp">${hit.length ? 'Muscle Upgraded!' : 'Έγινε!'}</h2><div class="flex gap-4" style="width:min(270px,64vw)"><div class="flex-1 min-w-0">${bodySVG('front', after, {static:1, hit})}</div><div class="flex-1 min-w-0">${bodySVG('back', after, {static:1, hit})}</div></div>
-    <p class="disp num" style="font-size:26px">+${fmt(sum(hit.map(m => after[m].xp - before[m].xp)))} XP</p><div class="flex flex-wrap justify-center gap-2" style="max-width:460px">${gains.map(a => line('#5eead4', `${a.s} +${a1[a.k] - a0[a.k]}`)).join('')}${ups.map(m => line('#10b981', `${MUSCLES[m]}: Upgraded`)).join('')}${lv.map(m => line('#8b9cf9', `${MUSCLES[m]}: Level ${after[m].lvl}`)).join('')}${pr.map(x => line('#f59e0b', `Ρεκόρ: ${EX[x].n.replace(/ \(.*/, '')}, ${recTxt(EX[x], recOf(x))}`)).join('')}${!ups.length && !lv.length && !pr.length ? hit.map(m => line(stateOf(after[m].sets).c, `${MUSCLES[m]}: ${fmt(after[m].sets, 1)} σετ`)).join('') : ''}</div><button class="btn btn-p" data-act="closeUpg" style="min-width:200px">Δες το σώμα σου</button>`;
+    <p class="disp num" style="font-size:26px">+${fmt(sum(hit.map(m => after[m].xp - before[m].xp)))} XP</p><div class="flex flex-wrap justify-center gap-2" style="max-width:460px">${gains.map(a => line('#5eead4', `${a.s} +${a1[a.k] - a0[a.k]}`)).join('')}${ups.map(m => line('#10b981', `${MUSCLES[m]}: Upgraded`)).join('')}${lv.map(m => line('#8b9cf9', `${MUSCLES[m]}: Level ${after[m].lvl}`)).join('')}${[...new Set(items.map(i => i.ex))].filter(x => (coach(x, false) || {}).tr === 'up').slice(0, 2).map(x => line('#34d399', `Επόμενη φορά: ${EX[x].n.replace(/ \(.*/, '')}, ${sayKg(EX[x], coach(x, false).kg)}`)).join('')}${pr.map(x => line('#f59e0b', `Ρεκόρ: ${EX[x].n.replace(/ \(.*/, '')}, ${recTxt(EX[x], recOf(x))}`)).join('')}${!ups.length && !lv.length && !pr.length ? hit.map(m => line(stateOf(after[m].sets).c, `${MUSCLES[m]}: ${fmt(after[m].sets, 1)} σετ`)).join('') : ''}</div><button class="btn btn-p" data-act="closeUpg" style="min-width:200px">Δες το σώμα σου</button>`;
   document.body.appendChild(o); $('button', o).focus(); if (navigator.vibrate) navigator.vibrate([60, 50, 120]);
 }
 let tmr = null, tEnd = 0, wake = null;
@@ -2083,7 +2228,7 @@ function reviewOf(p) {
   if (tr >= t.perWeek) good.push([88, 'dumbbell', `${one(tr, 'ημέρα', 'ημέρες')} προπόνησης, όσες είχες στόχο${tr > t.perWeek ? ' και παραπάνω' : ''}`]);
   else bad.push([1 - tr / t.perWeek, 'dumbbell', tr ? `${tr} από ${t.perWeek} προπονήσεις` : 'Καμία προπόνηση']);
   const w1 = ma7(ks[6]), w0 = ma7(q[6]), r = w1 && w0 ? (w0 - w1) / w0 * 100 : null, lose = cut() && t.goalWeight < (w1 || t.weight);
-  if (r != null && lose) { if (r > 1.1) bad.push([.9, 'trending-down', `Έχασες ${fmt(w0 - w1, 1)} kg, πάνω από 1% του βάρους. Πρόσθεσε 150–250 kcal την ημέρα`]); else if (r >= .2) good.push([86, 'trending-down', `Μέσο βάρος −${fmt(w0 - w1, 1)} kg, σωστός ρυθμός`]); }
+  if (r != null && lose) { if (r > 1.1) bad.push([.9, 'trending-down', `Έχασες ${fmt(w0 - w1, 1)} kg, πάνω από 1% του βάρους${calPlan().st === 'ready' ? '' : '. Πρόσθεσε 150–250 kcal την ημέρα'}`]); else if (r >= .2) good.push([86, 'trending-down', `Μέσο βάρος −${fmt(w0 - w1, 1)} kg, σωστός ρυθμός`]); }
   const wt = waistTrend(ks[6]); if (wt && wt.dw <= -1 && wt.b >= p) good.push([92, 'ruler', wt.stall ? `Η μέση έπεσε ${fmt(-wt.dw, 1)} cm, παρότι η ζυγαριά δεν κουνήθηκε` : `Μέση −${fmt(-wt.dw, 1)} cm από τις ${dfmt(wt.a)}`]);
   for (const [k, w, f, tx] of [['sleep', 'moon', 'sleepH', v => `μέσος όρος ${hm(v)}`], ['prot', 'beef', 'prot', v => `μέσος όρος ${fmt(v)} g`], ['steps', 'footprints', 'steps', v => `μέσος όρος ${fmt(Math.round(v / 100) * 100)}`], ['def', 'utensils', null, null]]) {
     const c = n(k), G = GOALS[k], a = f && av(f), logged = ks.filter(j => f ? day(j)[f] != null : day(j).deficit).length, up = had ? c - G.cnt(q) : 0; if (logged < 3) continue;
@@ -2092,7 +2237,7 @@ function reviewOf(p) {
   }
   const logged = ks.filter(hasDay).length; if (logged >= 6) good.push([60, 'clipboard-list', `Κατέγραψες ${logged} από τις 7 ημέρες`]);
   if (!good.length) good.push([1, 'clipboard-list', `Κατέγραψες ${logged} ημέρες, και αυτό είναι η βάση για όλα τα άλλα`]);
-  if (ks.filter(k => day(k).deficit === 'binge').length >= 2) bad.push([.95, 'heart', 'Δύο ή περισσότερες υπερφαγίες. Μήπως το έλλειμμα είναι πολύ μεγάλο; Δοκίμασε +200 kcal']);
+  if (ks.filter(k => day(k).deficit === 'binge').length >= 2) bad.push([.95, 'heart', 'Δύο ή περισσότερες υπερφαγίες. Μήπως το έλλειμμα είναι πολύ μεγάλο;']);
   const by = (a, b) => b[0] - a[0]; return {ks, good:good.sort(by).slice(0, 4), bad:bad.sort(by).slice(0, 2), goal:S.goals[p]};
 }
 function reviewBody() {
@@ -2102,6 +2247,7 @@ function reviewBody() {
   return `<p class="mute text-sm">${dfmt(p)} έως ${dfmt(r.ks[6])}</p>
     ${g ? `<div class="note ${c >= g.n ? 'n-good' : 'n-info'} mt-4">${ic(c >= g.n ? 'circle-check' : 'target')}<div><p class="font-bold">${c >= g.n ? 'Έπιασες τον στόχο σου' : 'Ο στόχος δεν βγήκε ολόκληρος'}</p><p class="mute text-sm">${GOALS[g.k].t(g.n)}: ${c} από ${g.n}.</p></div></div>` : ''}
     <h3 class="font-bold mt-5">Τι πήγε καλά</h3>${li(r.good, '#34d399')}${r.bad.length ? `<h3 class="font-bold mt-5">Τι θέλει προσοχή</h3>${li(r.bad, 'var(--warn)')}` : ''}
+    ${(c => c.st === 'ready' ? `<h3 class="font-bold mt-5">Θερμίδες</h3><p class="mute text-sm mt-1">${calAsk(c) ? `Πρόταση: από ${fmt(c.cur)} σε ${fmt(c.to)} kcal την ημέρα.` : `${c.due ? c.title : 'Ο στόχος μένει'}: ${fmt(c.cur)} kcal την ημέρα.`}</p><button class="btn btn-s mt-2" data-act="cal">Δες γιατί</button>` : '')(calPlan())}
     <div class="note mt-5" style="display:block">${goalHTML()}<button class="btn btn-s mt-3" data-act="goalNext">Θέλω άλλον στόχο</button></div>`;
 }
 function exSection() {
@@ -2154,7 +2300,7 @@ function vStats() {
   const c = (n, v, u, sub, ok) => `<div class="card" style="padding:15px"><p class="mute text-sm">${n}</p><p class="disp num mt-1.5" style="font-size:31px">${v}<span class="mute" style="font-size:17px"> ${u}</span></p><p class="text-xs mt-1.5 flex items-center gap-1.5" style="color:${ok == null ? 'var(--mute)' : ok ? '#6ee7b7' : '#fda4af'}">${ok == null ? '' : ic(ok ? 'circle-check' : 'circle-x', 'width:14px;height:14px;flex:none')}${sub}</p></div>`;
   const cmp = (ok, n) => n ? ok / n >= .6 : null;
   const rv = revReady(monday(today()));
-  return head + `<section class="card mb-5" id="revcard"><div class="flex items-center gap-3">${ic('calendar-check', 'width:24px;height:24px;flex:none;color:#67e8f9')}<div class="flex-1 min-w-0"><h2 class="font-bold">Εβδομαδιαία ανασκόπηση</h2><p class="mute text-sm">${rv ? 'Τι πήγε καλά και ο στόχος αυτής της εβδομάδας.' : 'Βγαίνει κάθε Δευτέρα, με 3 ημέρες καταγραφών και πάνω.'}</p></div>${rv ? '<button class="btn btn-s" data-act="review">Δες την</button>' : ''}</div></section><h2 class="card-h mb-3">Επιτεύγματα και αστοχίες</h2><div class="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-5">
+  return head + `<section class="card mb-5" id="revcard"><div class="flex items-center gap-3">${ic('calendar-check', 'width:24px;height:24px;flex:none;color:#67e8f9')}<div class="flex-1 min-w-0"><h2 class="font-bold">Εβδομαδιαία ανασκόπηση</h2><p class="mute text-sm">${rv ? 'Τι πήγε καλά και ο στόχος αυτής της εβδομάδας.' : 'Βγαίνει κάθε Δευτέρα, με 3 ημέρες καταγραφών και πάνω.'}</p></div>${rv ? '<button class="btn btn-s" data-act="review">Δες την</button>' : ''}</div></section>${calCard()}<h2 class="card-h mb-3">Επιτεύγματα και αστοχίες</h2><div class="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-5">
     ${c('Στόχος πρωτεΐνης', pOK, `/ ${pd.length} ημ.`, `${pd.length - pOK} ημέρες εκτός στόχου`, cmp(pOK, pd.length))}${c('Ύπνος πάνω από 7 ώρες', sOK, `/ ${sd.length} ημ.`, `${sd.length - sOK} νύχτες πιο λίγο`, cmp(sOK, sd.length))}
     ${c(cut() ? 'Τήρηση ελλείμματος' : 'Στόχος θερμίδων', dOK, `/ ${def.length} ημ.`, `${def.filter(d => d.deficit === 'binge').length} υπερφαγίες`, cmp(dOK, def.length))}${c('Προπονήσεις', wn, plan ? `/ ${plan}` : '', miss ? (miss === 1 ? 'Χάθηκε 1' : `Χάθηκαν ${miss}`) : 'Καμία χαμένη', plan ? miss <= plan * .25 : null)}
     ${bagOn() ? c('Χρόνος στον σάκο', fmt(bag), 'λεπτά', bag ? `~${fmt(Math.round(sum(ks.map(bagKcal)) / 10) * 10)} kcal` : 'Καμία καταγραφή', bag ? true : null) : (l => c('Βήματα την ημέρα', l.length ? fmt(Math.round(avg(l) / 100) * 100) : '—', '', `Στόχος ${fmt(t.steps)}`, l.length ? avg(l) >= t.steps * .9 : null))(D.map(d => d.steps).filter(x => x != null))}${c('Μεταβολή βάρους', dw == null ? '—' : (dw > 0 ? '+' : dw < 0 ? '−' : '') + fmt(Math.abs(dw), 1), 'kg', dw == null ? 'Χρειάζονται 2 ζυγίσεις' : `Απέχεις ${fmt(Math.abs(w1 - t.goalWeight), 1)} kg από τον στόχο`, wGood)}</div>
@@ -2354,7 +2500,7 @@ function vHorm() {
 }
 
 /* ═════════════ 15. ΡΥΘΜΙΣΕΙΣ, IMPORT / EXPORT ═════════════ */
-const VER = '5.0';
+const VER = '5.1';
 function settingsSheet() {
   const t = {...T(), weight:bodyW()}, f = (k, n, u, int) => `<label class="fld"><span class="lbl">${n}</span><input class="in" inputmode="${int ? 'numeric' : 'decimal'}" name="${k}" value="${String(t[k]).replace('.', ',')}" ${k === 'protein' && t.protAuto ? 'disabled style="opacity:.6"' : ''} style="padding-right:46px"><span class="unit">${u}</span></label>`;
   sheet('Ρυθμίσεις', `<form id="sf" data-form="settings"><p class="lbl">Φύλο</p><div class="seg mb-3" id="sexseg">${[['m', 'Άνδρας'], ['f', 'Γυναίκα']].map(([k, n]) => `<button type="button" data-act="sex" data-id="${k}" aria-pressed="${t.sex === k}">${n}</button>`).join('')}</div>${t.sex === 'f' ? `<button type="button" class="btn w-full mb-3" data-act="wom">${ic('calendar-heart')}Στόχος, προπόνηση και κύκλος</button>` : '<p id="womhint" class="mute text-sm mb-3" hidden>Μετά την Αποθήκευση θα σε ρωτήσω για στόχο, προπόνηση και κύκλο.</p>'}<div class="grid grid-cols-2 gap-3">${f('height', 'Ύψος', 'cm', 1)}${f('weight', 'Τωρινό βάρος', 'kg')}<label class="fld"><span class="lbl">Λίπος (προαιρετικά)</span><input class="in" inputmode="decimal" name="bodyFat" placeholder="π.χ. 22" value="${bodyF() ? String(bodyF()).replace('.', ',') : ''}" style="padding-right:46px"><span class="unit">%</span></label>${f('goalWeight', 'Στόχος βάρους', 'kg')}${f('kcal', 'Θερμίδες / ημέρα', 'kcal', 1)}${f('protein', 'Πρωτεΐνη / ημέρα', 'g', 1)}${f('sleep', 'Στόχος ύπνου', 'ώρες')}${f('steps', 'Βήματα / ημέρα', '', 1)}${f('perWeek', 'Προπονήσεις / εβδ.', '', 1)}</div>
@@ -2568,6 +2714,11 @@ const ACT = {
     if (cnt() === qs.length && n0 < qs.length) { hEdit = false; render(true); toast('Έτοιμη η εκτίμηση της ημέρας.'); return; }
     refresh(); const b = $(`[data-act=hq][data-id=${d.id}][data-v="${d.v}"]`); b && b.focus({preventScroll:true}); if (!was && hDone(h)) toast('Βγήκε η πρώτη εκτίμηση. Συνέχισε για πιο σταθερή.');
   },
+  cal() { sheet('Οι θερμίδες σου', calBody(calPlan())); }, calYes(d) { calSet(+d.id); }, calNo() { calSet(T().kcal); },
+  setKg(d) { for (const s of S.draft.items[+d.i].sets) if (!s.done) s.kg = +d.v; save(); refresh(); },
+  goEx(d) { if (S.draft) return; S.draft = {title:'Δική μου προπόνηση', light:false, why:'', date:today(), items:[mkItem(d.id, 3, false)]}; save(); render(true); },
+  /* Αλλάζει μόνο όσα σετ έχουν ακόμη την παλιά πρόταση */
+  kgStep(d) { const its = S.draft ? S.draft.items : [], old = its.map(i => coach(i.ex, S.draft.light)); T().kgStep = +d.id; its.forEach((it, n) => { const o = old[n], p = coach(it.ex, S.draft.light); if (p) it.sets.forEach((s, j) => { if (!s.done && s.kg === o.kg && s.reps === repAt(o, j)) { s.kg = p.kg; s.reps = repAt(p, j); } }); }); save(); refresh(); },
   rest(d) { T().rest = +d.id; save(); document.querySelectorAll('[data-act=rest]').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === d.id)); },
   review() { const m = monday(today()); if (revReady(m) && S.revSeen !== m) { S.revSeen = m; save(); } sheet('Η εβδομάδα σου', reviewBody()); remTick(); },
   goalNext() { const m = monday(today()), l = goalRank(m), i = l.findIndex(g => g.k === S.goals[m].k), {k, n} = l[(i + 1) % l.length]; S.goals[m] = {k, n}; save(); refresh(); const y = $('.sheet').scrollTop; sheet('Η εβδομάδα σου', reviewBody()); $('.sheet').style.animation = 'none'; $('.sheet').scrollTop = y; $('[data-act=goalNext]').focus({preventScroll:true}); },
