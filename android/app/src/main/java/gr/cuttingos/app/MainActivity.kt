@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
+import android.provider.Settings
 import android.view.ViewGroup
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
@@ -54,6 +55,7 @@ class MainActivity : ComponentActivity() {
     private var photo: Uri? = null
     private var camera: PermissionRequest? = null
     private var saveText: String? = null
+    private var go: String? = null   // ποια ειδοποίηση πατήθηκε, μέχρι να είναι έτοιμη η σελίδα
 
     private val pick = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val shot = photo.also { photo = null }
@@ -62,6 +64,11 @@ class MainActivity : ComponentActivity() {
     }
     private val askCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         camera?.run { if (ok) grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) else deny() }; camera = null
+    }
+    private val askNote = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        // Αν το Android δεν ξαναρωτά, η άδεια δίνεται μόνο από τις ρυθμίσεις
+        if (!ok && Build.VERSION.SDK_INT >= 33 && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) noteSettings()
+        remStatus()
     }
     private val askSteps = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askHealth() }
     private val askHC = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { sync(7, true) }
@@ -107,8 +114,23 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this) {
             web.evaluateJavascript("window.cosBack ? cosBack() : false") { if (it != "true") moveTaskToBack(true) }
         }
+        if (state == null) take(intent)
         web.loadUrl(HOME)
     }
+
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); take(i); deliver() }
+
+    private fun take(i: Intent?) {
+        if (i == null || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        go = i.getStringExtra("go")?.takeIf { it in Reminders.IDS && it != "test" } ?: go
+        i.removeExtra("go")
+    }
+
+    private fun deliver() { val id = go ?: return; if (reply != null) { go = null; send(JSONObject().put("t", "go").put("id", id)) } }
+
+    private fun remStatus() = send(JSONObject().put("t", "rem").put("ok", Reminders.allowed(this)))
+
+    private fun noteSettings() = open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
 
     override fun onDestroy() { web.destroy(); super.onDestroy() }
 
@@ -119,6 +141,15 @@ class MainActivity : ComponentActivity() {
             "sync" -> sync(m.optInt("days", 7), m.optBoolean("asked"))
             "ask" ->
                 if (Build.VERSION.SDK_INT >= 29) askSteps.launch(Manifest.permission.ACTIVITY_RECOGNITION) else askHealth()
+            "rem" -> { Reminders.update(this, m); remStatus(); deliver() }
+            "remAsk" -> when {
+                Reminders.allowed(this) -> remStatus()
+                Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED ->
+                    askNote.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else -> noteSettings()
+            }
+            "remTest" -> Reminders.later(this, "test", 10_000)
+            "appInfo" -> open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
             "open" -> open(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS))
             "install" -> open(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${Health.PROVIDER}")))
             "save" -> { saveText = m.optString("text"); runCatching { create.launch(m.optString("name", "cutting-os.json")) }.onFailure { saveText = null; send(JSONObject().put("t", "saved").put("ok", false)) } }

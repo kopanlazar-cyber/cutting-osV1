@@ -609,10 +609,10 @@ const TIPS = {
 
 /* ═════════════ 3. ΚΑΤΑΣΤΑΣΗ & ΑΠΟΘΗΚΕΥΣΗ ═════════════ */
 const LS = 'cutting_os_v1', LSB = 'cutting_os_before_demo';
-const DEF = {height:178, weight:85, goalWeight:78, kcal:2100, protein:170, protAuto:true, sleep:7.5, steps:8000, perWeek:3, sex:'m', bodyFat:null, set:false, rem:true, remSleep:'07:00', remSteps:'20:00', remV:2, rest:0, kgStep:0,
+const DEF = {height:178, weight:85, goalWeight:78, kcal:2100, protein:170, protAuto:true, sleep:7.5, steps:8000, perWeek:3, sex:'m', bodyFat:null, set:false, rem:true, remSleep:'07:00', remSteps:'20:00', remWalk:'18:30', nSleep:true, nWalk:true, nEve:true, remV:2, rest:0, kgStep:0,
   wom:false, goal:null, place:'home', eqp:['db'], cyc:null, cycWhy:null, cycLen:28, feel:[]};
 /* Επιτρεπτές ώρες υπενθύμισης: ο ύπνος το πρωί, τα βήματα το βράδυ */
-const REMR = {remSleep:['04:00', '13:30'], remSteps:['17:00', '23:30']};
+const REMR = {remSleep:['04:00', '13:30'], remSteps:['17:00', '23:30'], remWalk:['12:00', '22:00']};
 const remOK = (k, v) => /^\d\d:\d\d$/.test(v) && v >= REMR[k][0] && v <= REMR[k][1];
 const GK = ['log', 'train', 'sleep', 'prot', 'steps', 'def'];   // είδη εβδομαδιαίου στόχου
 const blank = () => ({v:1, demo:false, settings:{...DEF}, days:{}, workouts:[], draft:null, mode:null, goals:{}, revSeen:null, duel:duel0()});
@@ -636,7 +636,7 @@ function clean(raw) {
   o.settings.protAuto = s.protAuto !== false; o.settings.set = !!s.set; o.settings.sex = s.sex === 'f' ? 'f' : 'm'; o.settings.bodyFat = numOr(s.bodyFat, 3, 70);
   const oneOf = (v, l) => l.includes(v) ? v : null, some = (v, l) => Array.isArray(v) ? l.filter(x => v.includes(x)) : null;
   Object.assign(o.settings, {wom:!!s.wom, goal:oneOf(s.goal, ['lose', 'tone', 'muscle', 'energy']), place:s.place === 'gym' ? 'gym' : 'home', eqp:some(s.eqp, ['db', 'bar', 'pul', 'bag']) || ['db'], cyc:oneOf(s.cyc, ['reg', 'irr', 'none']), cycWhy:oneOf(s.cycWhy, ['contra', 'preg', 'bf', 'meno', 'other']), cycLen:numOr(s.cycLen, 21, 40) ?? 28, feel:some(s.feel, ['energy', 'hunger', 'sleep', 'mood', 'water']) || []});
-  o.settings.rem = s.rem !== false; o.settings.rest = [60, 90, 120].includes(s.rest) ? s.rest : 0; o.settings.kgStep = [1, 2, 2.5].includes(s.kgStep) ? s.kgStep : 0; for (const k in REMR) o.settings[k] = remOK(k, s[k]) ? s[k] : DEF[k];
+  o.settings.rem = s.rem !== false; for (const k of ['nSleep', 'nWalk', 'nEve']) o.settings[k] = s[k] !== false; o.settings.rest = [60, 90, 120].includes(s.rest) ? s.rest : 0; o.settings.kgStep = [1, 2, 2.5].includes(s.kgStep) ? s.kgStep : 0; for (const k in REMR) o.settings[k] = remOK(k, s[k]) ? s[k] : DEF[k];
   if (s.remV !== 2 && !(o.settings.remSteps >= '20:00' && o.settings.remSteps < '21:00')) o.settings.remSteps = '20:00';   // έως την 4.5 η βραδινή ήταν στις 21:00 και μόνο για τα βήματα
   if (raw.days && typeof raw.days === 'object') for (const k of Object.keys(raw.days)) if (validKey(k)) { const d = cleanDay(raw.days[k]); if (d) o.days[k] = d; }
   if (Array.isArray(raw.workouts)) o.workouts = raw.workouts.map(cleanWk).filter(Boolean).sort((a, b) => a.ts - b.ts);
@@ -679,7 +679,7 @@ const uid = () => 'w' + Date.now().toString(36) + Math.random().toString(36).sli
 let S; try { S = clean(JSON.parse(store.get(LS) || 'null')); } catch { S = blank(); }
 let tab = 'today', sel = today(), lastToday = sel, period = 'month', recipeCat = 'all', tipTab = 'smart';
 let wkIdx = null;
-function save() { wkIdx = null; attC = null; if (!store.set(LS, JSON.stringify(S))) banner(); header(); }
+function save() { wkIdx = null; attC = null; if (!store.set(LS, JSON.stringify(S))) banner(); header(); naRem(); }
 const day = k => S.days[k] || {foods:[]};
 const edit = k => S.days[k] || (S.days[k] = cleanDay({}));
 const wks = k => { if (!wkIdx) { wkIdx = {}; for (const w of S.workouts) (wkIdx[w.date] = wkIdx[w.date] || []).push(w); } return wkIdx[k] || []; };
@@ -1634,7 +1634,7 @@ function duelFight(a, b, me) {
 let duelT = 0, duelSkip = null;
 /* ── Κάμερα ── */
 let camS = null, camN = 0, camLook = null;   // camLook: τι ψάχνει η κάμερα σε κάθε καρέ, true όταν το βρήκε
-function stopCam() { camN++; if (camS) { camS.getTracks().forEach(t => t.stop()); camS = null; } }
+function stopCam() { camN++; if (phTmr) { clearInterval(phTmr); phTmr = 0; const c = $('#phcount'), b = $('#phsnap'); if (c) c.textContent = ''; if (b) { b.innerHTML = `${ic('camera')}Λήψη`; icons(); } } if (camS) { camS.getTracks().forEach(t => t.stop()); camS = null; } }
 function readQR(src, w, h, size) {
   const c = readQR.c || (readQR.c = document.createElement('canvas')), k = Math.min(1, size / Math.max(w, h)); c.width = Math.round(w * k); c.height = Math.round(h * k);
   const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(src, 0, 0, c.width, c.height); const r = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height, {inversionAttempts:'dontInvert'}); return r && r.data;
@@ -1827,7 +1827,7 @@ function sheet(title, html) {
   $('#modal').innerHTML = `<div class="sheet-bg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="flex items-start gap-3 mb-4"><h2 class="disp flex-1" style="font-size:26px;padding-top:7px">${esc(title)}</h2><button class="ib" data-act="close" aria-label="Κλείσιμο">${ic('x')}</button></div>${html}</div></div>`;
   document.body.style.overflow = 'hidden'; icons(); $('#modal [data-act=close]').focus();
 }
-function closeSheet() { stopCam(); $('#modal').innerHTML = ''; document.body.style.overflow = ''; if (opener && opener.isConnected) opener.focus({preventScroll:true}); opener = null; }
+function closeSheet() { stopCam(); phSeq++; phFree(); phNew = phA = phB = null; $('#modal').innerHTML = ''; document.body.style.overflow = ''; if (opener && opener.isConnected) opener.focus({preventScroll:true}); opener = null; }
 let askCb = null;
 function ask(title, text, label, cb, danger) { askCb = cb; sheet(title, `<p class="mute">${text}</p><div class="flex gap-2 mt-6"><button class="btn flex-1" data-act="close">Άκυρο</button><button class="btn flex-1 ${danger ? 'btn-d' : 'btn-p'}" data-act="askYes">${label}</button></div>`); }
 let undoCb = null;
@@ -2292,7 +2292,7 @@ function rangeKeys() {
 function vStats() {
   const ks = rangeKeys(), t = T();
   const head = H('Στατιστικά') + `<div class="seg mb-4" style="max-width:440px" role="group" aria-label="Χρονική περίοδος">${Object.entries(PER).map(([k, v]) => `<button data-act="period" data-id="${k}" aria-pressed="${period === k}">${v[1]}</button>`).join('')}</div>`;
-  if (!ks.length) return head + `<div class="card text-center" style="padding:40px 20px"><p class="disp" style="font-size:24px">Δεν υπάρχουν ακόμη καταγραφές</p><p class="mute text-sm mt-2">Κατέγραψε την πρώτη σου μέρα ή φόρτωσε τα demo δεδομένα.</p><div class="flex flex-wrap justify-center gap-2 mt-5"><button class="btn btn-p" data-act="go" data-id="today">Καταγραφή σήμερα</button><button class="btn" data-act="demo">Φόρτωση demo</button></div></div>`;
+  if (!ks.length) return head + `<div class="card text-center" style="padding:40px 20px"><p class="disp" style="font-size:24px">Δεν υπάρχουν ακόμη καταγραφές</p><p class="mute text-sm mt-2">Κατέγραψε την πρώτη σου μέρα ή φόρτωσε τα demo δεδομένα.</p><div class="flex flex-wrap justify-center gap-2 mt-5"><button class="btn btn-p" data-act="go" data-id="today">Καταγραφή σήμερα</button><button class="btn" data-act="demo">Φόρτωση demo</button></div></div>` + photoCard();
   const D = ks.map(day), pd = ks.filter(k => day(k).prot != null && (k !== today() || day(k).prot >= t.protein * .95)).map(day), pOK = pd.filter(d => d.prot >= t.protein * .95).length, sd = D.filter(d => d.sleepH != null), sOK = sd.filter(d => d.sleepH > 7).length;
   const def = D.filter(d => d.deficit), dOK = def.filter(d => d.deficit === 'yes').length, wn = S.workouts.filter(w => w.date >= ks[0]).length, plan = Math.floor(t.perWeek * ks.length / 7), miss = Math.max(0, plan - wn), bag = sum(ks.map(bagMin));
   const W = ks.filter(k => day(k).weight), w0 = W.length ? (W.length > 7 ? avg(W.slice(0, 3).map(k => day(k).weight)) : day(W[0]).weight) : null, w1 = W.length ? (W.length > 7 ? avg(W.slice(-3).map(k => day(k).weight)) : day(W[W.length - 1]).weight) : null, dw = W.length > 1 ? w1 - w0 : null;
@@ -2307,6 +2307,7 @@ function vStats() {
   <div class="grid gap-4 lg:grid-cols-2"><section class="card"><h2 class="card-h">Βάρος</h2><p class="mute text-sm mt-1" id="wcap"></p><div class="mt-3" style="height:260px;position:relative"><canvas id="cW" role="img" aria-label="Καμπύλη βάρους με κινητό μέσο όρο 7 ημερών"></canvas></div></section>
     <section class="card"><h2 class="card-h">Ύπνος και τήρηση διατροφής</h2><p class="mute text-sm mt-1" id="scap"></p><div class="mt-3" style="height:260px;position:relative"><canvas id="cS" role="img" aria-label="Συσχέτιση ωρών ύπνου με σκορ διατροφής"></canvas></div></section></div>
   <div class="grid lg:grid-cols-2 items-start" style="column-gap:16px"><div class="min-w-0">${exSection()}</div><div class="min-w-0">${waistSection()}</div></div>
+  ${photoCard()}
   ${radarCmpHTML()}
   <section class="card mt-4"><h2 class="card-h">Συνέπεια έτους</h2><p class="mute text-sm mt-1" id="hcap">Πάτησε μια ημέρα για λεπτομέρειες.</p>${heat()}</section>
   <details class="card mt-4"><summary class="flex items-center gap-2 font-semibold">${ic('table', 'width:18px')}<span class="flex-1">Πίνακας ημερών</span><span class="chev">${ic('chevron-down', 'width:18px')}</span></summary><div style="overflow-x:auto" class="mt-3"><table class="text-sm num"><thead><tr><th>Ημέρα</th><th>Σκορ</th><th>Βάρος</th><th>kcal</th><th>Πρωτ.</th><th>Ύπνος</th><th>Βήματα</th></tr></thead><tbody>${ks.slice().reverse().filter(hasDay).slice(0, 90).map(k => { const d = day(k); return `<tr><td>${dfmt(k)}</td><td>${score(k).total}%</td><td>${fmt(d.weight, 1)}</td><td>${fmt(d.kcal)}</td><td>${fmt(d.prot)}</td><td>${d.sleepH == null ? '—' : hm(d.sleepH)}</td><td>${fmt(d.steps)}</td></tr>`; }).join('')}</tbody></table></div></details>`;
@@ -2340,6 +2341,121 @@ function drawCharts() {
   const ds = [g('yes', 'Στο έλλειμμα', '#10b981', 'circle'), g('no', 'Εκτός', '#f59e0b', 'rect'), g('binge', 'Υπερφαγία', '#f43f5e', 'triangle')];
   if (pts.length >= 5) { const mx = avg(pts.map(p => p.x)), my = avg(pts.map(p => p.y)), sx = sum(pts.map(p => (p.x - mx) ** 2)); if (sx > 0) { const b = sum(pts.map(p => (p.x - mx) * (p.y - my))) / sx, x0 = Math.min(...pts.map(p => p.x)), x1 = Math.max(...pts.map(p => p.x)); ds.push({type:'line', label:'Τάση', data:[x0, x1].map(x => ({x, y:clamp(my + b * (x - mx), 0, 100)})), borderColor:'#9aa7bb', borderWidth:1.5, borderDash:[4, 4], pointRadius:0, pointHitRadius:0, pointStyle:'line'}); } }
   charts.push(new Chart($('#cS'), {type:'scatter', data:{datasets:ds}, options:{animation:anim, clip:false, maintainAspectRatio:false, scales:{x:{grid, title:{display:true, text:'Ώρες ύπνου'}, suggestedMin:5, suggestedMax:9, ticks:{stepSize:1}}, y:{grid, border:{display:false}, min:0, max:105, title:{display:true, text:'Σκορ διατροφής %'}, ticks:{stepSize:25, callback:v => v > 100 ? '' : v}}}, plugins:{legend:leg, tooltip:{...tip, filter:c => c.dataset.label !== 'Τάση', callbacks:{label:c => ` ${dfmt(c.raw.k)}: ${hm(c.raw.x)}, διατροφή ${c.raw.y}%`}}}}}));
+}
+
+/* ═════════════ 13β. ΦΩΤΟΓΡΑΦΙΕΣ ΠΡΟΟΔΟΥ ═════════════
+   Μένουν στο IndexedDB της συσκευής. Δεν μπαίνουν στη συλλογή του κινητού, δεν στέλνονται πουθενά, και δεν είναι μέσα στο Export JSON: έχουν δικό τους αντίγραφο.
+   Κάθε φωτογραφία ξανασχεδιάζεται σε JPEG έως 1080×1440, οπότε χάνεται και η τοποθεσία που γράφει μέσα το κινητό. */
+const POSE = {front:'Μπροστά', side:'Πλάι', back:'Πίσω'}, PHOTO_APP = 'cutting-os-photos';
+let phDb = null, phN = null, phLast = null, phPose = 'front', phA = null, phB = null, phNew = null, phFace = 'environment', phWait = 10, phGhost = true, phTmr = 0, phUrls = [], phSeq = 0;
+const phOpen = () => phDb || (phDb = new Promise((ok, no) => { const r = indexedDB.open('cutting_os_photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess = () => ok(r.result); r.onerror = () => { phDb = null; no(r.error); }; }));
+async function phTx(mode, fn) { const db = await phOpen(); return new Promise((ok, no) => { const t = db.transaction('p', mode), q = fn(t.objectStore('p')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); }
+const phAll = async () => (await phTx('readonly', s => s.getAll())).filter(p => p.blob && validKey(p.date) && POSE[p.pose]).sort((a, b) => a.date === b.date ? a.ts - b.ts : a.date < b.date ? -1 : 1);
+const phPut = p => phTx('readwrite', s => s.put(p)), phDel = id => phTx('readwrite', s => s.delete(id)), phClear = () => phTx('readwrite', s => s.clear());
+const phURL = b => { const u = URL.createObjectURL(b); phUrls.push(u); return u; }, phFree = () => { phUrls.forEach(u => URL.revokeObjectURL(u)); phUrls = []; };
+/* Η πιο κοντινή ζύγιση ή μέτρηση, έως 4 ημέρες μακριά από τη φωτογραφία */
+function phNear(f, k) { for (let i = 0; i < 5; i++) for (const j of [addD(k, -i), addD(k, i)]) if (S.days[j] && S.days[j][f]) return S.days[j][f]; return null; }
+async function phCount() { try { const l = await phAll(); phN = l.length; phLast = l.length ? l[l.length - 1].date : null; } catch { phN = null; } const e = $('#phinfo'); if (e) e.textContent = phInfo(); }
+function phInfo() {
+  if (!phN) return 'Βγάλε την πρώτη σήμερα. Σε έναν μήνα θα βλέπεις τη διαφορά δίπλα δίπλα.';
+  const n = Math.round((dateOf(today()) - dateOf(phLast)) / DAY), one = phN === 1 ? '1 φωτογραφία' : `${phN} φωτογραφίες`;
+  return `${one}. Η τελευταία ${n <= 0 ? 'είναι σημερινή' : n === 1 ? 'είναι χθεσινή' : `πριν ${n} ημέρες`}.${n >= 28 ? ' Καλή στιγμή για την επόμενη.' : ''}`;
+}
+/* Στα Στατιστικά φαίνεται μόνο αυτό, ποτέ οι ίδιες οι φωτογραφίες */
+const photoCard = () => `<section class="card mt-4"><h2 class="card-h">${ic('camera', 'color:var(--ok)')}Φωτογραφίες προόδου</h2><p class="mute text-sm mt-2" id="phinfo">${phInfo()}</p><div class="flex flex-wrap gap-2 mt-3"><button class="btn btn-s btn-p" data-act="photos">${ic('images')}Άνοιγμα</button><button class="btn btn-s" data-act="phShoot">${ic('camera')}Νέα</button></div><p class="dim text-xs mt-3">Μένουν μόνο εδώ, έξω από τη συλλογή του κινητού σου.</p></section>`;
+const phSeg = (act, on, o) => `<div class="seg" role="group">${Object.entries(o).map(([k, n]) => `<button type="button" data-act="${act}" data-id="${k}" aria-pressed="${String(on) === k}">${n}</button>`).join('')}</div>`;
+const phPick = c => `<label class="btn ${c || ''}" style="cursor:pointer;position:relative">${ic('image')}Από τη συλλογή<input type="file" accept="image/*" data-in="phpic" style="position:absolute;opacity:0;width:1px;height:1px"></label>`;
+
+async function photos() {
+  const my = ++phSeq; let l; try { l = await phAll(); } catch { return toast('Οι φωτογραφίες δεν άνοιξαν σε αυτόν τον browser.'); }
+  if (my !== phSeq) return; phFree(); phCount();
+  const L = l.filter(p => p.pose === phPose), n = k => l.filter(p => p.pose === k).length;
+  let a = L.find(p => p.id === phA), b = L.find(p => p.id === phB); if (!a) a = L[0]; if (!b) b = L[L.length - 1];
+  const side = (p, w) => `<div class="min-w-0"><select class="in mb-2" data-in="phsel" data-id="${w}" aria-label="${w === 'a' ? 'Πριν' : 'Μετά'}">${L.map(x => `<option value="${x.id}" ${x === p ? 'selected' : ''}>${dfmt(x.date, {day:'numeric', month:'short', year:'2-digit'})}</option>`).join('')}</select><button class="block w-full" data-act="phView" data-id="${p.id}" aria-label="Άνοιγμα φωτογραφίας ${dfmt(p.date)}"><img src="${phURL(p.blob)}" alt="${POSE[p.pose]}, ${dfmt(p.date)}" style="display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;background:#0b0f19"></button><p class="text-center mute text-sm mt-1.5 num">${[[phNear('weight', p.date), 'kg'], [phNear('waist', p.date), 'cm']].filter(x => x[0]).map(x => `${fmt(x[0], 1)} ${x[1]}`).join(' · ') || '—'}</p></div>`;
+  let diff = ''; if (L.length > 1 && a !== b) {
+    const d = Math.abs(Math.round((dateOf(b.date) - dateOf(a.date)) / DAY)), g = (f, u) => { const x = phNear(f, a.date), y = phNear(f, b.date); return x && y ? `${y - x > 0.04 ? '+' : y - x < -0.04 ? '−' : ''}${fmt(Math.abs(y - x), 1)} ${u}` : ''; };
+    diff = `<p class="text-center font-bold mt-3">${[d ? (d === 1 ? '1 ημέρα' : `${d} ημέρες`) : 'Ίδια ημέρα', g('weight', 'kg'), g('waist', 'cm') && g('waist', 'cm') + ' μέση'].filter(Boolean).join(' · ')}</p>`;
+  }
+  sheet('Πρόοδος σε φωτογραφίες', `${phSeg('phPose', phPose, Object.fromEntries(Object.entries(POSE).map(([k, v]) => [k, n(k) ? `${v} (${n(k)})` : v])))}
+    ${L.length > 1 ? `<div class="grid grid-cols-2 gap-3 mt-4"><p class="lbl text-center" style="margin:0">Πριν</p><p class="lbl text-center" style="margin:0">Μετά</p>${side(a, 'a')}${side(b, 'b')}</div>${diff}` : `<p class="mute text-sm mt-4">${L.length ? 'Με δεύτερη φωτογραφία στην ίδια στάση θα φαίνονται εδώ το πριν και το μετά.' : 'Καμία φωτογραφία σε αυτή τη στάση ακόμη.'}</p>`}
+    <div class="grid grid-cols-2 gap-2 mt-4"><button class="btn btn-p" data-act="phShoot">${ic('camera')}Κάμερα</button>${phPick()}</div>
+    ${L.length ? `<p class="lbl mt-5">Όλες</p><div class="grid gap-2" style="grid-template-columns:repeat(4,minmax(0,1fr))">${L.slice().reverse().map(p => `<button data-act="phView" data-id="${p.id}" aria-label="${dfmt(p.date)}"><img src="${phURL(p.blob)}" alt="" loading="lazy" style="display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#0b0f19"><span class="mute text-xs num">${dfmt(p.date)}</span></button>`).join('')}</div>` : '<p class="mute text-sm mt-4">Για σωστή σύγκριση: ίδιο φως, ίδιο σημείο, πρωί πριν φας, μία φορά τον μήνα.</p>'}
+    <div class="mt-6 pt-4" style="border-top:1px solid var(--line)"><p class="mute text-sm">Οι φωτογραφίες μένουν μόνο σε αυτή τη συσκευή και δεν μπαίνουν στο Export JSON. Αν σβήσεις την εφαρμογή ή αλλάξεις κινητό, γυρίζουν μόνο από δικό τους αντίγραφο.</p><div class="grid grid-cols-2 gap-2 mt-3"><button class="btn btn-s" data-act="phExport" ${l.length ? '' : 'disabled style="opacity:.5"'}>${ic('download')}Αντίγραφο</button><label class="btn btn-s" style="cursor:pointer;position:relative">${ic('upload')}Επαναφορά<input type="file" accept=".json,application/json" data-in="json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div></div>`);
+}
+async function phView(id) {
+  const p = (await phAll()).find(x => x.id === id); if (!p) return photos(); phFree(); phSeq++;
+  sheet(dfmt(p.date, {day:'numeric', month:'long', year:'numeric'}), `<img src="${phURL(p.blob)}" alt="${POSE[p.pose]}" style="display:block;max-width:100%;max-height:62vh;margin:0 auto;border-radius:16px"><p class="mute text-sm text-center mt-2 num">${[POSE[p.pose], phNear('weight', p.date) && `${fmt(phNear('weight', p.date), 1)} kg`, phNear('waist', p.date) && `${fmt(phNear('waist', p.date), 1)} cm μέση`].filter(Boolean).join(' · ')}</p><div class="grid grid-cols-2 gap-2 mt-4"><button class="btn" data-act="photos">${ic('chevron-left')}Πίσω</button><button class="btn btn-d" data-act="phDel" data-id="${p.id}">${ic('trash-2')}Διαγραφή</button></div>`);
+}
+/* ── Λήψη, με την προηγούμενη φωτογραφία αχνά από πάνω για ίδια στάση ── */
+async function phShoot() {
+  const my = ++phSeq; let l = []; try { l = await phAll(); } catch {} if (my !== phSeq) return; phFree();
+  const g = l.filter(p => p.pose === phPose).pop(), mir = phFace === 'user' ? 'transform:scaleX(-1);' : '';
+  sheet('Νέα φωτογραφία', `${phSeg('phPoseCam', phPose, POSE)}<div class="avstage mt-3" style="position:relative;aspect-ratio:3/4;width:min(100%,37vh);margin-inline:auto;background:#05080f"><video id="pcam" playsinline muted style="width:100%;height:100%;object-fit:cover;display:block;${mir}"></video>${g ? `<img id="phghost" src="${phURL(g.blob)}" alt="" ${phGhost ? '' : 'hidden'} style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.32;pointer-events:none;${mir}">` : ''}<p id="phcount" class="disp num" aria-live="assertive" style="position:absolute;inset:0;display:grid;place-items:center;font-size:120px;pointer-events:none;text-shadow:0 4px 24px #000"></p></div>
+    <div class="flex gap-2 mt-3"><button class="btn" data-act="phFlip" aria-label="Αλλαγή κάμερας">${ic('switch-camera')}</button>${g ? `<button class="btn" data-act="phGhost" aria-pressed="${phGhost}" aria-label="Προηγούμενη από πάνω">${ic('layers')}</button>` : ''}<button class="btn btn-p flex-1" data-act="phSnap" id="phsnap" disabled>${ic('camera')}Λήψη</button></div>
+    <div class="flex items-center gap-2 mt-3"><span class="mute text-sm">Χρονόμετρο</span><div class="flex-1">${phSeg('phWait', phWait, {0:'Όχι', 3:'3″', 10:'10″'})}</div></div>
+    <p class="mute text-sm mt-3" id="phmsg" role="status">Ανοίγω την κάμερα. Αν ρωτήσει, πάτα «Να επιτρέπεται».</p>
+    <div class="grid mt-2">${phPick()}</div>`);
+  phCam();
+}
+async function phCam() {
+  const v = $('#pcam'), say = t => { const e = $('#phmsg'); if (e) e.textContent = t; }; stopCam(); if (!v) return; const my = camN;
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:phFace, width:{ideal:1920}, height:{ideal:1440}}});
+    if (my !== camN) return s.getTracks().forEach(t => t.stop());
+    camS = s; v.srcObject = s; await v.play().catch(() => {}); if (my !== camN) return; $('#phsnap').disabled = false;
+    say($('#phghost') ? 'Ταίριαξε τη στάση σου με την αχνή προηγούμενη φωτογραφία.' : 'Στήσε το κινητό στο ύψος της μέσης σου και πάρε 2 μέτρα απόσταση.');
+  } catch { if (my === camN) say('Η κάμερα δεν άνοιξε. Δώσε άδεια κάμερας, ή διάλεξε φωτογραφία από τη συλλογή.'); }
+}
+function phSnap() {
+  const v = $('#pcam'), b = $('#phsnap'); if (!v || !camS) return;
+  if (phTmr) { clearInterval(phTmr); phTmr = 0; $('#phcount').textContent = ''; b.innerHTML = `${ic('camera')}Λήψη`; return icons(); }
+  const my = camN, shot = () => {
+    const w = v.videoWidth, h = v.videoHeight; if (!w) return; const cw = Math.min(w, h * 3 / 4), ch = cw * 4 / 3, c = document.createElement('canvas'), k = Math.min(1, 1080 / cw);
+    c.width = Math.round(cw * k); c.height = Math.round(ch * k); c.getContext('2d').drawImage(v, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, c.width, c.height);
+    if (navigator.vibrate) navigator.vibrate(120); phReview(phJpg(c), today(), true);
+  };
+  if (!phWait) return shot();
+  let left = phWait; $('#phcount').textContent = left; b.innerHTML = 'Ακύρωση';
+  phTmr = setInterval(() => { if (my !== camN || !v.isConnected) { clearInterval(phTmr); phTmr = 0; return; } if (--left > 0) { $('#phcount').textContent = left; return; } clearInterval(phTmr); phTmr = 0; $('#phcount').textContent = ''; shot(); }, 1000);
+}
+/* Όχι toBlob: ο Chrome το αφήνει για όταν αδειάσει, και με ανοιχτή κάμερα μπορεί να αργήσει δευτερόλεπτα */
+const phBlob = b64 => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); if (a[0] !== 0xFF || a[1] !== 0xD8) throw 0; return new Blob([a], {type:'image/jpeg'}); };
+const phJpg = c => phBlob(c.toDataURL('image/jpeg', .85).split(',')[1]);
+function phReview(blob, date, cam) {
+  phSeq++; phFree(); phNew = {blob, cam};
+  sheet('Την κρατάμε;', `<img src="${phURL(blob)}" alt="Η νέα φωτογραφία" style="display:block;max-width:100%;max-height:50vh;margin:0 auto;border-radius:16px"><form data-form="photo"><p class="lbl mt-4">Στάση</p>${phSeg('phPoseNew', phPose, POSE)}<label class="fld mt-3"><span class="lbl">Ημερομηνία</span><input class="in" type="date" name="date" max="${today()}" value="${date}" required></label><div class="grid grid-cols-2 gap-2 mt-4"><button type="button" class="btn" data-act="${cam ? 'phShoot' : 'photos'}">${cam ? 'Ξανά' : 'Άκυρο'}</button><button class="btn btn-p">Αποθήκευση</button></div></form>`);
+}
+async function phFile(el) {
+  const f = el.files[0]; el.value = ''; if (!f) return; let u;
+  try {
+    u = URL.createObjectURL(f); const im = new Image(); im.src = u; await im.decode(); const w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, 1080 / Math.min(w, h), 1920 / Math.max(w, h)), c = document.createElement('canvas');
+    c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const blob = phJpg(c);
+    const d = f.lastModified ? keyOf(new Date(f.lastModified)) : today(); phReview(blob, d <= today() ? d : today(), false);
+  } catch { toast('Αυτό το αρχείο δεν άνοιξε. Διάλεξε φωτογραφία JPG ή PNG.'); } finally { if (u) URL.revokeObjectURL(u); }
+}
+async function phSave(f) {
+  const n = phNew, date = f.date.value; if (!n) return; if (!validKey(date) || date > today()) return toast('Διάλεξε ημερομηνία έως σήμερα.');
+  phNew = null; const p = {id:'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), date, pose:phPose, ts:Date.now(), blob:n.blob};
+  try { await phPut(p); } catch { phNew = n; return toast('Δεν αποθηκεύτηκε. Ίσως γέμισε ο χώρος του κινητού.'); }
+  phA = null; phB = p.id; toast('Η φωτογραφία αποθηκεύτηκε.'); photos();
+}
+/* ── Αντίγραφο: ένα αρχείο κειμένου, για να περνάει και από την εφαρμογή Android ── */
+const phB64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(b); });
+async function phExport() {
+  try {
+    const l = await phAll(), out = []; if (!l.length) return; for (const p of l) out.push(JSON.stringify({id:p.id, date:p.date, pose:p.pose, ts:p.ts, img:await phB64(p.blob)}));
+    if (await dl(`cutting-os-fotografies-${today()}.json`, `{"app":"${PHOTO_APP}","photos":[${out.join(',\n')}]}`, 'application/json')) toast('Το αντίγραφο αποθηκεύτηκε. Κράτα το κάπου ιδιωτικά.');
+  } catch { toast('Το αντίγραφο δεν έγινε.'); }
+}
+async function phImport(raw) {
+  let n = 0, bad = 0, had; try { had = new Set((await phAll()).map(p => p.id)); } catch { return toast('Οι φωτογραφίες δεν άνοιξαν σε αυτόν τον browser.'); }
+  for (const p of Array.isArray(raw.photos) ? raw.photos : []) {
+    if (!p || !/^p[a-z0-9]{4,30}$/.test(p.id) || !validKey(String(p.date)) || !POSE[p.pose]) { bad++; continue; } if (had.has(p.id)) continue;
+    try {
+      await phPut({id:p.id, date:p.date, pose:p.pose, ts:numOr(p.ts, 0, 9e12) ?? 0, blob:phBlob(p.img)}); n++;
+    } catch { bad++; }
+  }
+  await photos(); toast(`${n ? (n === 1 ? 'Πέρασε 1 φωτογραφία.' : `Πέρασαν ${n} φωτογραφίες.`) : 'Δεν υπήρχε κάτι νέο στο αρχείο.'}${bad ? ` ${bad} δεν διαβάστηκαν.` : ''}`);
 }
 
 /* ═════════════ 14. TIPS ═════════════ */
@@ -2500,16 +2616,16 @@ function vHorm() {
 }
 
 /* ═════════════ 15. ΡΥΘΜΙΣΕΙΣ, IMPORT / EXPORT ═════════════ */
-const VER = '5.1';
+const VER = '5.2';
 function settingsSheet() {
   const t = {...T(), weight:bodyW()}, f = (k, n, u, int) => `<label class="fld"><span class="lbl">${n}</span><input class="in" inputmode="${int ? 'numeric' : 'decimal'}" name="${k}" value="${String(t[k]).replace('.', ',')}" ${k === 'protein' && t.protAuto ? 'disabled style="opacity:.6"' : ''} style="padding-right:46px"><span class="unit">${u}</span></label>`;
   sheet('Ρυθμίσεις', `<form id="sf" data-form="settings"><p class="lbl">Φύλο</p><div class="seg mb-3" id="sexseg">${[['m', 'Άνδρας'], ['f', 'Γυναίκα']].map(([k, n]) => `<button type="button" data-act="sex" data-id="${k}" aria-pressed="${t.sex === k}">${n}</button>`).join('')}</div>${t.sex === 'f' ? `<button type="button" class="btn w-full mb-3" data-act="wom">${ic('calendar-heart')}Στόχος, προπόνηση και κύκλος</button>` : '<p id="womhint" class="mute text-sm mb-3" hidden>Μετά την Αποθήκευση θα σε ρωτήσω για στόχο, προπόνηση και κύκλο.</p>'}<div class="grid grid-cols-2 gap-3">${f('height', 'Ύψος', 'cm', 1)}${f('weight', 'Τωρινό βάρος', 'kg')}<label class="fld"><span class="lbl">Λίπος (προαιρετικά)</span><input class="in" inputmode="decimal" name="bodyFat" placeholder="π.χ. 22" value="${bodyF() ? String(bodyF()).replace('.', ',') : ''}" style="padding-right:46px"><span class="unit">%</span></label>${f('goalWeight', 'Στόχος βάρους', 'kg')}${f('kcal', 'Θερμίδες / ημέρα', 'kcal', 1)}${f('protein', 'Πρωτεΐνη / ημέρα', 'g', 1)}${f('sleep', 'Στόχος ύπνου', 'ώρες')}${f('steps', 'Βήματα / ημέρα', '', 1)}${f('perWeek', 'Προπονήσεις / εβδ.', '', 1)}</div>
     <div class="flex items-center gap-3 mt-4"><span class="flex-1 text-sm">Αυτόματος στόχος πρωτεΐνης (2 g/kg)</span><button type="button" class="sw g" role="switch" aria-checked="${t.protAuto}" aria-label="Αυτόματος στόχος πρωτεΐνης" data-act="protAuto"></button></div>
     <p id="shint" class="mute text-sm mt-3"></p><button class="btn btn-p w-full mt-4" type="submit">Αποθήκευση</button></form>
     <h3 class="disp mt-7 mb-1" style="font-size:21px">Υπενθυμίσεις</h3><div class="flex items-center gap-3"><p class="mute text-sm flex-1">Όταν ανοίγεις την εφαρμογή, σου ζητά τον ύπνο το πρωί και το βράδυ τη διατροφή και τα βήματα, αν λείπουν.</p><button type="button" class="sw g" role="switch" aria-checked="${t.rem}" aria-label="Υπενθυμίσεις μέσα στην εφαρμογή" data-act="remSw"></button></div>
-    <div class="grid grid-cols-2 gap-3 mt-3">${[['remSleep', 'Ύπνος, από τις'], ['remSteps', 'Βραδινή, από τις']].map(([k, n]) => `<label class="fld"><span class="lbl">${n}</span><input class="in" type="time" min="${REMR[k][0]}" max="${REMR[k][1]}" value="${t[k]}" data-in="rem" data-k="${k}"></label>`).join('')}</div>
+    ${NA ? notifHTML() : `<div class="grid grid-cols-2 gap-3 mt-3">${[['remSleep', 'Ύπνος, από τις'], ['remSteps', 'Βραδινή, από τις']].map(([k, n]) => `<label class="fld"><span class="lbl">${n}</span><input class="in" type="time" min="${REMR[k][0]}" max="${REMR[k][1]}" value="${t[k]}" data-in="rem" data-k="${k}"></label>`).join('')}</div>
     <p class="mute text-sm mt-3">Με κλειστή την εφαρμογή δεν βγαίνει ειδοποίηση από εδώ. Για να χτυπά το κινητό σου ούτως ή άλλως, βάλε δύο καθημερινές υπενθυμίσεις στο ημερολόγιό σου. Πριν πατήσεις Αποθήκευση, έλεγξε ότι γράφει «Καθημερινά» και ότι η ειδοποίηση είναι την ώρα του συμβάντος.</p>
-    <div class="grid grid-cols-2 gap-2 mt-3">${[['remSleep', 'sleep', 'Ύπνος'], ['remSteps', 'steps', 'Βραδινή']].map(([k, q, n]) => `<a class="btn btn-s" id="cal-${k}" href="${esc(calURL(q))}" target="_blank" rel="noopener">${ic('calendar-plus')}${n}</a>`).join('')}</div>
+    <div class="grid grid-cols-2 gap-2 mt-3">${[['remSleep', 'sleep', 'Ύπνος'], ['remSteps', 'steps', 'Βραδινή']].map(([k, q, n]) => `<a class="btn btn-s" id="cal-${k}" href="${esc(calURL(q))}" target="_blank" rel="noopener">${ic('calendar-plus')}${n}</a>`).join('')}</div>`}
     ${autoHTML()}
     <h3 class="disp mt-7 mb-1" style="font-size:21px">Ύπνος από αρχείο</h3><p class="mute text-sm mb-3">Αρχείο CSV με μία γραμμή ανά νύχτα και στήλες Ημερομηνία, Ώρες Ύπνου, Βαθμολογία. Προαιρετικά και Βαθύς %, REM %.</p>
     <div class="grid gap-2"><label class="btn" style="cursor:pointer">${ic('watch')}Εισαγωγή Ύπνου από CSV (Huawei / Health Sync)<input type="file" accept=".csv,text/csv,text/plain" data-in="csv" class="sr-only"></label><button class="btn btn-s" data-act="csvSample">Λήψη υποδείγματος CSV</button></div><div id="csvmsg" class="mt-2"></div>
@@ -2597,7 +2713,7 @@ function demoState() {
    Μόνο μέσα στην εφαρμογή Android (φάκελος android/). Εκείνη διαβάζει το Health Connect και δίνει εδώ τα νούμερα μέσω του cosNative.
    Σε browser το cosNative δεν υπάρχει και τίποτα από αυτά δεν τρέχει. */
 const NA = window.cosNative || null; let naSt = null, naSaved = null;
-const naSend = m => NA.postMessage(JSON.stringify(m)), naSync = () => { if (NA) naSend({t:'sync', days:7}); };
+const naSend = m => NA.postMessage(JSON.stringify(m)), naSync = () => { if (NA) { naSend({t:'sync', days:7}); naRem(true); } };
 const autoTxt = `<p class="mute text-sm mt-2">Γράφτηκε μόνο του. Αν το αλλάξεις, κρατάω το δικό σου.</p>`;
 /* Ποτέ δεν πατάει πάνω σε κάτι που έγραψε ο χρήστης */
 function autoFill(days) {
@@ -2617,10 +2733,12 @@ function autoFill(days) {
 }
 function naMsg(m) {
   if (m.t === 'saved') { const f = naSaved; naSaved = null; if (f) f(!!m.ok); return; }
+  if (m.t === 'rem') return naRemMsg(!!m.ok); if (m.t === 'go') return naGo(m.id);
   if (m.t !== 'data') return;
+  if (nrOk == null && !nrOld) setTimeout(() => { if (nrOk == null) { nrOld = true; naBar(); const e = $('#notif'); if (e) { e.outerHTML = notifHTML(); icons(); } } }, 1500);
   naSt = m; const n = autoFill(m.days), a = document.activeElement;
   if (n && !$('#modal').innerHTML && !(a && a.matches('input,select,textarea'))) refresh(); else if (n && tab === 'today') liveToday();
-  remTick(); naBar(); const b = $('#auto'); if (b) { b.outerHTML = autoHTML(); icons(); }
+  remTick(); naBar(); naRem(); const b = $('#auto'); if (b) { b.outerHTML = autoHTML(); icons(); }
   if (m.asked) toast(n ? 'Τα βήματα και ο ύπνος ενημερώθηκαν.' : m.steps || m.sleep || m.phone ? 'Συνδέθηκε. Δεν βρήκα κάτι νεότερο.' : 'Δεν δόθηκε άδεια.');
 }
 const naOn = () => naSt && (naSt.steps || naSt.sleep || naSt.phone);
@@ -2636,12 +2754,36 @@ function autoHTML() {
     ${naSt.hc === 'install' ? b('naInstall', 'Εγκατάσταση Health Connect', 'btn-p') : ''}${(naSt.hc === 'ok' && !(naSt.steps && naSt.sleep)) || (naSt.hc !== 'ok' && !naSt.phone) ? b('naAsk', 'Σύνδεση', 'btn-p') : ''}${naOn() ? b('naNow', 'Ενημέρωση τώρα') : ''}${naSt.hc === 'ok' ? b('naOpen', 'Άνοιγμα Health Connect') : ''}
     ${naSt.sleep && !sl ? '<p class="mute text-sm mt-3">Δεν ήρθε ύπνος. Η εφαρμογή του ρολογιού σου πρέπει να στέλνει τα δεδομένα της στο Health Connect.</p>' : ''}`);
 }
+/* ── Ειδοποιήσεις με κλειστή εφαρμογή ──
+   Η σελίδα δίνει στο Android τις ώρες και τι έχει ήδη γραφτεί σήμερα. Εκείνο ξυπνά στην ώρα του και μιλά μόνο αν λείπει κάτι.
+   Οι εκδόσεις Android πριν την 1.1 δεν απαντούν στο «rem», και τότε προτείνεται η νέα. */
+const APK = 'https://github.com/kopanlazar-cyber/cutting-osV1/raw/main/cutting-os.apk', LSN = 'cutting_os_notebar';
+const NT = [['nSleep', 'remSleep', 'sleep', 'Ύπνος', 'Το πρωί, αν δεν γράφτηκε.'], ['nWalk', 'remWalk', 'walk', 'Βήματα', 'Αν δεν έπιασες ακόμη τον στόχο.'], ['nEve', 'remSteps', 'eve', 'Φαγητό', 'Το βράδυ, αν λείπουν γεύματα ή βήματα.']];
+let nrOk = null, nrOld = false, nrWas = '', nrT = 0;   // nrOk: null όσο δεν απάντησε, αλλιώς αν επιτρέπονται
+function naRemState() {
+  const t = T(), d = day(today()), at = {}; if (t.rem && t.set && !S.demo) for (const [on, k, id] of NT) if (t[on]) at[id] = t[k];
+  return {t:'rem', at, date:today(), sleep:d.sleepH != null, food:!foodDue(d), steps:!stepsDue(d), count:d.steps ?? null, goal:t.steps, auto:!!(naSt && (naSt.steps || naSt.phone))};
+}
+function naRem(force) { if (!NA) return; clearTimeout(nrT); const go = () => { const m = naRemState(), s = JSON.stringify(m); if (!force && s === nrWas) return; nrWas = s; naSend(m); }; if (force) go(); else nrT = setTimeout(go, 400); }
+function naRemMsg(ok) { const was = nrOk; nrOk = ok; nrOld = false; if (was !== ok) { naBar(); const e = $('#notif'); if (e) { e.outerHTML = notifHTML(); icons(); } if (ok && was === false) toast('Οι ειδοποιήσεις ενεργοποιήθηκαν.'); } }
+function naGo(id) { const x = id === 'sleep' ? 'sleep' : id === 'walk' ? 'steps' : id === 'eve' ? (foodDue(day(today())) ? 'food' : 'steps') : null; if (x) ACT.remGo({id:x}); }
+const apkBtn = c => `<a class="btn btn-s btn-p mt-3 ${c || ''}" href="${APK}" rel="noopener">${ic('download')}Λήψη νέας έκδοσης</a>`;
+function notifHTML() {
+  const t = T(), w = x => `<section id="notif">${x}</section>`;
+  if (nrOk == null) return w(nrOld ? `<div class="note n-info mt-3">${ic('bell')}<div class="flex-1 min-w-0"><p class="font-bold">Ειδοποιήσεις και με κλειστή εφαρμογή</p><p class="mute text-sm mt-0.5">Θέλουν τη νέα έκδοση της εφαρμογής Android. Κατέβασε το αρχείο και άνοιξέ το. Μπαίνει πάνω στην παλιά και οι καταγραφές σου μένουν.</p>${apkBtn()}</div></div>` : '');
+  return w(`${nrOk ? '' : `<div class="note n-warn mt-3">${ic('bell-off')}<div class="flex-1 min-w-0"><p class="font-bold">Οι ειδοποιήσεις είναι κλειστές</p><p class="mute text-sm mt-0.5">Χωρίς άδεια, οι υπενθυμίσεις φαίνονται μόνο μέσα στην εφαρμογή.</p><button type="button" class="btn btn-s btn-p mt-3" data-act="ntAsk">Ενεργοποίηση</button></div></div>`}
+    <div class="grid mt-2" style="${t.rem ? '' : 'opacity:.5'}">${NT.map(([on, k, id, n, s]) => `<div class="flex items-center gap-3 py-2.5" style="border-bottom:1px solid var(--line)"><div class="flex-1 min-w-0"><p class="font-bold">${n}</p><p class="mute text-xs">${s}</p></div><input class="in" style="width:136px;flex:none" type="time" min="${REMR[k][0]}" max="${REMR[k][1]}" value="${t[k]}" data-in="rem" data-k="${k}" aria-label="Ώρα για: ${n}"><button type="button" class="sw g" role="switch" aria-checked="${t[on]}" aria-label="Ειδοποίηση: ${n}" data-act="ntSw" data-id="${on}"></button></div>`).join('')}</div>
+    ${nrOk ? `<button type="button" class="btn btn-s w-full mt-3" data-act="ntTest">${ic('bell')}Δοκιμή σε 10 δευτερόλεπτα</button>` : ''}
+    <p class="mute text-sm mt-3">Αν κάποια δεν έρθει, επίτρεψε στο CUTTING OS να τρέχει στο παρασκήνιο, στις ρυθμίσεις μπαταρίας του κινητού.</p><button type="button" class="btn btn-s w-full mt-2" data-act="ntInfo">Ρυθμίσεις εφαρμογής στο κινητό</button>`);
+}
+
 /* Πρώτο άνοιγμα της εφαρμογής Android: σύνδεση, και μεταφορά των καταγραφών από τον browser */
 function naBar() {
   const old = $('#nabar'); if (old) old.remove(); if (!NA || !naSt) return;
-  const need = !naOn(), move = !hasReal() && !S.demo; if (!need && !move) return;
+  const need = !naOn(), move = !hasReal() && !S.demo, nt = !need && !move && T().rem && T().set && !S.demo ? (nrOk === false ? 'off' : nrOld ? 'old' : null) : null; if (!need && !move && (!nt || store.get(LSN) === nt)) return;
   const d = document.createElement('div'); d.id = 'nabar'; d.className = 'note n-info mt-4';
-  d.innerHTML = `${ic(move ? 'upload' : 'watch')}<div class="flex-1 min-w-0">${move ? `<p class="font-bold">Φέρε τις καταγραφές σου</p><p class="mute text-sm mt-0.5">Στο CUTTING OS του Chrome πάτα Ρυθμίσεις, Export JSON. Μετά διάλεξε εδώ το αρχείο.</p><label class="btn btn-s btn-p mt-3" style="cursor:pointer">Import JSON<input type="file" accept=".json,application/json" data-in="json" class="sr-only"></label>` : `<p class="font-bold">Βήματα και ύπνος μόνα τους</p><p class="mute text-sm mt-0.5">Δώσε άδεια για ανάγνωση και δεν θα τα γράφεις πια με το χέρι.</p><button class="btn btn-s btn-p mt-3" data-act="naAsk">Σύνδεση</button>`}</div>`;
+  if (nt) d.innerHTML = `${ic('bell')}<div class="flex-1 min-w-0"><p class="font-bold">${nt === 'off' ? 'Να σου θυμίζω ύπνο, βήματα και φαγητό;' : 'Νέα έκδοση, με ειδοποιήσεις'}</p><p class="mute text-sm mt-0.5">${nt === 'off' ? 'Ειδοποίηση στο κινητό, και με κλειστή την εφαρμογή, μόνο όταν λείπει κάτι.' : 'Κατέβασε το αρχείο και άνοιξέ το. Μπαίνει πάνω στην παλιά και οι καταγραφές σου μένουν.'}</p><div class="flex flex-wrap gap-2 items-end">${nt === 'off' ? '<button class="btn btn-s btn-p mt-3" data-act="ntAsk">Ενεργοποίηση</button>' : apkBtn()}<button class="btn btn-s mt-3" data-act="ntLater">Όχι τώρα</button></div></div>`;
+  else d.innerHTML = `${ic(move ? 'upload' : 'watch')}<div class="flex-1 min-w-0">${move ? `<p class="font-bold">Φέρε τις καταγραφές σου</p><p class="mute text-sm mt-0.5">Στο CUTTING OS του Chrome πάτα Ρυθμίσεις, Export JSON. Μετά διάλεξε εδώ το αρχείο.</p><label class="btn btn-s btn-p mt-3" style="cursor:pointer">Import JSON<input type="file" accept=".json,application/json" data-in="json" class="sr-only"></label>` : `<p class="font-bold">Βήματα και ύπνος μόνα τους</p><p class="mute text-sm mt-0.5">Δώσε άδεια για ανάγνωση και δεν θα τα γράφεις πια με το χέρι.</p><button class="btn btn-s btn-p mt-3" data-act="naAsk">Σύνδεση</button>`}</div>`;
   $('#banner').before(d); icons();
 }
 /* Το κουμπί «πίσω» του Android. Επιστρέφει false όταν πρέπει να κλείσει η εφαρμογή */
@@ -2659,6 +2801,13 @@ function installBar() {
 }
 const ACT = {
   naAsk() { naSend({t:'ask', days:7}); }, naNow() { naSend({t:'sync', days:7, asked:true}); }, naOpen() { naSend({t:'open'}); }, naInstall() { naSend({t:'install'}); },
+  photos, phShoot, phSnap, phExport, phView(d) { phView(d.id); },
+  phPose(d) { phPose = d.id; phA = phB = null; photos(); }, phPoseCam(d) { phPose = d.id; phShoot(); }, phPoseNew(d) { phPose = d.id; document.querySelectorAll('[data-act=phPoseNew]').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === d.id)); },
+  phWait(d) { if (phTmr) phSnap(); phWait = +d.id; document.querySelectorAll('[data-act=phWait]').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === d.id)); },
+  phFlip() { phFace = phFace === 'user' ? 'environment' : 'user'; phShoot(); }, phGhost(d, el) { phGhost = !phGhost; el.setAttribute('aria-pressed', phGhost); $('#phghost').hidden = !phGhost; },
+  async phDel(d) { const p = (await phAll()).find(x => x.id === d.id); if (!p) return; await phDel(p.id); await photos(); toast('Η φωτογραφία διαγράφηκε.', async () => { await phPut(p); if ($('#modal').innerHTML) photos(); else phCount(); }); },
+  ntAsk() { naSend({t:'remAsk'}); }, ntInfo() { naSend({t:'appInfo'}); }, ntTest() { naSend({t:'remTest'}); toast('Κλείσε την εφαρμογή και περίμενε 10 δευτερόλεπτα.'); },
+  ntSw(d, el) { T()[d.id] = !T()[d.id]; el.setAttribute('aria-checked', T()[d.id]); save(); }, ntLater() { store.set(LSN, String(nrOld ? 'old' : 'off')); naBar(); },
   duel:duelHub, duelShow, duelScan, duelWait, duelGo, duelSkip() { duelSkip && duelSkip(); },
   async install() { const e = installEvt; if (!e) return; installEvt = null; const b = $('#instbar'); if (b) b.remove(); closeSheet(); e.prompt(); },
   go(d) { closeSheet(); hEdit = false; avWhen = 'now'; tab = d.id; render(true); },
@@ -2736,7 +2885,7 @@ const ACT = {
   sl7() { const x = edit(sel); x.sleepH = 7; delete x.sleepA; save(); refresh(); },
   remGo(d) { closeSheet(); sel = today(); tab = 'today'; pan.add(d.id); render(); if (d.id === 'food' && day(sel).kcal == null) return ACT.quick(); const e = $('#p-' + d.id); e.scrollIntoView(); (d.id === 'steps' ? $('[data-k=steps]') : d.id === 'food' ? e.firstElementChild : $('[data-in=sleep]')).focus({preventScroll:true}); },
   remLater(d) { remOff[d.id] = Date.now() + 36e5; remTick(); },
-  remSw(d, el) { T().rem = !T().rem; el.setAttribute('aria-checked', T().rem); save(); remTick(); },
+  remSw(d, el) { T().rem = !T().rem; el.setAttribute('aria-checked', T().rem); save(); remTick(); const e = $('#notif'); if (e) { e.outerHTML = notifHTML(); icons(); } },
   hEdit() { hEdit = !hEdit; render(true); },
   cat(d) { recipeCat = d.id; refresh(); },
   eat(d) { const r = R.find(x => x.id === d.id); closeSheet(); addFood(today(), {n:r.n, kcal:r.kcal, p:r.p, c:r.ch, f:r.f}); refresh(); },
@@ -2763,7 +2912,7 @@ const ACT = {
   csvSample() { dl('ypnos-ypodeigma.csv', `\uFEFFΗμερομηνία;Ώρες Ύπνου;Βαθμολογία;Βαθύς %;REM %\n${addD(today(), -1)};7,5;82;24;21\n${today()};6:40;71;19;20\n`, 'text/csv;charset=utf-8'); },
   demo() { const go = () => { if (!S.demo) store.set(LSB, JSON.stringify(S)); S = demoState(); sel = today(); save(); closeSheet(); render(true); toast('Φορτώθηκαν 30 ημέρες demo.'); }; hasReal() ? ask('Φόρτωση demo;', 'Τα δικά σου δεδομένα φυλάσσονται και επιστρέφουν με το «Τέλος demo». Για σιγουριά, κάνε πρώτα Export.', 'Φόρτωση demo', go) : go(); },
   endDemo() { let b = null; try { b = JSON.parse(store.get(LSB) || 'null'); } catch {} S = b ? clean(b) : blank(); S.demo = false; store.del(LSB); sel = today(); stopTimer(); save(); closeSheet(); render(true); toast('Το demo έκλεισε.'); },
-  wipe() { if (S.demo) return ACT.endDemo(); ask('Διαγραφή όλων;', `Σβήνονται καταγραφές, προπονήσεις και ρυθμίσεις από αυτή τη συσκευή. Δεν αναιρείται.`, 'Διαγραφή', () => { S = blank(); store.del(LSB); store.del(LSK); sel = today(); stopTimer(); save(); tab = 'today'; render(true); }, 1); }
+  wipe() { if (S.demo) return ACT.endDemo(); ask('Διαγραφή όλων;', `Σβήνονται καταγραφές, προπονήσεις, φωτογραφίες προόδου και ρυθμίσεις από αυτή τη συσκευή. Δεν αναιρείται.`, 'Διαγραφή', () => { S = blank(); store.del(LSB); store.del(LSK); phClear().then(phCount).catch(() => {}); sel = today(); stopTimer(); save(); tab = 'today'; render(true); }, 1); }
 };
 const INP = {
   duelname(el) { S.duel.name = duelName(el.value); save(); },
@@ -2779,7 +2928,7 @@ const INP = {
     save(); liveToday();
   },
   set(el) { const {i, j, k} = el.dataset, v = parseN(el.value), max = {kg:200, reps:600, rir:10}[k], ok = !el.value.trim() || (v != null && v >= 0 && v <= max); el.classList.toggle('bad', !ok); if (ok) { S.draft.items[+i].sets[+j][k] = v; save(); } },
-  rem(el) { const k = el.dataset.k, ok = remOK(k, el.value); el.classList.toggle('bad', !ok); if (!ok) return; T()[k] = el.value; save(); $(`#cal-${k}`).href = calURL(k === 'remSleep' ? 'sleep' : 'steps'); },
+  rem(el) { const k = el.dataset.k, ok = remOK(k, el.value); el.classList.toggle('bad', !ok); if (!ok) return; T()[k] = el.value; save(); const c = $(`#cal-${k}`); if (c) c.href = calURL(k === 'remSleep' ? 'sleep' : 'steps'); },
   mealq(el) { mealQ = el.value; drawList(); },
   mealtxt(el) { mealTxt = el.value; readMeal(); drawTray(); },
   perday(el) { const v = el.value; if (!validKey(v) || v > today()) return; const old = perStarts().pop(); if (old && old !== v && (el.closest('#wom') || Math.abs(dgap(old, v)) <= 10) && Object.keys(S.days).filter(k => k >= old && S.days[k].per).length === 1) delete S.days[old].per; edit(v).per = true; save(); if (el.closest('#wom')) return; refresh(); toast(`Γράφτηκε περίοδος στις ${dfmt(v)}.`); },
@@ -2788,7 +2937,8 @@ const INP = {
   wdate(el) { if (validKey(el.value) && el.value <= today()) { S.draft.date = el.value; save(); } else el.value = S.draft.date; }
 };
 const FILES = {
-  duelpic:duelPic, barpic:barPic,
+  duelpic:duelPic, barpic:barPic, phpic:phFile,
+  phsel(el) { const o = [...document.querySelectorAll('[data-in=phsel]')]; phA = o[0].value; phB = o[1].value; const y = $('.sheet').scrollTop; photos().then(() => { const e = $('.sheet'); if (e) { e.style.animation = 'none'; e.scrollTop = y; } }); },
   async csv(el) {
     const f = el.files[0]; if (!f) return; const r = parseSleepCSV(await readText(f)); el.value = '';
     if (r.err) { $('#csvmsg').innerHTML = noteHTML({lvl:'bad', icon:'circle-x', title:'Δεν έγινε εισαγωγή', text:r.err}); icons(); return; }
@@ -2797,12 +2947,13 @@ const FILES = {
     save(); refresh(); $('#csvmsg').innerHTML = noteHTML({lvl:'good', icon:'circle-check', title:ks.length === 1 ? 'Πέρασε 1 νύχτα' : `Πέρασαν ${ks.length} νύχτες`, text:`Από ${dfmt(ks[0])} έως ${dfmt(ks[ks.length - 1])}.${r.bad ? ` ${r.bad} ${r.bad === 1 ? 'γραμμή αγνοήθηκε' : 'γραμμές αγνοήθηκαν'} (λάθος ημερομηνία ή ώρες).` : ''}`}); icons();
   },
   async json(el) {
-    const f = el.files[0]; if (!f) return; let raw; try { raw = JSON.parse(await readText(f)); raw = raw.data || raw; if (!raw.settings || !raw.days) throw 0; } catch { el.value = ''; return toast('Το αρχείο δεν είναι αντίγραφο του CUTTING OS.'); }
+    const f = el.files[0]; if (!f) return; let raw; try { raw = JSON.parse(await readText(f)); if (raw.app === PHOTO_APP) { el.value = ''; return phImport(raw); } raw = raw.data || raw; if (!raw.settings || !raw.days) throw 0; } catch { el.value = ''; return toast('Το αρχείο δεν είναι αντίγραφο του CUTTING OS.'); }
     const n = clean(raw); el.value = '';
     ask('Επαναφορά αντιγράφου;', `Το αρχείο έχει ${Object.keys(n.days).length} ημέρες και ${n.workouts.length} προπονήσεις. Θα αντικαταστήσει ό,τι υπάρχει τώρα.`, 'Επαναφορά', () => { S = n; sel = today(); save(); render(true); toast('Το αντίγραφο φορτώθηκε.'); naSync(); });
   }
 };
 const FORMS = {
+  photo:phSave,
   barnum(f) { const s = f.b.value.replace(/\D/g, ''); if (!eanOK(s)) return toast('Ο αριθμός δεν βγαίνει σωστός. Γράψε όλα τα ψηφία κάτω από τις γραμμές.'); barFind(s); },
   bar(f) {
     const n = f.n.value.trim().slice(0, 60), v = barVals(), bad = (k, max) => v[k] != null && (v[k] < 0 || v[k] > max);
@@ -2844,11 +2995,11 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'Tab' && $('.sheet')) { const f = [...$('.sheet').querySelectorAll('button,input,textarea,select,summary')].filter(x => !x.disabled && x.offsetParent), a = f[0], z = f[f.length - 1]; if (ev.shiftKey && document.activeElement === a) { ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && document.activeElement === z) { ev.preventDefault(); a.focus(); } }
 });
 /* Αν η εφαρμογή μείνει ανοιχτή μετά τα μεσάνυχτα, πέρνα στη νέα μέρα */
-document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== lastToday) { if (sel === lastToday) sel = today(); lastToday = today(); if (!$('#modal').innerHTML) render(); } if (document.hidden) stopCam(); else if ($('#cam') && !camS) camOn(); if (!document.hidden) { naSync(); remTick(); if (tEnd > Date.now()) wakeOn(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== lastToday) { if (sel === lastToday) sel = today(); lastToday = today(); if (!$('#modal').innerHTML) render(); } if (document.hidden) stopCam(); else if ($('#cam') && !camS) camOn(); else if ($('#pcam') && !camS) phCam(); if (!document.hidden) { naSync(); remTick(); if (tEnd > Date.now()) wakeOn(); } });
 setInterval(remTick, 6e4);
 /* Συγχρονισμός αν είναι ανοιχτή και σε δεύτερη καρτέλα */
 addEventListener('storage', e => { if (e.key === LS && e.newValue) { try { S = clean(JSON.parse(e.newValue)); wkIdx = null; attC = null; if (!$('#modal').innerHTML) refresh(); } catch {} } });
-render(); duelLink(); addEventListener('hashchange', duelLink);
+render(); phCount(); duelLink(); addEventListener('hashchange', duelLink);
 if (NA) { NA.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } naMsg(m); }; naSync(); }
 { const e = +store.get(LSR); if (e > Date.now() && e < Date.now() + 36e5) runTimer(e); else store.del(LSR); }
 /* Ζήτα από τον browser να μη σβήσει μόνος του τα δεδομένα όταν γεμίσει ο χώρος */
