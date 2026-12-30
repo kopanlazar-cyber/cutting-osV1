@@ -197,6 +197,14 @@ var qrcode=(function(){var P=function(x,w){var g=236,l=17,n=x,s=O[w],t=null,r=0,
   @media(max-width:359px){.avcard{grid-template-columns:minmax(0,1fr)}}
   @media(min-width:900px){.avcard{grid-template-columns:280px minmax(0,460px);justify-content:center;gap:48px}}
   .radbox{height:310px;position:relative;margin:8px auto 0;max-width:430px}
+  .seg button[aria-pressed=true].s-mind{background:#6366f1;color:#fff}
+  .btn-m{background:#6366f1;border-color:#6366f1;color:#fff} .btn-m:hover{background:#818cf8}
+  .bnode{cursor:pointer;outline:none} .bnode:focus-visible{filter:drop-shadow(0 0 3px #fff)} .bglow{filter:drop-shadow(0 0 var(--g) currentColor);transition:fill-opacity .5s,fill .5s}
+  .bhot{animation:bht 1.5s ease-in-out infinite} @keyframes bht{50%{fill-opacity:.5}}
+  .bflow{animation:bfl 2.6s linear infinite} @keyframes bfl{to{stroke-dashoffset:-36}}
+  .mlog{justify-content:flex-start;text-align:left;padding:10px 12px;min-height:60px} .mlog svg{width:20px;height:20px;color:#a5b4fc} .mlog b{display:block;font-size:14px;font-weight:700} .mlog small{display:block;font-size:12px;font-weight:500;color:var(--mute);margin-top:2px} .mlog.col-span-2{grid-column:span 2/span 2}
+  .nav{letter-spacing:-.02em} .nav button span{white-space:nowrap} .nav button[data-id=body]{flex-grow:1.4} @media(min-width:900px){.nav button[data-id=body]{flex-grow:0}.nav{letter-spacing:0}}
+  @media(max-width:479px){.tipseg button{font-size:12.5px;padding:6px 2px}}
   .ring-arc{transition:stroke-dashoffset .6s ease-out}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 }
@@ -664,6 +672,10 @@ function cleanDay(d) {
   r.stepsH = r.steps == null ? null : numOr(d.stepsH, 0, 23);
   if (d.stepsA && r.steps != null) r.stepsA = true; if (d.sleepA && r.sleepH != null) r.sleepA = true;   // γράφτηκαν μόνα τους από το κινητό ή το ρολόι
   for (const [f, re] of [['hq', /^[secn]\d{1,2}$/], ['kq', /^\d{1,3}$/]]) if (d[f] && typeof d[f] === 'object') { const o = {}; for (const q of Object.keys(d[f])) if (re.test(q) && [0, 1, 2].includes(d[f][q])) o[q] = d[f][q]; if (Object.keys(o).length) r[f] = o; }
+  if (d.mind && typeof d.mind === 'object') {   // λεπτά ανά δραστηριότητα, φορές για έξοδο, στρες 0–2 και ώρα τελευταίας καταγραφής
+    const x = {}, at = {}; for (const f of ['dw', 'mf', 'rd', 'nt', 'sg', 'so']) { const v = numOr(d.mind[f], 0, f === 'so' ? 20 : 960); if (v > 0) { x[f] = Math.round(v); const ts = d.mind.t && numOr(d.mind.t[f], 1, 9e12); if (ts) at[f] = ts; } }
+    if ([0, 1, 2].includes(d.mind.st)) x.st = d.mind.st; if (Object.keys(at).length) x.t = at; if (Object.keys(x).length) r.mind = x;
+  }
   if (d.per) r.per = true;
   if (d.fx && typeof d.fx === 'object') { const x = {}; for (const f of ['energy', 'hunger', 'sleep', 'mood', 'water']) if ([0, 1, 2].includes(d.fx[f])) x[f] = d.fx[f]; if (Object.keys(x).length) r.fx = x; }
   if (Array.isArray(d.foods)) r.foods = d.foods.filter(f => f && f.n).map(f => ({n:String(f.n).slice(0,80), kcal:numOr(f.kcal,0,5000) ?? 0, p:numOr(f.p,0,400) ?? 0, ...(numOr(f.c,0,1000) == null && numOr(f.f,0,1000) == null ? {} : {c:numOr(f.c,0,1000) ?? 0, f:numOr(f.f,0,1000) ?? 0}), ...(numOr(f.h,0,23) == null ? {} : {h:numOr(f.h,0,23)})}));
@@ -679,7 +691,7 @@ const uid = () => 'w' + Date.now().toString(36) + Math.random().toString(36).sli
 let S; try { S = clean(JSON.parse(store.get(LS) || 'null')); } catch { S = blank(); }
 let tab = 'today', sel = today(), lastToday = sel, period = 'month', recipeCat = 'all', tipTab = 'smart';
 let wkIdx = null;
-function save() { wkIdx = null; attC = null; if (!store.set(LS, JSON.stringify(S))) banner(); header(); }
+function save() { wkIdx = null; attC = null; mindC = null; if (!store.set(LS, JSON.stringify(S))) banner(); header(); }
 const day = k => S.days[k] || {foods:[]};
 const edit = k => S.days[k] || (S.days[k] = cleanDay({}));
 const wks = k => { if (!wkIdx) { wkIdx = {}; for (const w of S.workouts) (wkIdx[w.date] = wkIdx[w.date] || []).push(w); } return wkIdx[k] || []; };
@@ -1753,7 +1765,7 @@ function duelLink() { const h = location.hash; if (!h.startsWith('#d=')) return;
 
 /* ═════════════ 8. ΠΛΑΙΣΙΟ ΕΦΑΡΜΟΓΗΣ ═════════════ */
 /* Τέταρτη τιμή: σύντομη ετικέτα για την κάτω μπάρα του κινητού */
-const TABS = [['today','Σήμερα','sun'],['body','Ανατομία','person-standing','Σώμα'],['train','Προπόνηση','dumbbell','Άσκηση'],['horm','Ορμόνες','heart-pulse'],['food','Συνταγές','chef-hat'],['stats','Στατιστικά','chart-line','Πρόοδος'],['tips','Tips','flask-conical']];
+const TABS = [['today','Σήμερα','sun'],['body','Σώμα - Μυαλό','brain','Σώμα-Μυαλό'],['train','Προπόνηση','dumbbell','Άσκηση'],['horm','Ορμόνες','heart-pulse'],['food','Συνταγές','chef-hat'],['stats','Στατιστικά','chart-line','Πρόοδος'],['tips','Tips','flask-conical']];
 function header() {
   $('#nav').innerHTML = TABS.map(([k, n, i, sh]) => `<button data-act="go" data-id="${k}" ${tab === k ? 'aria-current="page"' : ''} aria-label="${n}">${ic(i)}<span class="nl">${n}</span><span class="ns" aria-hidden="true">${sh || n}</span></button>`).join('');
   const s = streak(); $('#streak').innerHTML = `${ic('flame', `color:${s ? '#f59e0b' : '#64718a'}`)}${s}`; $('#streak').title = `Σερί: ${s} ημέρες με σκορ 60% και πάνω ή ολοκληρωμένο Floor Mode`;
@@ -1814,7 +1826,7 @@ function render(top) {
   $('#view').innerHTML = `<div class="view">${VIEWS[tab]()}</div>`;
   if (tab === 'stats') drawCharts();
   if (tab === 'today') { liveToday(); drawRadar(sel); }
-  if (tab === 'body') drawRadar(sel = today());
+  if (tab === 'body') { sel = today(); bmode === 'mind' ? drawMind() : drawRadar(sel); }
   icons(); if (top) scrollTo(0, 0);
 }
 function refresh() { const y = scrollY; render(); const v = $('.view'); if (v) v.style.animation = 'none'; scrollTo(0, y); }
@@ -1928,8 +1940,9 @@ function liveToday() {
 /* ═════════════ 10. ΑΝΑΤΟΜΙΑ ═════════════ */
 const agoTxt = ts => { if (!ts) return 'Ποτέ'; const n = Math.round((dateOf(today()) - dateOf(keyOf(new Date(ts)))) / DAY); return n <= 0 ? 'Σήμερα' : n === 1 ? 'Χθες' : `Πριν ${n} ημέρες`; };
 function vBody() {
+  if (bmode === 'mind') return vMind();
   const st = muscleStats(), up = MK.filter(m => stateOf(st[m].sets).k === 'up').length;
-  return H('Ανατομία', 'Πάτησε έναν μυ για επίπεδο, PR και ασκήσεις. Τα χρώματα δείχνουν τα ποιοτικά σετ των τελευταίων 7 ημερών.') + `
+  return `<div class="mb-4"><h1 class="disp" style="font-size:32px">Σώμα - Μυαλό</h1></div>${bseg()}<p class="mute text-sm mb-4" style="max-width:62ch">Πάτησε έναν μυ για επίπεδο, PR και ασκήσεις. Τα χρώματα δείχνουν τα ποιοτικά σετ των τελευταίων 7 ημερών.</p>` + `
   <div class="grid gap-4 lg:grid-cols-2 items-start"><section class="card">
     <div class="grid grid-cols-2 gap-2" style="max-width:480px;margin:0 auto"><div>${bodySVG('front', st)}<p class="text-center mute text-sm mt-2">Πρόσθια</p></div><div>${bodySVG('back', st)}<p class="text-center mute text-sm mt-2">Οπίσθια</p></div></div>
     <div class="grid grid-cols-2 gap-x-4 gap-y-2 mt-5 text-sm">${STATES.map(s => `<div class="flex items-center gap-2"><span class="dot" style="background:${s.c}"></span><span>${s.n} <span class="dim">${s.r}</span></span></div>`).join('')}</div></section>
@@ -1945,6 +1958,211 @@ function muscleSheet(m) {
     <div class="grid grid-cols-2 gap-2 mt-4">${cell('Σετ (7 ημέρες)', fmt(x.sets, 1), x.sets < 6 ? `${fmt(6 - x.sets, 1)} ακόμη για Upgraded` : x.sets < 11 ? 'Στη βέλτιστη ζώνη' : 'Δώσε του ξεκούραση')}${cell('XP (7 ημέρες)', fmt(x.wxp), `${fmt(x.xp)} συνολικά`)}${cell('Μέγιστα κιλά (PR)', x.pr ? `${fmt(x.pr, 1)} kg × ${x.prR}` : '—', x.prEx ? EX[x.prEx].n : 'Μόνο σωματικό βάρος ή καμία καταγραφή')}${cell('Τελευταία φορά', agoTxt(x.last), hrs == null ? '' : hrs < 48 ? `Έτοιμος σε ~${Math.ceil(48 - hrs)} ώρες` : 'Έτοιμος για προπόνηση')}</div>
     <h3 class="font-bold mt-5 mb-1">${fem() ? 'Ασκήσεις για σένα' : 'Ασκήσεις στο Home Gym σου'}</h3>${ex.map(([id, e]) => `<div class="flex items-center gap-3 py-2.5" style="border-bottom:1px solid var(--line)"><div class="flex-1 min-w-0"><p class="text-sm font-semibold">${e.n}</p><p class="dim text-xs">${EQ[e.eq]} · ${e.m[m] === 1 ? 'κύριος μυς' : 'βοηθητικός (½ σετ)'}</p></div><button class="btn btn-s" data-act="addEx" data-id="${id}" aria-label="Προσθήκη στην προπόνηση: ${e.n}">${ic('plus')}</button></div>`).join('')}`);
 }
+
+/* ═════════════ 10β. ΜΥΑΛΟ: εγκέφαλος, γνωστικό ραντάρ, αποστολή ═════════════
+   Στο ημερολόγιο γράφεται μόνο τι έκανες (day.mind). XP, επίπεδα, άξονες και φθορά υπολογίζονται κάθε φορά από την αρχή,
+   όπως στο αθλητικό ραντάρ, ώστε μια διόρθωση ή αναίρεση να τα διορθώνει όλα. */
+const MA = [
+  {k:'foc', n:'Συγκέντρωση (Focus)', s:'Συγκέντρωση', ic:'target'}, {k:'wil', n:'Αποφασιστικότητα & Αυτοέλεγχος', s:'Αυτοέλεγχος', ic:'shield'}, {k:'mem', n:'Μάθηση & Μνήμη', s:'Μάθηση', ic:'book-open'},
+  {k:'calm', n:'Ψυχραιμία (Stress Resilience)', s:'Ψυχραιμία', ic:'wind'}, {k:'clar', n:'Πνευματική Διαύγεια', s:'Διαύγεια', ic:'sparkles'}, {k:'soc', n:'Κοινωνική Ισορροπία', s:'Κοινωνικότητα', ic:'users'}];
+const MA0 = {foc:30, wil:30, mem:30, calm:50, clar:50, soc:40};
+const MGAIN = {foc:10, wil:9, mem:9, calm:12, soc:12};
+const MIDLE = {foc:3, wil:3, mem:4, calm:3, soc:5};   // από ποια ημέρα αδράνειας αρχίζει η πτώση
+/* Κουμπιά καταγραφής: μονάδα ανά πάτημα. Ο αναστεναγμός (sg) βρίσκεται στο παράθυρο της Αμυγδαλής */
+const ML = {
+  dw:{u:45, ic:'laptop', b:"+45′ Deep Work", n:'Deep Work', sub:'Χωρίς κινητό και διασπάσεις'}, mf:{u:10, ic:'leaf', b:'+10′ Mindfulness / NSDR', n:'Mindfulness / NSDR', sub:'Διαλογισμός ή βαθιά χαλάρωση'},
+  rd:{u:20, ic:'book-open', b:'+20′ Διάβασμα / Μάθηση', n:'Διάβασμα', sub:'Βιβλίο, γλώσσα, νέα δεξιότητα'}, nt:{u:20, ic:'trees', b:'+20′ Φύση', n:'Φύση', sub:'Χωρίς οθόνη'},
+  so:{u:1, ic:'users', b:'+Κοινωνικοποίηση / Έξοδος', n:'Έξοδος', sub:'Συνάντηση από κοντά'}, sg:{u:5, ic:'wind', b:'+5′ Αναστεναγμός', n:'Αναστεναγμός', sub:'Physiological Sigh'}};
+const MN = {
+  pfc:{n:'Προμετωπιαίος Φλοιός', s:'Προμετωπιαίος', c:'#818cf8', idle:3, ic:'brain', up:'Deep Work και Mindfulness.', role:'Σχεδιάζει, αποφασίζει και κρατά την προσοχή σου σε ένα πράγμα.', log:['dw', 'mf']},
+  hip:{n:'Ιππόκαμπος', s:'Ιππόκαμπος', c:'#22d3ee', idle:4, ic:'book-open', get up() { return `Διάβασμα και μάθηση. Ανεβαίνει και μόνος του όταν γράφεις ${bagOn() ? 'σάκο ή πιάνεις' : 'βήματα κοντά σ'}${bagOn() ? ' τον στόχο βημάτων' : 'τον στόχο'}.`; }, role:'Μετατρέπει όσα ζεις και μαθαίνεις σε μνήμες.', log:['rd']},
+  amy:{n:'Αμυγδαλή', s:'Αμυγδαλή', c:'#c084fc', idle:3, ic:'heart-pulse', up:'Αναστεναγμός, NSDR και φύση. Όσο την ηρεμείς, ανεβαίνει.', role:'Ο συναγερμός του εγκεφάλου σε στρες και απειλή.', log:['sg', 'mf', 'nt']},
+  gly:{n:'Γλυμφατικό Σύστημα', s:'Γλυμφατικό', c:'#38bdf8', idle:3, ic:'droplets', up:'Μόνο από τον ύπνο: ώρες, και Huawei Sleep Score όταν το έχεις γράψει.', role:'Κυκλοφορεί υγρό γύρω από τα αγγεία και παίρνει μαζί του τα απόβλητα της ημέρας.', log:[]}};
+let bmode = 'body', mindC = null;
+const mOf = k => day(k).mind || {};
+const hiStress = k => { const d = day(k), s = mOf(k).st; return s != null ? s === 2 : !!(d.horm && d.horm.s >= 1.5); };
+const clean8 = d => d.sleepH == null ? null : (x => Math.round(d.hScore == null ? x : x * .6 + d.hScore * .4))(d.sleepH >= 7.5 ? 100 : d.sleepH >= 6 ? 60 + (d.sleepH - 6) / 1.5 * 40 : d.sleepH / 6 * 45);
+function mStim(k) {
+  const d = day(k), t = T(), m = mOf(k), aer = stim(k).end;
+  let w = (d.deficit === 'yes' ? .5 : 0) + (d.prot >= t.protein * .95 ? .2 : 0) + ((d.steps || 0) >= t.steps ? .15 : 0) + (wks(k).length || d.stretch >= 10 ? .15 : 0);
+  if (d.floor && score(k).floorMet) w = Math.max(w, .6);
+  return {foc:Math.min(1, (m.dw || 0) / 90 + (m.mf || 0) / 30), wil:w, mem:Math.min(1, (m.rd || 0) / 40 + aer * .6), calm:Math.min(1, (m.sg || 0) / 12 + (m.mf || 0) / 25 + (m.nt || 0) / 45), soc:Math.min(1, (m.so || 0) * .75), aer};
+}
+/* XP της ημέρας για κάθε κόμβο */
+function nodeXP(k, s) {
+  const m = mOf(k), q = clean8(day(k));
+  return {pfc:Math.round(Math.min(m.dw || 0, 180) * .66 + Math.min(m.mf || 0, 60)), hip:Math.round(Math.min(m.rd || 0, 120) + s.aer * 30), amy:Math.round(Math.min(m.sg || 0, 30) * 3 + Math.min(m.mf || 0, 60) + Math.min(m.nt || 0, 120) * .8), gly:q == null ? 0 : day(k).sleepH < 6 ? 3 : Math.round(q * .35)};
+}
+function mindAll() {
+  const t = today(); if (mindC && mindC.t === t) return mindC;
+  const ks = [...new Set([...Object.keys(S.days), ...S.workouts.map(w => w.date)])].filter(k => k <= t && (hasDay(k) || S.days[k] && (S.days[k].mind || S.days[k].horm))).sort(), m = {};
+  const v = {...MA0}, idle = {}, nd = {}; for (const n in MN) nd[n] = {xp:0, idle:null, last:null};
+  const drop = n => n >= 8 ? 5 : n >= 6 ? 4 : 3; let ci = 0;
+  for (let k = ks[0]; k && k <= t; k = addD(k, 1)) {
+    const d = day(k), s = mStim(k), g = nodeXP(k, s), bad = d.sleepH != null && d.sleepH < 6, hot = hiStress(k);
+    for (const a in MGAIN) {
+      if (a === 'wil' && (d.deficit === 'binge' || d.deficit === 'no')) { v.wil -= d.deficit === 'binge' ? 6 : 2; idle.wil = 0; continue; }
+      if (s[a] > 0) { v[a] += Math.max(1, s[a] * MGAIN[a] * (1 - v[a] / 105)); idle[a] = 0; }
+      else if (idle[a] != null) { idle[a]++; const lo = a === 'calm' ? 40 : 10; if (idle[a] >= MIDLE[a] && v[a] > lo) v[a] = Math.max(lo, v[a] - drop(idle[a])); }   // η φθορά ξεκινά μετά την πρώτη καταγραφή του άξονα
+    }
+    if (bad) v.calm -= 9; if (hot) v.calm -= 7;
+    if (!bad && !hot && d.sleepH >= 7 && v.calm < 50) v.calm = Math.min(50, v.calm + 4);
+    const q = clean8(d);
+    if (q != null) { let x = clamp((q - v.clar) * .35, -20, 10); if (bad) x = Math.min(x, -12); v.clar += x; ci = 0; }
+    else if (++ci >= 3 && v.clar > 40) v.clar = Math.max(40, v.clar - 3);
+    for (const a in v) v[a] = clamp(v[a], 10, 100);
+    for (const n in nd) { const o = nd[n]; if (g[n] > 0) { o.xp += g[n]; o.idle = 0; o.last = k; } else if (o.idle != null && ++o.idle >= MN[n].idle) o.xp = Math.max(0, o.xp - Math.max(4, o.xp * .03)); }
+    m[k] = {v:{...v}, s, g, idle:{...idle}};
+  }
+  return mindC = {t, m, nd};
+}
+const mAttrs = k => { const r = mindAll().m[k], v = r ? r.v : MA0; return Object.fromEntries(MA.map(a => [a.k, Math.round(v[a.k])])); };
+const mAvg = v => Math.round(avg(MA.map(a => v[a.k])));
+const mLevel = xp => { let L = 1; while (xp >= 50 * L * (L + 1)) L++; const a = 50 * L * (L - 1), b = 50 * L * (L + 1); return {lvl:L, prog:(xp - a) / (b - a), left:Math.ceil(b - xp)}; };
+/* Επίπεδο, φόρτιση 0–1 για τη φωτεινότητα, και κατάσταση με λόγια */
+function nodeInfo(n) {
+  const o = mindAll().nd[n], N = MN[n], k = today(), d = day(k), i = o.idle, r = {...o, ...mLevel(o.xp), n, c:N.c, hot:false};
+  r.ch = i == null ? .12 : [1, .8, .6, .38, .26][i] || .16;
+  r.st = i == null ? 'Ανενεργό ακόμη' : i <= 1 ? 'Ενεργό' : i < N.idle ? 'Χαλαρώνει' : 'Σε φθορά';
+  r.tx = i == null ? 'Περιμένει την πρώτη καταγραφή.' : i < N.idle ? `Η φθορά αρχίζει μετά από ${N.idle === 4 ? 72 : 48} ώρες αδράνειας.` : 'Χάνει λίγο XP κάθε μέρα, μέχρι να το ξαναενεργοποιήσεις.';
+  if (n === 'gly') {
+    if (d.sleepH != null) { const q = clean8(d); [r.st, r.tx] = d.sleepH < 6 ? ['Ελλιπής καθαρισμός', 'Κάτω από 6 ώρες ύπνου. Απόψε είναι η ευκαιρία να αναπληρώσεις.'] : q >= 85 ? ['Πλήρης καθαρισμός', 'Καλή νύχτα, το σύστημα δούλεψε όπως πρέπει.'] : ['Μερικός καθαρισμός', 'Στόχος οι 7,5 ώρες και πάνω.']; r.ch = d.sleepH < 6 ? .3 : q >= 85 ? 1 : .65; }
+    else r.tx = i == null ? 'Γράψε τον πρώτο σου ύπνο.' : 'Ο σημερινός ύπνος δεν γράφτηκε ακόμη.';
+  }
+  if (n === 'amy') { const bad = d.sleepH != null && d.sleepH < 6, hs = hiStress(k); if (bad || hs) Object.assign(r, {hot:true, c:bad && hs ? '#f43f5e' : '#fb7c3c', ch:1, st:'Υπερδιέγερση', tx:`${bad ? `Κοιμήθηκες ${hm(d.sleepH)}` : ''}${bad && hs ? ' και έγραψες' : hs ? 'Έγραψες' : ''}${hs ? ' υψηλό στρες' : ''}. Δοκίμασε 5 λεπτά αναστεναγμό.`}); }
+  return r;
+}
+const nodeLast = n => {
+  const k = mindAll().nd[n].last; if (!k) return 'Ποτέ'; const at = mOf(k).t || {}, ts = Math.max(0, ...MN[n].log.map(l => at[l] || 0)), a = agoTxt(dateOf(k).getTime());
+  return ts && keyOf(new Date(ts)) === k ? `${a}, ${pad(new Date(ts).getHours())}:${pad(new Date(ts).getMinutes())}` : a;
+};
+function mindTier(v) {
+  const f = fem(), m = mAvg(v);
+  if (!Object.keys(mindAll().m).length) return ['Νέο ξεκίνημα', 'Πάτησε ένα από τα κουμπιά και το ραντάρ ξεκινά.', '#cbd5e1'];
+  if (v.clar < 40 || v.calm < 40) return [f ? 'Υπερφορτωμένη' : 'Υπερφορτωμένος', `Η ${v.calm < v.clar ? 'Ψυχραιμία' : 'Διαύγεια'} είναι χαμηλά. Πρώτα ύπνος και ηρεμία, μετά απόδοση.`, '#fb923c'];
+  if (v.foc > 70 && v.wil > 70) return ['Στρατηγικός Νους', 'Συγκέντρωση και αυτοέλεγχος ψηλά. Ώρα για τα δύσκολα.', '#a5b4fc'];
+  if (m > 65) return ['Σε Ισορροπία / Flow', 'Όλοι οι άξονες δουλεύουν μαζί. Κράτα τον ρυθμό.', '#67e8f9'];
+  if (v.foc >= 50 && v.soc < 30) return ['Σε Απομόνωση', 'Δουλεύεις καλά, αλλά σου λείπουν οι άνθρωποι.', '#c084fc'];
+  if (m >= 50) return ['Σε Άνοδο', 'Κοντά στο Flow. Δούλεψε τον χαμηλότερο άξονα.', '#7dd3fc'];
+  return ['Χτίζεις Βάση', 'Λίγα λεπτά κάθε μέρα αρκούν για να ανέβει.', '#fcd34d'];
+}
+/* Ο πιο πεσμένος άξονας με βάση το χθεσινό κλείσιμο, ώστε η αποστολή να μένει ίδια όλη τη μέρα */
+function mindQuest() {
+  const k = today(), y = mAttrs(addD(k, -1)), d = day(k), s = mStim(k), bad = d.sleepH != null && d.sleepH < 6;
+  const a = bad || hiStress(k) ? 'calm' : MA.slice().sort((p, q) => y[p.k] - y[q.k])[0].k;
+  const Q = {
+    foc:['Ένα μπλοκ 45 λεπτών σε μία μόνο δουλειά, με το κινητό σε άλλο δωμάτιο.', 'mlog', 'dw', 'Το έκανα, +45′'], wil:['Αποφάσισε από τώρα το επόμενο γεύμα σου και γράψε το πριν το φας.', 'remGo', 'food', 'Γράψε γεύμα'],
+    mem:['Διάβασε 20 λεπτά και μετά πες με δικά σου λόγια τι κράτησες.', 'mlog', 'rd', 'Το έκανα, +20′'], calm:['5 λεπτά αναστεναγμό: δύο εισπνοές από τη μύτη, η δεύτερη μικρή, και μία αργή εκπνοή από το στόμα.', 'mlog', 'sg', 'Το έκανα, +5′'],
+    clar:d.sleepH == null ? ['Γράψε πόσο κοιμήθηκες, για να δω πού βρίσκεσαι.', 'remGo', 'sleep', 'Γράψε τον ύπνο'] : ['Απόψε κλείσε τις οθόνες μία ώρα νωρίτερα και στόχευσε 7,5 ώρες. Θα κριθεί με την αυριανή καταγραφή.', 'tips', 'sleep', 'Tips ύπνου'],
+    soc:['Κανόνισε μία συνάντηση από κοντά, έστω έναν καφέ μισής ώρας.', 'mlog', 'so', 'Βγήκα']}[a];
+  return {a, v:y[a], now:mAttrs(k)[a], done:a === 'wil' ? s.wil >= .5 : a !== 'clar' && s[a] > 0, Q, hot:a === 'calm' && (bad || hiStress(k))};
+}
+function mindQuestHTML() {
+  const q = mindQuest(), A = MA.find(x => x.k === q.a), nm = `${q.a === 'wil' ? 'Ο' : 'Η'} ${A.s}`;
+  return `<section class="card" id="mquest"><p class="text-sm font-bold flex items-center gap-2" style="color:#a5b4fc">${ic('target', 'width:17px;height:17px')}Smart Mind Quest</p>${q.done ? `<h2 class="disp mt-2 flex items-center gap-2" style="font-size:22px">${ic('circle-check', 'color:var(--ok);width:22px;height:22px;flex:none')}Έγινε για σήμερα</h2><p class="mute text-sm mt-1.5">${nm}: από ${q.v} σε ${q.now}. Νέα αποστολή αύριο.</p>`
+    : `<h2 class="disp mt-2" style="font-size:22px">${q.hot ? 'Η Αμυγδαλή σου είναι σε υπερδιέγερση' : `${nm} είναι στο ${q.now}, πιο χαμηλά από όλα`}</h2><p class="mute text-sm mt-1.5">${q.Q[0]}</p><button class="btn btn-s btn-m mt-3" data-act="${q.Q[1]}" data-id="${q.Q[2]}">${q.Q[3]}</button>`}</section>`;
+}
+
+/* ── Εγκέφαλος σε μέση τομή, μέτωπο αριστερά ── */
+const BR = {
+  cer:'M62,196 C40,180 31,146 41,114 C53,75 92,45 138,32 C188,18 250,21 295,46 C340,71 367,111 366,152 C365,180 353,199 329,205 C306,210 284,205 264,204 C248,203 238,208 228,216 C212,232 180,244 148,240 C122,237 107,226 104,210 C88,210 73,205 62,196 Z',
+  pfc:'M62,196 C40,180 31,146 41,114 C51,81 81,55 117,40 C130,58 126,82 111,102 C99,119 97,140 104,160 C108,174 106,192 104,210 C88,210 73,205 62,196 Z',
+  hip:'M150,206 C145,195 155,186 168,190 C189,196 212,193 230,180 C240,171 254,171 257,181 C260,192 250,204 236,211 C212,222 178,224 161,218 C154,215 152,211 150,206 Z',
+  amy:'M110,199 C111,187 124,180 135,185 C145,190 147,202 140,210 C132,218 117,216 112,208 C110,205 110,202 110,199 Z',
+  ven:'M136,150 C132,130 152,116 180,113 C213,109 243,118 251,136 C254,144 249,148 243,143 C228,130 202,127 180,131 C162,134 150,140 144,151 C141,155 137,154 136,150 Z',
+  cbl:'M246,214 C262,206 300,208 326,214 C340,220 342,238 330,252 C314,268 284,274 264,262 C250,253 240,228 246,214 Z',
+  stem:'M192,205 C196,218 190,232 197,246 C204,258 216,262 220,276 C223,286 224,294 224,302 L252,302 C251,288 250,274 249,262 C246,246 243,226 242,206 C226,196 206,196 192,205 Z'};
+const SULCI = ['M58,152 C70,146 80,150 88,142', 'M46,122 C58,126 66,116 78,122', 'M64,92 C72,102 84,98 92,108', 'M90,64 C94,78 106,80 106,92', 'M52,176 C66,172 76,182 92,176', 'M104,160 C96,134 112,104 144,90 C190,72 246,78 278,106 C292,118 294,134 288,148', 'M136,34 C136,50 146,58 140,72', 'M168,27 C164,42 176,52 170,68', 'M200,24 C206,40 194,50 202,64', 'M232,27 C228,44 242,52 236,68', 'M262,34 C264,50 254,60 264,74', 'M292,48 C286,64 298,74 290,90', 'M318,66 C308,82 316,96 304,112', 'M341,92 C326,102 328,116 314,126', 'M288,148 C308,142 324,150 340,140 C350,134 356,138 364,136', 'M296,172 C314,164 330,176 348,168', 'M276,186 C290,192 306,184 322,192', 'M300,112 C310,122 306,134 316,138', 'M122,226 C138,218 150,232 168,228 C184,226 194,230 206,226', 'M152,82 C158,74 168,82 176,76', 'M214,76 C222,70 232,78 240,76', 'M264,96 C270,88 280,92 284,84'];
+const FOLIA = ['M250,222 C274,220 304,220 334,226', 'M252,234 C276,234 306,236 334,240', 'M258,246 C278,250 302,252 322,254', 'M250,226 C270,232 286,238 296,262', 'M264,212 C274,224 296,232 312,262'];
+const CHAN = ['M100,46 C112,62 116,84 130,102 C138,112 146,116 152,122', 'M186,20 C184,46 188,78 186,112', 'M272,34 C262,58 258,84 240,118', 'M352,108 C326,116 292,122 252,138', 'M344,194 C318,188 288,170 252,146', 'M36,150 C64,160 96,158 136,150'];
+function brainSVG(I) {
+  const pth = l => l.map(d => `<path d="${d}"/>`).join(''), hit = (n, x) => `<g class="bnode" role="button" tabindex="0" data-act="mnode" data-id="${n}" aria-label="${MN[n].n}: Level ${I[n].lvl}, ${I[n].st}">${x}</g>`, gl = (n, k = 1) => `style="color:${I[n].c};--g:${(I[n].ch * 9 * k).toFixed(1)}px"`;
+  const op = (n, a, b) => (a + (b - a) * I[n].ch).toFixed(2), pill = (n, x, y, end, lx, ly) => { const w = MN[n].s.length * 8.3 + 58, x0 = end ? x - w : x; return `<path d="M${end ? x - 40 : x + 40},${y > 150 ? y : y + 28} L${lx},${ly}" stroke="${I[n].c}" stroke-opacity=".6" stroke-width="1.4" fill="none"/><circle cx="${lx}" cy="${ly}" r="3.4" fill="#fff" stroke="${I[n].c}" stroke-width="2"/><rect x="${x0}" y="${y}" width="${w}" height="28" rx="14" fill="#101828" stroke="${I[n].c}" stroke-opacity=".75" stroke-width="1.3"/><text x="${x0 + 13}" y="${y + 19}" fill="#eef2f8" font-size="14.5" font-weight="650">${MN[n].s}</text><text x="${x0 + w - 12}" y="${y + 19}" text-anchor="end" fill="${I[n].c}" font-size="14.5" font-weight="800">Lv ${I[n].lvl}</text>`; };
+  return `<svg id="brain" viewBox="0 -44 400 390" role="group" aria-label="Τομή εγκεφάλου με 4 περιοχές" style="width:100%;height:auto;display:block;overflow:visible">
+    <defs><radialGradient id="bg1" cx=".42" cy=".3" r=".85"><stop offset="0" stop-color="#3b4a72"/><stop offset=".6" stop-color="#27335a"/><stop offset="1" stop-color="#182140"/></radialGradient><linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35426a"/><stop offset="1" stop-color="#18203a"/></linearGradient><clipPath id="bcl"><path d="${BR.cer}"/></clipPath><clipPath id="bcb"><path d="${BR.cbl}"/></clipPath></defs>
+    ${hit('gly', `<path d="${BR.cer}" transform="translate(204,132) scale(1.055) translate(-204,-132)" fill="transparent" stroke="${I.gly.c}" stroke-opacity="${op('gly', .12, .3)}" stroke-width="11"/><path class="bflow" d="${BR.cer}" transform="translate(204,132) scale(1.055) translate(-204,-132)" fill="none" stroke="${I.gly.c}" stroke-opacity="${op('gly', .3, 1)}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 9"/>`)}
+    <path d="${BR.stem}" fill="url(#bg2)" stroke="#5b6b99" stroke-opacity=".5"/><path d="${BR.cbl}" fill="url(#bg2)" stroke="#5b6b99" stroke-opacity=".6"/><g clip-path="url(#bcb)" fill="none" stroke="#7f90c4" stroke-opacity=".38" stroke-width="1.5">${pth(FOLIA)}</g>
+    <path d="${BR.cer}" fill="url(#bg1)" stroke="#7184b8" stroke-opacity=".7" stroke-width="1.5"/>
+    ${hit('pfc', `<path class="bglow" ${gl('pfc')} d="${BR.pfc}" fill="${I.pfc.c}" fill-opacity="${op('pfc', .14, .72)}" stroke="${I.pfc.c}" stroke-opacity="${op('pfc', .35, 1)}" stroke-width="1.6"/>`)}
+    <g clip-path="url(#bcl)" fill="none" stroke-linecap="round" pointer-events="none"><g stroke="#0d142b" stroke-opacity=".62" stroke-width="4.2">${pth(SULCI)}</g><g stroke="#a9b8e6" stroke-opacity=".3" stroke-width="1.3" transform="translate(1.4,2)">${pth(SULCI)}</g></g>
+    <path d="M118,152 C108,126 130,104 160,97 C200,88 246,97 266,122 C276,136 270,150 258,152" fill="none" stroke="#c7d2f3" stroke-opacity=".55" stroke-width="11" stroke-linecap="round" pointer-events="none"/><ellipse cx="200" cy="154" rx="34" ry="19" fill="#43527f" stroke="#8494c6" stroke-opacity=".5" pointer-events="none"/>
+    ${hit('gly', `<g class="bflow" fill="none" stroke="${I.gly.c}" stroke-opacity="${op('gly', .14, .8)}" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="2 7">${pth(CHAN)}</g><path class="bglow" ${gl('gly', .8)} d="${BR.ven}" fill="${I.gly.c}" fill-opacity="${op('gly', .25, .95)}" stroke="transparent" stroke-width="12"/>`)}
+    ${hit('hip', `<path d="${BR.hip}" fill="transparent" stroke="transparent" stroke-width="14"/><path class="bglow" ${gl('hip')} d="${BR.hip}" fill="${I.hip.c}" fill-opacity="${op('hip', .25, .92)}" stroke="${I.hip.c}" stroke-width="1.4"/><path d="M164,205 C188,211 218,206 243,189" fill="none" stroke="#0b1226" stroke-opacity=".4" stroke-width="2.4" stroke-linecap="round"/>`)}
+    ${hit('amy', `<path d="${BR.amy}" fill="transparent" stroke="transparent" stroke-width="16"/><path class="bglow ${I.amy.hot ? 'bhot' : ''}" ${gl('amy', I.amy.hot ? 1.5 : 1)} d="${BR.amy}" fill="${I.amy.c}" fill-opacity="${op('amy', .28, .95)}" stroke="${I.amy.c}" stroke-width="1.4"/>`)}
+    ${hit('pfc', pill('pfc', 0, -42, 0, 74, 112))}${hit('gly', pill('gly', 400, -42, 1, 308, 47))}${hit('amy', pill('amy', 0, 300, 0, 126, 200))}${hit('hip', pill('hip', 400, 312, 1, 240, 194))}
+  </svg>`;
+}
+
+/* ── Οθόνη ── */
+const bseg = () => `<div class="seg mb-4" role="group" aria-label="Σώμα ή Μυαλό" style="max-width:440px">${[['body', 'Σώμα', 'person-standing'], ['mind', 'Μυαλό', 'brain']].map(([k, n, i]) => `<button class="flex items-center justify-center gap-2 ${k === 'mind' ? 's-mind' : 's-ok'}" data-act="bmode" data-id="${k}" aria-pressed="${bmode === k}">${ic(i, 'width:18px;height:18px')}${n}</button>`).join('')}</div>`;
+const mAmt = (l, v) => l === 'so' ? (v > 1 ? `${v} φορές` : '') : `${v}′`;
+function mindToday() {
+  const m = mOf(today()), l = Object.keys(ML).filter(x => m[x] > 0); if (!l.length) return '<p class="dim text-sm mt-3">Σήμερα δεν έγραψες κάτι ακόμη.</p>';
+  return `<div class="flex flex-wrap items-center gap-2 mt-3"><span class="mute text-sm">Σήμερα:</span>${l.map(x => `<button class="chip num" data-act="mdrop" data-id="${x}" aria-label="Αφαίρεση ενός ${ML[x].n}">${ML[x].n} ${mAmt(x, m[x])}${ic('x', 'color:var(--mute)')}</button>`).join('')}</div>`;
+}
+function mAttrList(k) {
+  const v = mAttrs(k), y = mAttrs(addD(k, -1)), known = !!mindAll().m[k], idle = (mindAll().m[k] || {idle:{}}).idle, soon = MA.filter(a => MIDLE[a.k] && idle[a.k] === MIDLE[a.k] - 1 && v[a.k] > (a.k === 'calm' ? 40 : 10));
+  return MA.map(a => { const df = known ? v[a.k] - y[a.k] : 0; return `<div class="flex items-center gap-1.5 py-1" style="font-size:13.5px"><span class="flex-1 min-w-0">${a.s}</span>${df ? `<span class="num text-xs" style="color:${df > 0 ? '#6ee7b7' : '#fda4af'}" aria-label="${df > 0 ? 'άνοδος' : 'πτώση'} ${Math.abs(df)}">${df > 0 ? '▲' : '▼'}${Math.abs(df)}</span>` : ''}<span class="num font-bold" style="width:26px;text-align:right">${v[a.k]}</span></div>`; }).join('')
+    + (soon.length ? `<p class="text-xs mt-1.5" style="grid-column:1/-1;color:#fcd34d">Αύριο ${soon.length > 1 ? 'αρχίζουν' : 'αρχίζει'} να ${soon.length > 1 ? 'πέφτουν' : 'πέφτει'}: ${soon.map(a => a.s).join(', ')}</p>` : '');
+}
+function vMind() {
+  const I = Object.fromEntries(Object.keys(MN).map(n => [n, nodeInfo(n)])), k = today(), v = mAttrs(k), c = mindTier(v);
+  return `<div class="mb-4"><h1 class="disp" style="font-size:32px">Σώμα - Μυαλό</h1></div>${bseg()}
+  <div class="grid gap-4 lg:grid-cols-2 items-start"><div class="grid gap-4 min-w-0"><section class="card" id="mbrain"><p class="mute text-sm mb-4">Πάτησε μια περιοχή για το επίπεδό της. Όσο πιο φωτεινή, τόσο πιο πρόσφατα την ενεργοποίησες.</p><div style="max-width:480px;margin:0 auto">${brainSVG(I)}</div>
+    ${I.amy.hot ? `<div class="note n-warn mt-4" role="status">${ic('triangle-alert')}<div><p class="font-bold">Αμυγδαλή σε υπερδιέγερση</p><p class="mute text-sm mt-0.5">${I.amy.tx}</p></div></div>` : ''}
+    <div class="grid grid-cols-2 gap-2 mt-5" role="group" aria-label="Γρήγορη καταγραφή">${['dw', 'mf', 'rd', 'nt', 'so'].map(l => `<button class="btn mlog ${l === 'so' ? 'col-span-2' : ''}" data-act="mlog" data-id="${l}">${ic(ML[l].ic)}<span class="min-w-0"><b>${ML[l].b}</b><small>${ML[l].sub}</small></span></button>`).join('')}</div>${mindToday()}</section>
+    <section class="card"><h2 class="card-h">${ic('brain', 'color:#a5b4fc')}Περιοχές</h2><div class="grid mt-1">${Object.keys(MN).map(n => { const x = I[n]; return `<button data-act="mnode" data-id="${n}" class="text-left py-3" style="border-bottom:1px solid var(--line)"><span class="flex items-center gap-2 text-sm"><span class="dot" style="background:${x.c};opacity:${Math.max(.35, x.ch)}"></span><span class="flex-1 min-w-0 font-semibold">${MN[n].n}</span><span class="num font-bold">Lv ${x.lvl}</span></span><span class="bar block mt-2"><i style="width:${x.prog * 100}%;background:${x.c}"></i></span><span class="flex text-xs mt-1.5 mute"><span class="flex-1" ${x.hot ? 'style="color:#fdba74"' : ''}>${x.st}</span><span class="num">${fmt(x.left)} XP για Lv ${x.lvl + 1}</span></span></button>`; }).join('')}</div></section></div>
+  <div class="grid gap-4 min-w-0">${mindQuestHTML()}<section class="card" id="mradar"><h2 class="card-h">${ic('radar', 'color:#818cf8')}Γνωστικό προφίλ</h2>
+    <div class="radbox"><canvas id="cMind" role="img" aria-label="Διάγραμμα αράχνης με 6 γνωστικούς άξονες, οι τιμές αναφέρονται στη λίστα"></canvas></div>
+    <div class="text-center mt-1"><p class="disp" id="mtier" style="font-size:25px;color:${c[2]}">${c[0]}</p><p class="mute text-sm mt-1">${c[1]} <span class="num">Μέσος όρος ${mAvg(v)}%.</span></p></div>
+    <div class="rlist mt-4 pt-3" style="grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;border-top:1px solid var(--line)">${mAttrList(k)}</div>
+    <details class="mt-2"><summary class="mute text-sm flex items-center gap-1.5" style="min-height:36px">Πώς ανεβαίνει και πώς πέφτει <span class="chev">${ic('chevron-down', 'width:15px')}</span></summary><ul class="mute text-sm pl-5 m-0 list-disc grid gap-1"><li><b>Συγκέντρωση:</b> Deep Work, Mindfulness. Πέφτει μετά από 48 ώρες.</li><li><b>Αυτοέλεγχος:</b> μόνος του, από διατροφή, πρωτεΐνη, βήματα και προπόνηση. Πέφτει με υπερφαγία ή όταν αφήνεις το πλάνο.</li><li><b>Μάθηση:</b> διάβασμα, και μόνη της από ${bagOn() ? 'σάκο ή στόχο βημάτων' : 'τα βήματα'}. Πέφτει μετά από 72 ώρες.</li><li><b>Ψυχραιμία:</b> αναστεναγμός, NSDR, φύση. Πέφτει με υψηλό στρες ή ύπνο κάτω από 6 ώρες.</li><li><b>Διαύγεια:</b> μόνη της, από τις ώρες ύπνου. Το Huawei Sleep Score μετρά όταν το έχεις γράψει στον Ύπνο.</li><li><b>Κοινωνικότητα:</b> συναντήσεις από κοντά. Πέφτει μετά από 4 ημέρες.</li></ul><p class="dim text-xs mt-2">Οι αριθμοί δείχνουν τις συνήθειές σου. Δεν είναι μέτρηση του εγκεφάλου ούτε ιατρική εκτίμηση.</p></details>
+    <button class="btn btn-s w-full mt-3" data-act="tips" data-id="mind">${ic('flask-conical')}Τι λένε οι μελέτες</button></section></div></div>`;
+}
+let mindPrev = null;
+const mGlow = {id:'mglow', beforeDatasetDraw(c) { c.ctx.save(); c.ctx.shadowColor = 'rgba(99,102,241,.8)'; c.ctx.shadowBlur = 14; }, afterDatasetDraw(c) { c.ctx.restore(); }};
+const mFill = c => { const a = c.chart.chartArea; if (!a) return 'rgba(99,102,241,.3)'; const g = c.chart.ctx.createLinearGradient(a.left, a.top, a.right, a.bottom); g.addColorStop(0, 'rgba(34,211,238,.4)'); g.addColorStop(1, 'rgba(99,102,241,.42)'); return g; };
+function drawMind() {
+  const el = $('#cMind'); if (!el || !window.Chart) return; const v = mAttrs(today()), now = MA.map(a => v[a.k]); chartBase();
+  const o = radarOpts((l, i) => [l, String(now[i])]); o.plugins.tooltip.callbacks.title = i => MA[i[0].dataIndex].n;
+  const c = new Chart(el, {type:'radar', data:{labels:MA.map(a => a.s), datasets:[{...radSet('Τώρα', mindPrev || now.map(() => 0)), backgroundColor:mFill, borderColor:'#818cf8', pointBorderColor:'#67e8f9'}]}, options:o, plugins:[mGlow]});
+  charts.push(c); mindPrev = now; c.data.datasets[0].data = now.slice(); c.update();
+}
+let mSheet = null;
+function mindSheet(n) {
+  const x = nodeInfo(n), N = MN[n], M = mindAll().m, k = today(), ks = Array.from({length:7}, (_, i) => addD(k, i - 6)), xs = ks.map(j => M[j] ? M[j].g[n] : 0), mx = Math.max(20, ...xs), st = mOf(k).st ?? (day(k).horm && day(k).horm.s != null ? Math.round(day(k).horm.s) : null);
+  sheet(N.n, `<div id="msheet"><p class="mute text-sm">${N.role}</p>
+    <div class="flex items-end justify-between mt-4 mb-2"><p class="disp" style="font-size:36px">Level ${x.lvl}</p><p class="mute text-sm num">${fmt(x.left)} XP για Level ${x.lvl + 1}</p></div><div class="bar" style="height:10px"><i style="width:${x.prog * 100}%;background:${x.c}"></i></div>
+    <div class="grid grid-cols-3 gap-3 mt-4"><div><p class="mute text-xs">Σύνολο</p><p class="font-bold num mt-0.5">${fmt(x.xp)} XP</p></div><div><p class="mute text-xs">Κατάσταση</p><p class="font-bold mt-0.5" style="color:${x.c}">${x.st}</p></div><div><p class="mute text-xs">Τελευταία φορά</p><p class="font-bold num mt-0.5">${nodeLast(n)}</p></div></div>
+    <p class="text-sm mt-3">${x.tx}</p>
+    <p class="mute text-xs mt-5">XP ανά ημέρα, τελευταίες 7</p><div class="flex items-end gap-2 mt-2" role="img" aria-label="XP ανά ημέρα: ${xs.join(', ')}">${ks.map((j, i) => `<div class="flex-1 text-center"><span class="num text-xs ${xs[i] ? '' : 'dim'}">${xs[i]}</span><span class="block mt-1" style="height:${Math.max(3, xs[i] / mx * 46)}px;border-radius:5px;background:${xs[i] ? N.c : 'rgba(148,163,184,.2)'}"></span><span class="dim text-xs block mt-1">${dfmt(j, {weekday:'short'})}</span></div>`).join('')}</div>
+    <h3 class="font-bold mt-5">Πώς ανεβαίνει</h3><p class="mute text-sm mt-1">${N.up}</p>
+    ${n === 'amy' ? `<p class="mute text-sm mt-2">Αναστεναγμός: δύο εισπνοές από τη μύτη, η δεύτερη μικρή, και μία αργή εκπνοή από το στόμα. Επανάλαβε για 5 λεπτά.</p>` : ''}
+    <div class="grid gap-2 mt-3">${N.log.map(l => `<button class="btn" data-act="mlog" data-id="${l}">${ic(ML[l].ic)}${ML[l].b}</button>`).join('')}${n === 'gly' ? `<button class="btn" data-act="remGo" data-id="sleep">${ic('moon')}Άνοιξε τον Ύπνο</button>` : n === 'hip' && bagOn() ? `<button class="btn" data-act="remGo" data-id="bag">${ic('dumbbell')}Γράψε σάκο</button>` : ''}</div>
+    ${n === 'amy' ? `<p class="lbl mt-5">Στρες σήμερα</p><div class="seg">${[['Χαμηλό', 's-ok'], ['Μέτριο', 's-warn'], ['Υψηλό', 's-bad']].map(([t, c], i) => `<button class="${c}" data-act="mstress" data-id="${i}" aria-pressed="${st === i}">${t}</button>`).join('')}</div>` : ''}</div>`);
+  $('#msheet').dataset.n = n;
+}
+/* Ξανασχεδιάζει την οθόνη και, αν είναι ανοιχτό, το παράθυρο της περιοχής στο ίδιο σημείο */
+function mindRedraw() { const f = document.activeElement, q = f && f.dataset && f.dataset.act ? `[data-act="${f.dataset.act}"][data-id="${f.dataset.id}"]` : null; const e = $('#msheet'), n = e && e.dataset.n, y = n && $('.sheet').scrollTop; refresh(); if (n) { mindSheet(n); $('.sheet-bg').style.animation = $('.sheet').style.animation = 'none'; $('.sheet').scrollTop = y; } const g = q && $(q, n ? $('#modal') : document); if (g) g.focus({preventScroll:true}); }
+function mindEdit(fn, txt) {
+  const k = today(), was = day(k).mind ? JSON.stringify(day(k).mind) : null, a = mAttrs(k), x0 = {...mindAll().nd}, lv = Object.fromEntries(Object.keys(MN).map(n => [n, mLevel(x0[n].xp)])), xp = Object.fromEntries(Object.keys(MN).map(n => [n, x0[n].xp]));
+  const d = edit(k); fn(d.mind || (d.mind = {})); if (!Object.keys(d.mind).some(x => x !== 't')) delete d.mind; save();
+  const b = mAttrs(k), nd = mindAll().nd, up = Object.keys(MN).filter(n => mLevel(nd[n].xp).lvl > lv[n].lvl), g = [...up.map(n => `${MN[n].s}: Level ${mLevel(nd[n].xp).lvl}!`), ...MA.filter(m => b[m.k] > a[m.k]).map(m => `${m.s} +${b[m.k] - a[m.k]}`), ...Object.keys(MN).filter(n => !up.includes(n) && Math.round(nd[n].xp - xp[n]) > 0).map(n => `${MN[n].s} +${Math.round(nd[n].xp - xp[n])} XP`)];
+  mindRedraw(); toast(txt || g.slice(0, 3).join(' · ') || 'Γράφτηκε.', () => { const e = edit(k); if (was) e.mind = JSON.parse(was); else delete e.mind; save(); mindRedraw(); });
+}
+const mindAdd = l => mindEdit(m => { m[l] = Math.min(l === 'so' ? 20 : 960, (m[l] || 0) + ML[l].u); (m.t || (m.t = {}))[l] = Date.now(); });
+const mindDrop = l => mindEdit(m => { m[l] = (m[l] || 0) - ML[l].u; if (m[l] <= 0) { delete m[l]; if (m.t) delete m.t[l]; } }, `Αφαιρέθηκε: ${ML[l].n}.`);
+
+/* ── Νευροεπιστήμη για την καρτέλα Tips ── */
+const MSCI = [
+  ['foc', 'Ο προμετωπιαίος φλοιός κρατά έναν στόχο ενεργό και φιλτράρει τα υπόλοιπα. Όταν αλλάζεις δουλειά, ένα κομμάτι της προσοχής μένει στην προηγούμενη (attention residue).', 'Μπλοκ Deep Work 45–90 λεπτών χωρίς ειδοποιήσεις, Mindfulness.', 'Multitasking και συχνές διακοπές από το κινητό. Η επιστροφή στην ίδια δουλειά παίρνει κατά μέσο όρο περίπου 23 λεπτά.', ['Tang et al. (2015), Nature Reviews Neuroscience', 'Mark et al. (2008), CHI Conference on Human Factors', 'Leroy (2009), Organizational Behavior and Human Decision Processes'], 'Στη μελέτη του 2008, όσοι διακόπτονταν τελείωναν πιο γρήγορα, αλλά με περισσότερο στρες και πίεση. Τα 23 λεπτά τα έδωσε η ίδια ερευνήτρια από παρατήρηση εργαζομένων, δεν είναι εύρημα αυτής της δημοσίευσης.'],
+  ['wil', 'Οι εκτελεστικές λειτουργίες, με κέντρο τον ραχιοπλάγιο προμετωπιαίο φλοιό, φρενάρουν την παρόρμηση και σε κρατούν στο πλάνο.', 'Σταθερές ρουτίνες, λιγότερες περιττές αποφάσεις μέσα στη μέρα, επαρκής ύπνος.', 'Γνωστική κόπωση, χρόνιο στρες, υπογλυκαιμία και ακραία δίαιτα.', ['Diamond (2013), Annual Review of Psychology, «Executive Functions»'], 'Ανασκόπηση: οι εκτελεστικές λειτουργίες βελτιώνονται με εξάσκηση και είναι από τα πρώτα που πέφτουν με στρες, κακό ύπνο και μοναξιά.'],
+  ['mem', '«Use it or lose it»: οι συνάψεις που χρησιμοποιείς δυναμώνουν και οι άλλες αδυνατίζουν. Η πρωτεΐνη BDNF βοηθά αυτή την αλλαγή στον ιππόκαμπο.', 'Ενεργητικό διάβασμα, νέες δεξιότητες και αερόβια άσκηση, όπως ο σάκος σε σταθερό ρυθμό.', 'Παθητικό scrolling και καθιστική ζωή.', ['Erickson et al. (2011), PNAS', 'Kleim & Jones (2008), Journal of Speech, Language, and Hearing Research'], 'Ένας χρόνος αερόβιου περπατήματος μεγάλωσε τον ιππόκαμπο περίπου 2% σε μεγαλύτερους ενήλικες. Τον σάκο δεν τον εξέτασε, μετρά εδώ ως αερόβιο.'],
+  ['calm', 'Η αργή εκπνοή ενεργοποιεί το παρασυμπαθητικό μέσω του πνευμονογαστρικού νεύρου, και ο συναγερμός της αμυγδαλής χαμηλώνει.', 'Κυκλικός αναστεναγμός 5 λεπτά, NSDR, 20–30 λεπτά στη φύση.', 'Οθόνες αργά το βράδυ, χρόνια αυξημένη κορτιζόλη, λίγος ύπνος.', ['Balban et al. (2023), Cell Reports Medicine', 'Hunter et al. (2019), Frontiers in Psychology'], 'Με 5 λεπτά την ημέρα για 28 ημέρες, ο αναστεναγμός ανέβασε τη διάθεση περισσότερο από τον διαλογισμό. Το άγχος έπεσε εξίσου και στα δύο. Η αμυγδαλή δεν μετρήθηκε. Στη δεύτερη μελέτη, 20–30 λεπτά στη φύση έριξαν πιο αποδοτικά την κορτιζόλη στο σάλιο.'],
+  ['clar', 'Στον βαθύ ύπνο το γλυμφατικό σύστημα κυκλοφορεί υγρό στον εγκέφαλο και απομακρύνει απόβλητα, όπως το β-αμυλοειδές.', '7,5–8 ώρες καλού ύπνου, σταθερή ώρα αφύπνισης.', 'Ύπνος κάτω από 6 ώρες, καφεΐνη αργά μέσα στη μέρα, αλκοόλ.', ['Xie et al. (2013), Science, «Sleep drives metabolite clearance from the adult brain»', 'Miao et al. (2024), Nature Neuroscience'], 'Η μελέτη του 2013 έγινε σε ποντίκια. Το 2024 άλλη ομάδα βρήκε σε ποντίκια το αντίθετο, και η συζήτηση συνεχίζεται. Ότι ο ύπνος βοηθά τη διαύγεια δεν αμφισβητείται.'],
+  ['soc', 'Η επαφή από κοντά συνδέεται με έκκριση ωκυτοκίνης, που μαζί με την υποστήριξη ενός δικού σου ανθρώπου συγκρατεί την κορτιζόλη από τον άξονα HPA.', 'Πραγματικές συναντήσεις, ουσιαστικές συζητήσεις, κοινές δραστηριότητες.', 'Παρατεταμένη απομόνωση, που συνδέεται με περισσότερο στρες και φλεγμονή.', ['Heinrichs et al. (2003), Biological Psychiatry', 'Holt-Lunstad et al. (2010), PLoS Medicine'], 'Στην πρώτη, άνδρες με υποστήριξη φίλου και ωκυτοκίνη σε σπρέι είχαν τη χαμηλότερη κορτιζόλη σε δοκιμασία στρες. Στη δεύτερη, σε 148 μελέτες, οι ισχυρές σχέσεις συνδέθηκαν με 50% μεγαλύτερη πιθανότητα επιβίωσης.']];
+const mindTips = () => `<h2 class="disp mb-1" style="font-size:25px">Νευροεπιστήμη: Πώς λειτουργούν οι 6 Άξονες του Εγκεφάλου</h2><p class="mute text-sm mb-4">Πάτησε έναν άξονα για τον μηχανισμό, τι τον ανεβάζει, τι τον ρίχνει και τις μελέτες.</p><div class="grid gap-3 md:grid-cols-2 items-start">${MSCI.map(([k, mech, up, down, src, found]) => { const a = MA.find(x => x.k === k), row = (i, c, t, x) => `<div class="flex gap-3">${ic(i, `width:19px;height:19px;flex:none;margin-top:2px;color:${c}`)}<div><h4 class="font-bold text-sm">${t}</h4><p class="mute text-sm mt-0.5">${x}</p></div></div>`;
+  return `<details class="card msci"><summary class="card-h" style="min-height:32px">${ic(a.ic, 'color:#a5b4fc')}<span class="flex-1">${a.n}</span><span class="num mute" style="font-size:17px">${mAttrs(today())[k]}</span><span class="chev">${ic('chevron-down', 'width:20px;height:20px;color:var(--mute)')}</span></summary><div class="grid gap-4 mt-4">${row('brain', '#a5b4fc', 'Μηχανισμός', mech)}${row('trending-up', 'var(--ok)', 'Τι τον αυξάνει', up)}${row('trending-down', '#fb7185', 'Τι τον μειώνει', down)}${row('flask-conical', '#67e8f9', 'Τι έδειξαν οι μελέτες', found)}<ul class="dim text-xs pl-5 m-0 list-disc grid gap-1">${src.map(s => `<li>${s}</li>`).join('')}</ul></div></details>`; }).join('')}</div>`;
 
 /* ═════════════ 11. ΠΡΟΠΟΝΗΣΗ ═════════════ */
 function vTrain() {
@@ -2344,13 +2562,14 @@ function drawCharts() {
 
 /* ═════════════ 14. TIPS ═════════════ */
 function vTips() {
-  const seg = [['smart','Για σένα'],['food','Διατροφή'],['sleep','Ύπνος'],['guide','Οδηγός']];
+  const seg = [['smart','Για σένα'],['food','Διατροφή'],['sleep','Ύπνος'],['guide','Οδηγός'],['mind','Μυαλό']];
   const item = ([i, t, x]) => `<div class="flex gap-3"><span style="color:${tipTab === 'sleep' ? 'var(--sleep)' : '#34d399'}">${ic(i, 'width:21px;height:21px;margin-top:2px')}</span><div><h3 class="font-bold">${fill(t)}</h3><p class="mute text-sm mt-0.5">${fill(x)}</p></div></div>`;
   let h;
   if (tipTab === 'smart') { const a = advise(); h = `<div class="grid gap-3" style="max-width:760px">${a.length ? a.map(noteHTML).join('') : noteHTML({lvl:hasDay(today()) ? 'good' : 'info', icon:hasDay(today()) ? 'circle-check' : 'clipboard-list', title:hasDay(today()) ? 'Καμία ειδοποίηση' : 'Περιμένω τις καταγραφές σου', text:hasDay(today()) ? 'Ύπνος, πρωτεΐνη και προπόνηση είναι εντός στόχων. Συνέχισε έτσι.' : 'Με 2–3 ημέρες ύπνου, διατροφής και βάρους, εδώ θα βλέπεις συμβουλές πάνω στα δικά σου νούμερα.'})}</div>`; }
+  else if (tipTab === 'mind') h = mindTips();
   else if (tipTab === 'guide') h = `<h2 class="disp mb-3" style="font-size:25px">Οδηγός Home Cutting</h2><div class="grid gap-3 md:grid-cols-2">${TIPS.guide.map(g => `<div class="card">${item(g)}</div>`).join('')}</div>`;
   else h = `<h2 class="disp mb-3" style="font-size:25px">${tipTab === 'food' ? 'Tips Διατροφής για Cutting' : 'Tips Ύπνου και Κορτιζόλης'}</h2><div class="grid gap-4 md:grid-cols-2 items-start">${TIPS[tipTab].map(([n, l]) => `<section class="card"><h3 class="card-h mb-4">${n}</h3><div class="grid gap-4">${l.map(item).join('')}</div></section>`).join('')}</div>`;
-  return H('Επιστήμη και tips') + `<div class="seg mb-5" style="max-width:520px">${seg.map(([k, n]) => `<button data-act="tips" data-id="${k}" aria-pressed="${tipTab === k}">${n}</button>`).join('')}</div>${h}
+  return H('Επιστήμη και tips') + `<div class="seg tipseg mb-5" style="max-width:620px">${seg.map(([k, n]) => `<button data-act="tips" data-id="${k}" aria-pressed="${tipTab === k}">${n}</button>`).join('')}</div>${h}
   <details class="mt-6"><summary class="mute text-sm font-semibold flex items-center gap-2" style="min-height:40px">Μελέτες πίσω από τις συμβουλές <span class="chev">${ic('chevron-down', 'width:16px')}</span></summary><ul class="dim text-sm pl-5 list-disc grid gap-1">${(fem() ? [...TIPS.src.filter(s => !/τεστοστερ/i.test(s)), 'Κύκλος και απόδοση: McNulty et al. 2020, Sports Med', 'Κύκλος και πείνα: The Effect of the Menstrual Cycle on Energy Intake, 2025, Nutr Rev', 'Κατακράτηση στον κύκλο: White et al. 2011, Obstet Gynecol Int'] : TIPS.src).map(s => `<li>${s}</li>`).join('')}</ul></details>
   <p class="dim text-xs mt-3" style="max-width:70ch">Γενικές πληροφορίες, όχι ιατρική συμβουλή. Αν έχεις πάθηση, παίρνεις φάρμακα ή έχεις ιστορικό διατροφικής διαταραχής, μίλησε με γιατρό πριν μπεις σε έλλειμμα.</p>`;
 }
@@ -2500,7 +2719,7 @@ function vHorm() {
 }
 
 /* ═════════════ 15. ΡΥΘΜΙΣΕΙΣ, IMPORT / EXPORT ═════════════ */
-const VER = '5.1';
+const VER = '5.3';
 function settingsSheet() {
   const t = {...T(), weight:bodyW()}, f = (k, n, u, int) => `<label class="fld"><span class="lbl">${n}</span><input class="in" inputmode="${int ? 'numeric' : 'decimal'}" name="${k}" value="${String(t[k]).replace('.', ',')}" ${k === 'protein' && t.protAuto ? 'disabled style="opacity:.6"' : ''} style="padding-right:46px"><span class="unit">${u}</span></label>`;
   sheet('Ρυθμίσεις', `<form id="sf" data-form="settings"><p class="lbl">Φύλο</p><div class="seg mb-3" id="sexseg">${[['m', 'Άνδρας'], ['f', 'Γυναίκα']].map(([k, n]) => `<button type="button" data-act="sex" data-id="${k}" aria-pressed="${t.sex === k}">${n}</button>`).join('')}</div>${t.sex === 'f' ? `<button type="button" class="btn w-full mb-3" data-act="wom">${ic('calendar-heart')}Στόχος, προπόνηση και κύκλος</button>` : '<p id="womhint" class="mute text-sm mb-3" hidden>Μετά την Αποθήκευση θα σε ρωτήσω για στόχο, προπόνηση και κύκλο.</p>'}<div class="grid grid-cols-2 gap-3">${f('height', 'Ύψος', 'cm', 1)}${f('weight', 'Τωρινό βάρος', 'kg')}<label class="fld"><span class="lbl">Λίπος (προαιρετικά)</span><input class="in" inputmode="decimal" name="bodyFat" placeholder="π.χ. 22" value="${bodyF() ? String(bodyF()).replace('.', ',') : ''}" style="padding-right:46px"><span class="unit">%</span></label>${f('goalWeight', 'Στόχος βάρους', 'kg')}${f('kcal', 'Θερμίδες / ημέρα', 'kcal', 1)}${f('protein', 'Πρωτεΐνη / ημέρα', 'g', 1)}${f('sleep', 'Στόχος ύπνου', 'ώρες')}${f('steps', 'Βήματα / ημέρα', '', 1)}${f('perWeek', 'Προπονήσεις / εβδ.', '', 1)}</div>
@@ -2585,6 +2804,10 @@ function demoState() {
   o.days[addD(t, -22)].prot = 172; o.days[addD(t, -22)].steps = 7350;
   const d0 = o.days[t]; Object.assign(d0, {sleepH:7.5, sleepQ:4, hScore:82, deep:24, rem:22, kcal:R[1].kcal, prot:R[1].p, deficit:null, steps:2400, bagR:null, bagMin:null, foods:[{n:R[1].n, kcal:R[1].kcal, p:R[1].p}]});
   [[0,1,2,0],[1,1,1,1],[1,1,0,1],[0,2,2,0],[2,0,0,2],[1,0,1,1],null,[0,1,2,1],[2,0,0,2]].forEach((h, i) => { if (h) o.days[addD(t, i - 8)].horm = {s:h[0], e:h[1], c:h[2], n:h[3]}; });
+  /* Μυαλό: [ημέρες πριν, δραστηριότητα, ποσό] */
+  for (const [l, v, ds] of [['dw', 45, [27, 24, 20, 16, 12, 10, 7, 5, 4, 1, 0]], ['dw', 90, [14, 6, 3]], ['mf', 10, [26, 21, 18, 15, 11, 9, 6, 4, 2, 1]], ['rd', 20, [28, 25, 22, 19, 17, 14, 12, 9, 7, 4, 3, 1]], ['nt', 20, [23, 16, 9, 5, 2]], ['sg', 5, [21, 13, 8, 5, 1]], ['so', 1, [27, 23, 17, 12, 9, 5]]])
+    for (const i of ds) { const x = o.days[addD(t, -i)], m = x.mind || (x.mind = {}); m[l] = v; (m.t || (m.t = {}))[l] = i ? dateOf(addD(t, -i)).getTime() + 6 * 36e5 : Math.max(Date.now() - 2 * 36e5, new Date().setHours(0, 1, 0, 0)); }
+  for (const i of [21, 13, 8]) o.days[addD(t, -i)].mind.st = 2;
   const A = [['floorpress', 12, 10], ['pushup', 0, 10], ['press', 9, 9], ['pushdown', 12, 11], ['bag', 0, 3]], B = [['pullup', 0, 5], ['row1', 16, 10], ['facepull', 10, 13], ['hammer', 8, 10], ['crunch', 14, 12]], C = [['bulgarian', 7, 9], ['rdl', 16, 10], ['calf', 0, 12], ['plank', 0, 40], ['bag', 0, 3]];
   [[28,A],[26,B],[24,C],[19,A],[17,B],[15,C],[11,A],[9,B],[7,C],[6,A],[4,B],[2,B]].forEach(([i, tpl], n) => {
     const date = addD(t, -i), p = Math.floor(n / 3);
@@ -2658,6 +2881,8 @@ function installBar() {
   $('#banner').before(d); icons();
 }
 const ACT = {
+  bmode(d) { bmode = d.id; refresh(); }, mnode(d) { mindSheet(d.id); }, mlog(d) { mindAdd(d.id); }, mdrop(d) { mindDrop(d.id); },
+  mstress(d) { mindEdit(m => { if (m.st === +d.id) delete m.st; else m.st = +d.id; }, 'Το στρες της ημέρας ενημερώθηκε.'); },
   naAsk() { naSend({t:'ask', days:7}); }, naNow() { naSend({t:'sync', days:7, asked:true}); }, naOpen() { naSend({t:'open'}); }, naInstall() { naSend({t:'install'}); },
   duel:duelHub, duelShow, duelScan, duelWait, duelGo, duelSkip() { duelSkip && duelSkip(); },
   async install() { const e = installEvt; if (!e) return; installEvt = null; const b = $('#instbar'); if (b) b.remove(); closeSheet(); e.prompt(); },
@@ -2847,7 +3072,7 @@ document.addEventListener('keydown', ev => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== lastToday) { if (sel === lastToday) sel = today(); lastToday = today(); if (!$('#modal').innerHTML) render(); } if (document.hidden) stopCam(); else if ($('#cam') && !camS) camOn(); if (!document.hidden) { naSync(); remTick(); if (tEnd > Date.now()) wakeOn(); } });
 setInterval(remTick, 6e4);
 /* Συγχρονισμός αν είναι ανοιχτή και σε δεύτερη καρτέλα */
-addEventListener('storage', e => { if (e.key === LS && e.newValue) { try { S = clean(JSON.parse(e.newValue)); wkIdx = null; attC = null; if (!$('#modal').innerHTML) refresh(); } catch {} } });
+addEventListener('storage', e => { if (e.key === LS && e.newValue) { try { S = clean(JSON.parse(e.newValue)); wkIdx = null; attC = null; mindC = null; if (!$('#modal').innerHTML) refresh(); } catch {} } });
 render(); duelLink(); addEventListener('hashchange', duelLink);
 if (NA) { NA.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } naMsg(m); }; naSync(); }
 { const e = +store.get(LSR); if (e > Date.now() && e < Date.now() + 36e5) runTimer(e); else store.del(LSR); }
