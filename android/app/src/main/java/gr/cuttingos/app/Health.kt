@@ -35,6 +35,7 @@ class Health(private val ctx: Context) {
     companion object {
         val STEPS = HealthPermission.getReadPermission(StepsRecord::class)
         val SLEEP = HealthPermission.getReadPermission(SleepSessionRecord::class)
+        const val PHONE = "αισθητήρας κινητού"
         const val PROVIDER = "com.google.android.apps.healthdata"
     }
 
@@ -123,7 +124,7 @@ class Health(private val ctx: Context) {
     )
 
     private fun label(pkg: String): String = when (pkg) {
-        "phone", "android" -> "αισθητήρας κινητού"
+        "phone", "android" -> PHONE
         "nl.appyhapps.healthsync" -> "Health Sync"
         "com.huawei.health" -> "Huawei Health"
         else -> runCatching { ctx.packageManager.run { getApplicationLabel(getApplicationInfo(pkg, 0)).toString() } }.getOrDefault(pkg)
