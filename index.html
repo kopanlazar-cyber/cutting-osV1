@@ -632,7 +632,7 @@ const remOK = (k, v) => /^\d\d:\d\d$/.test(v) && v >= REMR[k][0] && v <= REMR[k]
 const GK = ['log', 'train', 'sleep', 'prot', 'steps', 'def'];   // είδη εβδομαδιαίου στόχου
 const blank = () => ({v:1, demo:false, settings:{...DEF}, days:{}, workouts:[], draft:null, mode:null, goals:{}, revSeen:null, duel:duel0()});
 /* Μάχες avatar: ό,τι χρειάζεται η clean() στο ξεκίνημα. Οι κανόνες της μάχης είναι στο 7γ */
-const DV = 1, DPTS = 10, DURL = 'https://kopanlazar-cyber.github.io/cutting-osV1/#d=', DOPEN = 30 * 6e4;
+const DV = 2, DPTS = 10, DURL = 'https://kopanlazar-cyber.github.io/cutting-osV1/#d=', DOPEN = 30 * 6e4;
 const hex = a => [...a].map(x => x.toString(16).padStart(2, '0')).join(''), unhex = s => s.match(/../g).map(x => parseInt(x, 16));
 const duel0 = () => ({id:null, name:'', log:[], open:null, wait:null});
 let storageOK = true;
@@ -1520,28 +1520,56 @@ function liveAvatar() { if ($('#avinfo')) $('#avinfo').innerHTML = avInfo(); mov
    Χωρίς server. Ο Α δείχνει πρόκληση, ο Β τη σκανάρει και δείχνει απάντηση, ο Α σκανάρει την απάντηση.
    Τότε και τα δύο κινητά έχουν τα ίδια δύο πακέτα, και η duelSim βγάζει από αυτά την ίδια μάχη.
    Αν αλλάξει η duelSim ή η μορφή του πακέτου, πρέπει να αλλάξει και το DV, αλλιώς τα κινητά θα διαφωνούν. */
-const DST = [['t', 'Προπόνηση', 'χτύπημα', 'dumbbell', '#fb923c'], ['c', 'Συνέπεια', 'άμυνα', 'shield', '#34d399'], ['r', 'Ύπνος', 'ζωή', 'moon', '#22d3ee'], ['p', 'Πρόοδος', 'δυνατό χτύπημα', 'trending-up', '#fbbf24']];
+/* Κάθε δύναμη: 60% από τις τελευταίες 14 μέρες (b), 40% από τον μέσο όρο των αξόνων της στο αθλητικό (AT) και στο γνωστικό (MA) προφίλ */
+const DST = [
+  {k:'t', n:'Χτύπημα', b:'Προπόνηση', at:['str', 'spd'], ma:[], ic:'dumbbell', c:'#fb923c', w:'Πόση ζημιά κάνεις σε κάθε χτύπημα.'},
+  {k:'r', n:'Ζωή', b:'Ύπνος', at:['end', 'rec'], ma:[], ic:'heart-pulse', c:'#22d3ee', w:'Πόσα χτυπήματα αντέχεις.'},
+  {k:'c', n:'Άμυνα', b:'Συνέπεια', at:['flex'], ma:['calm', 'wil'], ic:'shield', c:'#34d399', w:'Πόσο κόβεις από τα χτυπήματα του άλλου.'},
+  {k:'p', n:'Δυνατό χτύπημα', b:'Πρόοδος', at:[], ma:['foc', 'clar'], ic:'zap', c:'#fbbf24', w:'Πόσο συχνά πετυχαίνεις χτύπημα με 60% παραπάνω ζημιά.'}];
 const rndHex = n => hex(crypto.getRandomValues(new Uint8Array(n)));
 /* Όνομα έως 14 χαρακτήρες και 28 bytes, για να μένει ο κωδικός αραιός και να διαβάζεται εύκολα */
 function duelName(s) { let a = [...String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim()].slice(0, 14); while (new TextEncoder().encode(a.join('')).length > 28) a.pop(); return a.join('').trim(); }
 function cleanDuel(d) {
-  const o = duel0(); if (!d || typeof d !== 'object') return o;
+  const o = duel0(), ok = c => { const x = duelRead(c); return x && !x.old; }; if (!d || typeof d !== 'object') return o;
   if (/^[0-9a-f]{10}$/.test(d.id)) o.id = d.id;
   o.name = duelName(d.name);
   if (Array.isArray(d.log)) o.log = d.log.filter(x => x && /^[0-9a-f]{22}$/.test(x.i) && numOr(x.ts, 0, 9e12)).map(x => ({i:x.i, ts:+x.ts, win:!!x.win, p:x.p ? DPTS : 0, name:duelName(x.name)}));
-  if (d.open && duelRead(d.open.c) && numOr(d.open.ts, 0, 9e12)) o.open = {c:d.open.c, ts:+d.open.ts};
-  if (d.wait && duelRead(d.wait.a) && duelRead(d.wait.b)) o.wait = {a:d.wait.a, b:d.wait.b, done:!!d.wait.done};
+  if (d.open && ok(d.open.c) && numOr(d.open.ts, 0, 9e12)) o.open = {c:d.open.c, ts:+d.open.ts};
+  if (d.wait && ok(d.wait.a) && ok(d.wait.b)) o.wait = {a:d.wait.a, b:d.wait.b, done:!!d.wait.done};
   return o;
 }
 const duelPts = () => sum(S.duel.log.map(x => x.p));
-/* Τέσσερις αριθμοί 0–100 από τις τελευταίες 14 μέρες, ως προς τους στόχους του καθενός. Ποτέ από κιλά */
-function duelStats() {
-  const t = T(), now = today(), ks = Array.from({length:14}, (_, i) => addD(now, -i)), pc = x => Math.round(clamp(x, 0, 1) * 100);
+/* Οι τέσσερις δυνάμεις 0–100 με την ανάλυσή τους, ως προς τους στόχους του καθενός. Ποτέ από κιλά */
+function duelParts() {
+  const t = T(), now = today(), ks = Array.from({length:14}, (_, i) => addD(now, -i)), pc = x => Math.round(clamp(x, 0, 1) * 100), A = attrs(now), M = mAttrs(now);
   // δια 13, για να μη χάνει κανείς επειδή δεν έγραψε ακόμη τη σημερινή μέρα
-  const tr = ks.filter(k => wks(k).length || bagMin(k) >= 15).length / (2 * Math.max(2, t.perWeek)), co = ks.filter(hasDay).length / 13;
-  const sl = sum(ks.map(k => Math.min((day(k).sleepH || 0) / t.sleep, 1))) / 13;
-  const lvl = v => avg(AT.filter(a => a.k !== 'spd' || bagOn()).map(a => v[a.k])), c = radCmp(), a = lvl(attrs(now)), up = c ? a - lvl(c.old) : 0;
-  return {t:pc(tr), c:pc(co), r:pc(sl), p:pc(Math.max(a, 40 + up * 2.5) / 100)};   // ανεβαίνεις, ή κρατάς ψηλό επίπεδο
+  const goal = 2 * Math.max(2, t.perWeek), tr = ks.filter(k => wks(k).length || bagMin(k) >= 15).length, co = ks.filter(hasDay).length, sl = sum(ks.map(k => Math.min((day(k).sleepH || 0) / t.sleep, 1)));
+  // μόνο η βελτίωση: το ίδιο το επίπεδο μετράει ήδη στους άξονες
+  const lvl = v => avg(AT.filter(a => a.k !== 'spd' || bagOn()).map(a => v[a.k])), c = radCmp(), up = c ? lvl(c.now) - lvl(c.old) : 0, u = Math.round(up), since = c && !c.exact ? 'από την αρχή' : 'σε 30 μέρες';
+  const B = {
+    t:[pc(tr / goal), `${tr} ${tr === 1 ? 'μέρα' : 'μέρες'} προπόνησης σε 14 μέρες, στόχος ${goal}`, 'Γράψε μία προπόνηση παραπάνω αυτή την εβδομάδα.'],
+    c:[pc(co / 13), `${co} από 14 μέρες με καταγραφή`, 'Γράφε έστω ένα πράγμα κάθε μέρα.'],
+    r:[pc(sl / 13), `Στόχος ${hm(t.sleep)} κάθε βράδυ, για 14 μέρες`, `Κοιμήσου κοντά στις ${hm(t.sleep)} και γράψε το κάθε πρωί.`],
+    p:[pc((40 + up * 2.5) / 100), !c ? 'Ξεκινά από το 40, μέχρι να υπάρχει κάτι να συγκριθεί' : u ? `Αθλητικό προφίλ: ${u > 0 ? '+' : '−'}${Math.abs(u)} ${since}` : `Αθλητικό προφίλ: σταθερό ${since}, άρα 40`, 'Ανέβασε τον πιο χαμηλό άξονα στο αθλητικό σου προφίλ.']};
+  return DST.map(d => {
+    const ax = [...d.at.filter(a => a !== 'spd' || bagOn()).map(a => ({k:a, n:AT.find(x => x.k === a).s, v:A[a]})), ...d.ma.map(a => ({k:a, n:MA.find(x => x.k === a).s, v:M[a]}))];
+    const [v, txt, tip] = B[d.k], pr = avg(ax.map(a => a.v));
+    // συμβουλή για το κομμάτι που έχει τα περισσότερα να δώσει
+    const best = ax.map(a => ({g:.4 / ax.length * (100 - a.v), t:DTIP[a.k]()})).concat({g:.6 * (100 - v), t:tip}).sort((x, y) => y.g - x.g)[0];
+    return {...d, base:v, txt, ax, pr:Math.round(pr), v:Math.round(v * .6 + pr * .4), tip:best.g < 1 ? 'Είσαι σχεδόν στο μέγιστο. Κράτα τον ρυθμό.' : best.t};
+  });
+}
+const DTIP = {
+  str:() => 'Κάνε βάρη, με τα σετ κοντά στο όριό σου.', spd:() => 'Βάλε γύρους HIIT στον σάκο ή εκρηκτικές ασκήσεις.', end:() => bagOn() ? 'Κάνε σάκο 20 λεπτά ή πιάσε τον στόχο βημάτων.' : 'Πιάσε τον στόχο βημάτων.', rec:() => 'Κοιμήσου καλά και μην κάνεις βάρη τρεις μέρες στη σειρά.',
+  flex:() => 'Κάνε 10 λεπτά διατάσεις.', calm:() => 'Στο «Μυαλό», κάνε 5 λεπτά αναστεναγμό ή 10 λεπτά mindfulness.', wil:() => cut() && !lowBMI() ? 'Μείνε στο έλλειμμα και πιάσε πρωτεΐνη και βήματα.' : 'Πιάσε τον στόχο πρωτεΐνης και βημάτων.',
+  foc:() => 'Στο «Μυαλό», γράψε ένα μπλοκ 45 λεπτών Deep Work.', clar:() => 'Κοιμήσου τουλάχιστον 7,5 ώρες και γράψε το.'};
+const duelTotal = P => Math.round(avg(P.map(x => x.v)));
+const duelStats = () => Object.fromEntries(duelParts().map(x => [x.k, x.v]));
+function duelPower() {
+  const P = duelParts(), row = (n, v, sub) => `<div class="flex items-start gap-2 text-sm py-1.5" style="border-top:1px solid var(--line)"><span class="flex-1 min-w-0">${n}${sub ? `<span class="dim text-xs block">${sub}</span>` : ''}</span><span class="num font-bold">${v}</span></div>`, head = (n, v) => `<p class="flex gap-2 text-xs font-bold mute mt-3 mb-1"><span class="flex-1">${n}</span><span class="num">${v}</span></p>`;
+  return `<h3 class="font-bold mt-6 mb-2">Η δύναμή σου τώρα</h3><div class="rounded-2xl flex items-center" style="padding:14px 16px;gap:16px;background:rgba(148,163,184,.07)"><p class="disp num" id="duelsum" style="font-size:58px;color:#fdba74">${duelTotal(P)}</p><div><p class="font-bold">Συνολική Δύναμη</p><p class="mute text-sm">Από 0 έως 100, ο μέσος όρος των τεσσάρων. Πάτησε μία για να δεις από πού βγαίνει.</p></div></div>
+    ${P.map(x => `<details class="dpow" style="margin-top:10px" data-k="${x.k}"><summary style="padding:6px 0"><span class="flex items-center gap-2 text-sm">${ic(x.ic, `width:16px;height:16px;flex:none;color:${x.c}`)}<span class="flex-1 min-w-0 font-semibold">${x.n}</span><span class="num font-bold">${x.v}</span><span class="chev">${ic('chevron-down', 'width:18px;height:18px;color:var(--mute)')}</span></span><span class="bar block mt-1.5"><i style="width:${x.v}%;background:${x.c}"></i></span><span class="dim text-xs block mt-1">${[x.b, ...x.ax.map(a => a.n)].join(', ')}</span></summary>
+      <div class="p-3 rounded-2xl" style="margin:4px 0 14px;background:rgba(148,163,184,.07)"><p class="mute text-sm">${x.w}</p>${head('60%: τι έκανες τελευταία', x.base)}${row(x.b, x.base, x.txt)}${head(`40%: ${[x.at.length && 'αθλητικό', x.ma.length && 'γνωστικό'].filter(Boolean).join(' και ')} προφίλ`, x.pr)}${x.ax.map(a => row(a.n, a.v)).join('')}<p class="text-sm mt-3 flex gap-2">${ic('trending-up', 'width:17px;height:17px;flex:none;margin-top:3px;color:#34d399')}<span><b>Για να ανέβει:</b> ${x.tip}</span></p></div></details>`).join('')}`;
 }
 /* Πακέτο: έκδοση, είδος (1 πρόκληση, 2 απάντηση), 6 bytes μάχης, 5 bytes ταυτότητας, εμφάνιση, αριθμοί, [5 bytes παραλήπτη], όνομα */
 function duelPack(type, nonce, to) {
@@ -1576,14 +1604,14 @@ function duelReady() {
   if (!S.duel.id) { S.duel.id = rndHex(5); save(); } return true;
 }
 function duelHub() {
-  if (!duelReady()) return; const d = S.duel, s = duelStats(), w = d.log.filter(x => x.win).length, W = d.wait && !d.wait.done && duelRead(d.wait.a);
+  if (!duelReady()) return; const d = S.duel, w = d.log.filter(x => x.win).length, W = d.wait && !d.wait.done && duelRead(d.wait.a);
   sheet('Μάχη avatar', `${W ? `<div class="note n-warn mb-4">${ic('swords')}<div><p class="font-bold">Σε περιμένει μάχη με: ${esc(W.name)}</p><button class="btn btn-s mt-3" data-act="duelWait">Συνέχισε τη μάχη</button></div></div>` : ''}
     <div class="grid grid-cols-3 gap-2 text-center">${[['Πόντοι', duelPts()], ['Νίκες', w], ['Ήττες', d.log.length - w]].map(([n, v]) => `<div class="p-3 rounded-2xl" style="background:rgba(148,163,184,.07)"><p class="disp num" style="font-size:26px">${fmt(v)}</p><p class="mute text-xs">${n}</p></div>`).join('')}</div>
     <label class="block mt-4"><span class="lbl">Όνομα που θα βλέπει ο άλλος</span><input class="in" data-in="duelname" maxlength="14" autocomplete="off" placeholder="π.χ. το μικρό σου" value="${esc(d.name)}"></label>
     <div class="grid gap-2 mt-5"><button class="btn btn-p w-full" data-act="duelShow">${ic('qr-code')}Δείξε τον κωδικό μου</button><button class="btn w-full" data-act="duelScan">${ic('camera')}Σκάναρε τον κωδικό του άλλου</button></div>
     <p class="mute text-sm mt-3">Ο ένας δείχνει, ο άλλος σκανάρει, και μετά αλλάζετε ρόλους. Έτσι βλέπετε και οι δύο την ίδια μάχη.</p>
-    <h3 class="font-bold mt-6 mb-1">Η δύναμή σου τώρα</h3>${DST.map(([k, n, e, i, c]) => `<div class="mt-3"><p class="flex items-center gap-2 text-sm">${ic(i, `width:16px;height:16px;color:${c}`)}<span class="flex-1 font-semibold">${n} <span class="dim">${e}</span></span><span class="num font-bold">${s[k]}</span></p><span class="bar block mt-1.5"><i style="width:${s[k]}%;background:${c}"></i></span></div>`).join('')}
-    <p class="mute text-sm mt-4">Μετράνε οι τελευταίες 14 μέρες ως προς τους δικούς σου στόχους, όχι τα κιλά που σηκώνεις. Ο νικητής παίρνει ${DPTS} πόντους. Με τον ίδιο αντίπαλο μετράει μόνο η πρώτη μάχη της ημέρας.</p>
+    ${duelPower()}
+    <p class="mute text-sm mt-4">Όλα μετράνε ως προς τους δικούς σου στόχους, όχι από τα κιλά που σηκώνεις. Ο νικητής παίρνει ${DPTS} πόντους. Με τον ίδιο αντίπαλο μετράει μόνο η πρώτη μάχη της ημέρας.</p>
     ${d.log.length ? `<h3 class="font-bold mt-6 mb-1">Τελευταίες μάχες</h3>${d.log.slice(-6).reverse().map(x => `<div class="flex items-center gap-2 text-sm py-2.5" style="border-bottom:1px solid var(--line)"><span class="dot" style="background:${x.win ? '#34d399' : '#fb7185'}"></span><span class="flex-1 min-w-0">${x.win ? 'Νίκη' : 'Ήττα'} με: ${esc(x.name)}</span><span class="num font-bold">${x.p ? '+' + x.p : ''}</span><span class="dim num">${dfmt(keyOf(new Date(x.ts)))}</span></div>`).join('')}` : ''}
     <p class="dim text-xs mt-4">Ο κωδικός έχει μόνο το όνομα που έγραψες, τη μορφή του avatar και αυτούς τους τέσσερις αριθμούς. Το βάρος και οι καταγραφές σου δεν φεύγουν από το κινητό.</p>`);
 }
@@ -2771,7 +2799,7 @@ function vHorm() {
 }
 
 /* ═════════════ 15. ΡΥΘΜΙΣΕΙΣ, IMPORT / EXPORT ═════════════ */
-const VER = '5.4';
+const VER = '5.5';
 function settingsSheet() {
   const t = {...T(), weight:bodyW()}, f = (k, n, u, int) => `<label class="fld"><span class="lbl">${n}</span><input class="in" inputmode="${int ? 'numeric' : 'decimal'}" name="${k}" value="${String(t[k]).replace('.', ',')}" ${k === 'protein' && t.protAuto ? 'disabled style="opacity:.6"' : ''} style="padding-right:46px"><span class="unit">${u}</span></label>`;
   sheet('Ρυθμίσεις', `<form id="sf" data-form="settings"><p class="lbl">Φύλο</p><div class="seg mb-3" id="sexseg">${[['m', 'Άνδρας'], ['f', 'Γυναίκα']].map(([k, n]) => `<button type="button" data-act="sex" data-id="${k}" aria-pressed="${t.sex === k}">${n}</button>`).join('')}</div>${t.sex === 'f' ? `<button type="button" class="btn w-full mb-3" data-act="wom">${ic('calendar-heart')}Στόχος, προπόνηση και κύκλος</button>` : '<p id="womhint" class="mute text-sm mb-3" hidden>Μετά την Αποθήκευση θα σε ρωτήσω για στόχο, προπόνηση και κύκλο.</p>'}<div class="grid grid-cols-2 gap-3">${f('height', 'Ύψος', 'cm', 1)}${f('weight', 'Τωρινό βάρος', 'kg')}<label class="fld"><span class="lbl">Λίπος (προαιρετικά)</span><input class="in" inputmode="decimal" name="bodyFat" placeholder="π.χ. 22" value="${bodyF() ? String(bodyF()).replace('.', ',') : ''}" style="padding-right:46px"><span class="unit">%</span></label>${f('goalWeight', 'Στόχος βάρους', 'kg')}${f('kcal', 'Θερμίδες / ημέρα', 'kcal', 1)}${f('protein', 'Πρωτεΐνη / ημέρα', 'g', 1)}${f('sleep', 'Στόχος ύπνου', 'ώρες')}${f('steps', 'Βήματα / ημέρα', '', 1)}${f('perWeek', 'Προπονήσεις / εβδ.', '', 1)}</div>
