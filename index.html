@@ -188,12 +188,29 @@ var qrcode=(function(){var P=function(x,w){var g=236,l=17,n=x,s=O[w],t=null,r=0,
   .av-eye{animation:blk 4.6s infinite} @keyframes blk{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.08)}}
   .av-pony{animation:pny 3.2s ease-in-out infinite} @keyframes pny{50%{transform:rotate(4deg)}}
   .av-sweat{animation:swt 2.4s ease-in infinite} @keyframes swt{0%{opacity:0}30%{opacity:1}100%{opacity:0;transform:translateY(18px)}}
-  .du-atkL{animation:dal .5s ease-in-out} @keyframes dal{45%{transform:translateX(62px) rotate(5deg)}}
-  .du-atkR{animation:dar .5s ease-in-out} @keyframes dar{45%{transform:translateX(-62px) rotate(-5deg)}}
-  .du-hit{animation:dht .45s .2s} @keyframes dht{30%{filter:brightness(2.1);transform:translateX(-7px)}60%{transform:translateX(7px)}}
-  .du-win{animation:dwn .6s ease-in-out 3} @keyframes dwn{50%{transform:translateY(-18px)}}
-  .du-lose{opacity:.72}
-  .du-dmg{animation:ddm .85s ease-out both} @keyframes ddm{0%{opacity:0}25%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+  #df0,#df1{transform-origin:0 326px}
+  .du-atkL{animation:dal .55s ease-in-out} @keyframes dal{20%{transform:translateX(-14px) rotate(-5deg)}50%{transform:translateX(118px) rotate(9deg)}}
+  .du-atkR{animation:dar .55s ease-in-out} @keyframes dar{20%{transform:translateX(14px) rotate(5deg)}50%{transform:translateX(-118px) rotate(-9deg)}}
+  .du-jmpL{animation:djl .7s ease-in-out} @keyframes djl{18%{transform:scale(1.06,.9)}42%{transform:translate(70px,-62px) rotate(-8deg)}60%{transform:translate(124px,0) rotate(14deg)}}
+  .du-jmpR{animation:djr .7s ease-in-out} @keyframes djr{18%{transform:scale(1.06,.9)}42%{transform:translate(-70px,-62px) rotate(8deg)}60%{transform:translate(-124px,0) rotate(-14deg)}}
+  .du-hitL{animation:dhl .5s .26s} @keyframes dhl{25%{filter:brightness(2);transform:translateX(-20px) rotate(-9deg)}60%{transform:translateX(5px) rotate(2deg)}}
+  .du-hitR{animation:dhr .5s .26s} @keyframes dhr{25%{filter:brightness(2);transform:translateX(20px) rotate(9deg)}60%{transform:translateX(-5px) rotate(-2deg)}}
+  .du-talk{animation:dtk .45s ease-in-out 3} @keyframes dtk{30%{transform:translateY(-5px) rotate(-1.5deg)}70%{transform:rotate(1.5deg)}}
+  .du-win{animation:dwn .6s ease-in-out 4} @keyframes dwn{50%{transform:translateY(-22px)}}
+  .du-koL{animation:dkl .7s ease-in both} @keyframes dkl{40%{transform:rotate(9deg)}100%{transform:translateY(4px) rotate(-7deg) scale(1.05,.86)}}
+  .du-koR{animation:dkr .7s ease-in both} @keyframes dkr{40%{transform:rotate(-9deg)}100%{transform:translateY(4px) rotate(7deg) scale(1.05,.86)}}
+  .du-dmg{animation:ddm .9s .2s ease-out both} @keyframes ddm{0%{opacity:0}20%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
+  .du-boom{animation:dbm .62s .2s ease-out both} @keyframes dbm{0%{opacity:0;transform:scale(.3)}25%{opacity:1;transform:scale(1.15)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.1)}}
+  .du-shake{animation:dsh .4s .4s} @keyframes dsh{20%{transform:translate(-6px,3px)}40%{transform:translate(6px,-3px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,2px)}}
+  .du-ko{font-family:var(--display);font-weight:900;font-size:78px;fill:#fbbf24;stroke:#0b0f19;stroke-width:9px;paint-order:stroke;transform-origin:0 0;animation:dko .45s cubic-bezier(.2,1.5,.4,1) both} @keyframes dko{0%{opacity:0;transform:scale(2.2)}}
+  .du-orb{animation:dob 1.5s ease-in-out infinite} @keyframes dob{0%,100%{transform:translateX(-9px)}50%{transform:translateX(9px)}}
+  .du-conf{animation:dcf 2s linear 2 both} @keyframes dcf{to{transform:translate(14px,420px)}}
+  .du-cr{animation:dcr .9s ease-in-out infinite} .du-cr2{animation:dcr 1.2s ease-in-out infinite} @keyframes dcr{50%{transform:translateY(-4px)}}
+  .du-lamp{animation:dlp 3.4s ease-in-out infinite} @keyframes dlp{50%{opacity:.5}}
+  .du-say{position:absolute;top:10px;max-width:74%;margin:0;padding:10px 14px;border-radius:18px;background:#fff;color:#0b0f19;font-weight:700;font-size:15px;line-height:1.3;text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.4);animation:dsy .25s cubic-bezier(.2,1.5,.4,1)} @keyframes dsy{0%{opacity:0;transform:scale(.6)}}
+  .du-say::after{content:'';position:absolute;bottom:-11px;border:12px solid transparent;border-bottom:0;border-top-color:#fff}
+  .du-say.l{left:10px;transform-origin:20% 100%} .du-say.l::after{left:52px} .du-say.r{right:10px;transform-origin:80% 100%} .du-say.r::after{right:52px}
+  .du-late{animation-delay:.38s}
   @media(max-width:359px){.avcard{grid-template-columns:minmax(0,1fr)}}
   @media(min-width:900px){.avcard{grid-template-columns:280px minmax(0,460px);justify-content:center;gap:48px}}
   .radbox{height:310px;position:relative;margin:8px auto 0;max-width:430px}
@@ -634,7 +651,7 @@ const blank = () => ({v:1, demo:false, settings:{...DEF}, days:{}, workouts:[], 
 /* Μάχες avatar: ό,τι χρειάζεται η clean() στο ξεκίνημα. Οι κανόνες της μάχης είναι στο 7γ */
 const DV = 2, DPTS = 10, DURL = 'https://kopanlazar-cyber.github.io/cutting-osV1/#d=', DOPEN = 30 * 6e4;
 const hex = a => [...a].map(x => x.toString(16).padStart(2, '0')).join(''), unhex = s => s.match(/../g).map(x => parseInt(x, 16));
-const duel0 = () => ({id:null, name:'', log:[], open:null, wait:null});
+const duel0 = () => ({id:null, name:'', log:[], open:null, wait:null, snd:true});
 let storageOK = true;
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { storageOK = false; return null; } },
@@ -1532,7 +1549,7 @@ function duelName(s) { let a = [...String(s ?? '').replace(/[\u0000-\u001f\u007f
 function cleanDuel(d) {
   const o = duel0(), ok = c => { const x = duelRead(c); return x && !x.old; }; if (!d || typeof d !== 'object') return o;
   if (/^[0-9a-f]{10}$/.test(d.id)) o.id = d.id;
-  o.name = duelName(d.name);
+  o.name = duelName(d.name); o.snd = d.snd !== false;
   if (Array.isArray(d.log)) o.log = d.log.filter(x => x && /^[0-9a-f]{22}$/.test(x.i) && numOr(x.ts, 0, 9e12)).map(x => ({i:x.i, ts:+x.ts, win:!!x.win, p:x.p ? DPTS : 0, name:duelName(x.name)}));
   if (d.open && ok(d.open.c) && numOr(d.open.ts, 0, 9e12)) o.open = {c:d.open.c, ts:+d.open.ts};
   if (d.wait && ok(d.wait.a) && ok(d.wait.b)) o.wait = {a:d.wait.a, b:d.wait.b, done:!!d.wait.done};
@@ -1649,36 +1666,127 @@ function duelTake(text) {
   const a = d.open.c; d.open = null; duelFight(a, m[1], 0);
 }
 function duelGo() { const w = S.duel.wait; if (!w || w.done) return duelHub(); w.done = true; duelFight(w.a, w.b, 1); }
+/* ── Πειράγματα ──
+   Βγαίνουν από τα δύο πακέτα, όπως και η μάχη, οπότε τα δύο κινητά λένε τα ίδια. Δεν αλλάζουν το αποτέλεσμα, άρα δεν χρειάζεται νέο DV.
+   Πειράζουν μόνο προσπάθεια και στιλ. Ποτέ σώμα, βάρος, φύλο ή ψυχολογία, γιατί απέναντι είναι αληθινός άνθρωπος.
+   [κείμενο] ή [για άνδρα, για γυναίκα]. Στα «s» το φύλο είναι αυτού που μιλάει, στα «o» αυτού που ακούει. */
+const DTALK = {
+  open:['Ήρθες για μάχη ή για selfie;', 'Σου κράτησα θέση. Στο πάτωμα.', 'Ζεστάθηκες; Δεν θα κρατήσει πολύ.', 'Φόρεσα τα καλά μου παπούτσια. Για να σε προσπεράσω.', 'Η έξοδος είναι πίσω σου. Μετράει και για cardio.', {o:['Χαμογέλα τώρα που στέκεσαι ακόμα όρθιος.', 'Χαμογέλα τώρα που στέκεσαι ακόμα όρθια.']}],
+  reply:['Ωραία ατάκα. Την προπόνησες πιο πολύ από τα πόδια σου;', 'Μίλα όσο έχεις ανάσα.', 'Το στόμα σου κάνει περισσότερα σετ από σένα.', 'Κράτα δυνάμεις. Θα τις χρειαστείς για τις δικαιολογίες.', 'Σε άκουσα. Απλώς δεν τρόμαξα.', 'Χαριτωμένο. Τώρα δες πώς γίνεται.'],
+  // ο αντίπαλος υστερεί σε αυτή τη δύναμη
+  t:['Αυτό ήταν χτύπημα ή χαιρετισμός;', 'Τα βαράκια σου έπιασαν αράχνες.', 'Η τελευταία σου προπόνηση ήταν να ανοίξεις ένα βάζο;'],
+  r:['Αυτή ήταν η άμυνά σου ή χασμουρήθηκες;', 'Η μπαταρία σου γράφει 3%. Έφερες φορτιστή;', 'Εγώ κοιμήθηκα χθες. Εσύ θα κοιμηθείς τώρα.'],
+  c:['Η άμυνά σου είναι σαν τη δίαιτα: αρχίζει από Δευτέρα.', 'Είπες «από Δευτέρα». Δεν είπες ποια Δευτέρα.', 'Η συνέπειά σου παίρνει περισσότερα ρεπό κι από σένα.'],
+  p:['Προοδεύεις. Σαν σαλιγκάρι σε ανηφόρα.', 'Το GPS της προόδου σου λέει «κάντε αναστροφή».', 'Σε θυμάμαι πριν έναν μήνα. Ίδιο χτύπημα, ίδιο αποτέλεσμα.'],
+  hit:['Αυτό ήταν μόνο το ζέσταμα.', 'Θες διάλειμμα; Έχω χρονόμετρο.', 'Γράψ’ το στο ημερολόγιό σου.', 'Μη φεύγεις, έχουμε κι άλλο σετ.'],
+  crit:['Αυτό είχε και τόκους.', 'Γράψ’ το στα ρεκόρ. Στα δικά μου.', 'Αυτό ακούστηκε μέχρι τα αποδυτήρια.', 'Το χαμόγελό σου έπεσε. Κοίτα λίγο κάτω.'],
+  back:['Με γαργάλησες.', 'Ωραίο μασάζ. Κάνεις και πλάτη;', 'Αυτό το μετράω για μισή επανάληψη.', 'Η γιαγιά μου ανοίγει φύλλο πιο δυνατά.'],
+  low:['Σε αφήνω να προηγείσαι, για να έχει αγωνία.', {s:['Δεν είμαι κουρασμένος. Κάνω active recovery.', 'Δεν είμαι κουρασμένη. Κάνω active recovery.']}, 'Τώρα αρχίζει το καλό σετ.', 'Αυτό λέγεται στρατηγική. Θα δεις.'],
+  win:['Καλή μάχη. Η ρεβάνς θέλει προπόνηση.', 'Ίδια ώρα αύριο; Φέρε και πετσέτα.', {s:['Μη στενοχωριέσαι. Έχασες από τον καλύτερο.', 'Μη στενοχωριέσαι. Έχασες από την καλύτερη.']}, 'Ξεκουράσου, το κέρδισες. Τα υπόλοιπα τα κέρδισα εγώ.'],
+  lose:['Γλίστρησα. Το πάτωμα ήταν με το μέρος σου.', 'Εντάξει, αυτή τη φορά. Η ρεβάνς είναι δική μου.', {s:['Πάω για ύπνο. Αύριο θα με βρεις ξεκούραστο.', 'Πάω για ύπνο. Αύριο θα με βρεις ξεκούραστη.']}, 'Χάρηκες; Για μένα ήταν ζέσταμα.']};
+function duelTalk(f, r) {
+  let h = 5381; for (const x of [...f[1].bytes, ...f[0].bytes]) h = Math.imul(h, 33) ^ x;
+  const rnd = n => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) % n; }, used = new Set();
+  const say = (by, k) => { const l = DTALK[k].filter(x => !used.has(x)), x = l[rnd(l.length)]; if (!x) return null; used.add(x); return {by, k, t:typeof x === 'string' ? x : x.s ? x.s[f[by].sex === 'f' ? 1 : 0] : x.o[f[1 - by].sex === 'f' ? 1 : 0]}; };
+  // πού υστερεί περισσότερο ο άλλος σε σχέση με μένα, εκτός από όσα ειπώθηκαν ήδη
+  const weak = by => { const l = ['t', 'c', 'r', 'p'].map(k => ({k, g:f[by][k] - f[1 - by][k]})).filter(x => x.g >= 8 && !told.has(x.k)).sort((a, b) => b.g - a.g)[0]; if (l) told.add(l.k); return l ? l.k : 'hit'; };
+  const told = new Set(), a = rnd(2), at = {}, lowSaid = [false, false]; let last = -1, count = 0;
+  r.turns.forEach((t, i) => {
+    if (i === r.turns.length - 1 || i < 1 || count > 3 || i - last < 2) return; const d = 1 - t.by, low = t.hp[d] < r.max[d] * .3;
+    const x = low && !lowSaid[d] ? (lowSaid[d] = true, say(d, 'low')) : t.crit ? say(t.by, 'crit') : rnd(5) < 3 ? say(t.by, weak(t.by)) : say(d, 'back');
+    if (x) { at[i] = x; last = i; count++; }
+  });
+  return {open:[say(a, 'open'), say(1 - a, 'reply')], at, end:[say(r.win, 'win'), say(1 - r.win, 'lose')]};
+}
+/* Χρόνος να διαβαστεί μια ατάκα */
+const talkMs = x => 1100 + x.t.length * 34;
+/* Η αρένα: προβολείς, κερκίδα, σχοινιά, ρινγκ */
+const DRING = (() => {
+  const head = (x, y, r, c) => `<path d="M${x - r * 1.9},${y + r * 3.4}q0,${-r * 2.3} ${r * 1.9},${-r * 2.3}t${r * 1.9},${r * 2.3}z" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+  const row = (y, r, c, n, o, cl) => `<g class="${cl}">${Array.from({length:n}, (_, i) => head(-190 + o + i * 380 / (n - 1), y + (i * 7 % 5) * 2 - 4, r, c)).join('')}</g>`;
+  const post = x => `<rect x="${x - 5}" y="176" width="10" height="122" rx="4" fill="#3b4a6b"/><rect x="${x - 8}" y="170" width="16" height="13" rx="5" fill="#fb923c"/>`;
+  return `<defs><linearGradient id="dlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="dfl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c4672"/><stop offset="1" stop-color="#1b2a47"/></linearGradient></defs>
+    <rect x="-190" y="-50" width="380" height="396" fill="#101a30"/>${row(150, 11, '#1b2947', 12, 8, 'du-cr2')}${row(184, 13, '#22335a', 10, -6, 'du-cr')}
+    <path class="du-lamp" d="M-130,-50L-190,300H-10L-104,-50Z" fill="url(#dlg)"/><path class="du-lamp" style="animation-delay:-1.6s" d="M130,-50L190,300H10L104,-50Z" fill="url(#dlg)"/>
+    <path d="M-172,284H172L190,322V346H-190V322Z" fill="url(#dfl)"/><path d="M-172,284H172" stroke="#4b6797" stroke-width="2.5"/>${post(-170)}${post(170)}${[[200, '#f43f5e'], [230, '#e8edf5'], [260, '#38bdf8']].map(([y, c]) => `<path d="M-170,${y}Q0,${y + 7} 170,${y}" stroke="${c}" stroke-width="4" fill="none" opacity=".8"/>`).join('')}`;
+})();
+const duelStar = (x, y, r, c, n = 9, k = .52) => `<path d="${Array.from({length:n * 2}, (_, i) => { const a = Math.PI * i / n - .3, q = i % 2 ? r * k : r * (i % 4 ? 1 : .84); return `${i ? 'L' : 'M'}${(x + Math.cos(a) * q).toFixed(1)},${(y + Math.sin(a) * q * .82).toFixed(1)}`; }).join('')}Z" fill="${c}" stroke="#0b0f19" stroke-width="3" stroke-linejoin="round"/>`;
+/* ── Ήχος και δόνηση ──
+   Οι ήχοι φτιάχνονται επί τόπου, χωρίς αρχεία. Παίρνουν ctx και χρόνο, ώστε να δοκιμάζονται και εκτός ηχείου */
+function duelSound(c, out, kind, t) {
+  const tone = (type, f0, f1, v, d, at = 0) => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + at); o.frequency.exponentialRampToValueAtTime(f1, t + at + d); g.gain.setValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(.001, t + at + d); o.connect(g).connect(out); o.start(t + at); o.stop(t + at + d); };
+  const noise = (type, f0, f1, q, v, d, at = 0, up = .002) => {
+    const n = Math.ceil(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1;
+    const s = c.createBufferSource(), w = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; w.type = type; w.Q.value = q; w.frequency.setValueAtTime(f0, t + at); w.frequency.exponentialRampToValueAtTime(f1, t + at + d);
+    g.gain.setValueAtTime(.001, t + at); g.gain.exponentialRampToValueAtTime(v, t + at + up); g.gain.exponentialRampToValueAtTime(.001, t + at + d); s.connect(w).connect(g).connect(out); s.start(t + at); };
+  const bell = at => [[880, .3], [1318, .16], [2217, .1], [3520, .05]].forEach(([f, v]) => tone('sine', f, f * .995, v, 1.1, at)), crowd = (v, d, at) => noise('bandpass', 650, 900, .7, v, d, at, d * .3);
+  if (kind === 'bell') bell(0);
+  if (kind === 'swing') noise('bandpass', 500, 1700, 1.2, .16, .2, 0, .12);
+  if (kind === 'hit') { tone('sine', 190, 48, .8, .2); tone('triangle', 330, 80, .3, .08); noise('lowpass', 2600, 300, .7, .55, .12); }
+  if (kind === 'crit') { tone('sine', 230, 34, 1, .5); tone('square', 150, 40, .22, .16); noise('lowpass', 5200, 220, .7, .9, .3); noise('highpass', 2600, 1800, .8, .3, .07); crowd(.3, 1.1, .12); }
+  if (kind === 'ko') { [0, .28, .56].forEach(bell); crowd(.55, 2.6, .1); }
+}
+let duelC = null;
+function duelPlay(kind) {
+  if (!S.duel.snd) return; const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+  try {   // ο ήχος δεν πρέπει ποτέ να σταματήσει τη μάχη
+    if (!duelC) { duelC = new A(); duelC.out = duelC.createDynamicsCompressor(); const g = duelC.createGain(); g.gain.value = .8; duelC.out.connect(g).connect(duelC.destination); }
+    if (duelC.state !== 'running') duelC.resume().catch(() => {});
+    if (duelC.state === 'running' || kind === 'bell') duelSound(duelC, duelC.out, kind, duelC.currentTime + .01);
+  } catch {}
+}
+const duelBuzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
+const duelSndBtn = () => `<button class="ib" data-act="duelSnd" aria-pressed="${S.duel.snd}" aria-label="Ήχος μάχης" style="position:absolute;right:6px;bottom:6px;background:rgba(11,15,25,.6);color:#fff">${ic(S.duel.snd ? 'volume-2' : 'volume-x', 'width:20px;height:20px')}</button>`;
+const DBAM = ['ΜΠΑΜ!', 'ΜΠΟΥΜ!', 'ΝΤΟΥΠ!', 'ΤΣΑΦ!'];
 function duelFight(a, b, me) {
-  const f = [duelRead(a), duelRead(b)], r = duelSim(...f), op = f[1 - me], win = r.win === me, L = S.duel.log, now = Date.now();
+  const f = [duelRead(a), duelRead(b)], r = duelSim(...f), op = f[1 - me], win = r.win === me, L = S.duel.log, now = Date.now(), talk = duelTalk(f, r);
   const p = L.some(x => x.i.slice(12) === op.id && keyOf(new Date(x.ts)) === today()) ? null : win ? DPTS : 0;
   L.push({i:op.nonce + op.id, ts:now, win, p:p || 0, name:op.name}); save(); refresh();
   // εγώ πάντα αριστερά
-  const side = i => i === me ? 0 : 1, F = [f[me], op], max = [r.max[me], r.max[1 - me]];
-  sheet('Μάχη', `<div class="grid grid-cols-2 gap-3">${F.map((x, i) => `<div style="${i ? 'text-align:right' : ''}"><p class="font-bold" style="overflow-wrap:anywhere">${esc(i ? x.name : S.duel.name || 'Εσύ')}</p><span class="bar block mt-1" style="height:11px${i ? ';transform:scaleX(-1)' : ''}"><i id="dh${i}" style="width:100%;background:#34d399"></i></span><p class="mute text-xs num mt-1" id="dn${i}">${max[i]} / ${max[i]}</p></div>`).join('')}</div>
-    <div class="avstage mt-3"><svg viewBox="-190 40 380 300" role="img" aria-label="Μάχη ανάμεσα στα δύο avatar">${[1, 0].map(i => `<g transform="translate(${i ? 94 : -94},62) scale(.8)"><g id="df${i}"></g></g>`).join('')}<g id="dfx"></g></svg></div>
+  const side = i => i === me ? 0 : 1, F = [f[me], op], max = [r.max[me], r.max[1 - me]], X = i => i ? 94 : -94, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  sheet('Μάχη', `<div class="grid grid-cols-2 gap-3">${F.map((x, i) => `<div style="${i ? 'text-align:right' : ''}"><p class="font-bold" style="overflow-wrap:anywhere;line-height:1.2">${esc(i ? x.name : S.duel.name || 'Εσύ')}</p><span class="bar block" style="position:relative;margin-top:6px;height:12px${i ? ';transform:scaleX(-1)' : ''}"><i id="dg${i}" style="position:absolute;inset:0 auto 0 0;width:100%;background:#fff;opacity:.55;transition:width .6s .35s"></i><i id="dh${i}" style="position:relative;width:100%;background:#34d399;transition:width .2s"></i></span><p class="mute text-xs num mt-1" id="dn${i}">${max[i]} / ${max[i]}</p></div>`).join('')}</div>
+    <div class="avstage mt-3" id="dstage" style="position:relative"><svg id="dsvg" viewBox="-190 -50 380 396" role="img" aria-label="Μάχη ανάμεσα στα δύο avatar">${DRING}${[1, 0].map(i => `<g transform="translate(${X(i)},62) scale(.8)" id="dl${i}"><g id="df${i}"></g></g>`).join('')}<g id="dfx"></g></svg><div id="dsay" aria-live="polite"></div><span id="dsnd">${duelSndBtn()}</span></div>
     <div id="dres" class="text-center mt-4" style="min-height:132px" aria-live="polite"><button class="btn btn-s" data-act="duelSkip">Πήγαινε στο αποτέλεσμα</button></div>`);
-  const hp = [...max], paint = (i, o = {}) => { const x = F[i]; $('#df' + i).innerHTML = (x.sex === 'f' ? femAvatarSVG : manAvatarSVG)({...x.av, rec:Math.max(50, x.av.rec), focus:'body', pose:0, ...o}, 'd' + i); };
-  const bars = () => hp.forEach((h, i) => { const q = h / max[i], e = $('#dh' + i); e.style.width = q * 100 + '%'; e.style.background = q > .5 ? '#34d399' : q > .25 ? '#fbbf24' : '#fb7185'; $('#dn' + i).textContent = `${h} / ${max[i]}`; });
-  const anim = (i, c) => { const e = $('#df' + i); e.setAttribute('class', ''); e.getBoundingClientRect(); e.setAttribute('class', c); };
-  paint(0); paint(1); const stage = $('#dres'); let n = 0;
+  const hp = [...max], stage = $('#dres'), look = [{}, {}]; let n = 0;
+  const paint = (i, o = {}) => { const x = F[i]; look[i] = o; $('#df' + i).innerHTML = (x.sex === 'f' ? femAvatarSVG : manAvatarSVG)({...x.av, rec:60, focus:'body', pose:0, ...o}, 'd' + i); };
+  const bars = () => hp.forEach((h, i) => { const q = h / max[i], e = $('#dh' + i); e.style.width = $('#dg' + i).style.width = q * 100 + '%'; e.style.background = q > .5 ? '#34d399' : q > .25 ? '#fbbf24' : '#fb7185'; $('#dn' + i).textContent = `${h} / ${max[i]}`; });
+  const anim = (i, c) => { const e = $('#df' + i); e.setAttribute('class', ''); e.getBoundingClientRect(); e.setAttribute('class', c); }, fx = h => $('#dfx').innerHTML = h;
+  const later = (fn, ms) => { duelT = setTimeout(() => { if (stage.isConnected) fn(); }, ms); };
+  /* Συννεφάκι πάνω από αυτόν που μιλάει. Το στόμα ανοιγοκλείνει με τις δύο εκφράσεις που έχει ήδη το avatar */
+  const hush = () => { clearInterval(duelM); $('#dsay').innerHTML = ''; };
+  const say = (x, then, keep) => {
+    if (!x) return then && then(); const i = side(x.by), ms = talkMs(x); hush();
+    $('#dsay').innerHTML = `<p class="du-say ${i ? 'r' : 'l'}">${esc(x.t)}</p>`;
+    const o = {...look[i]}; delete o.rec; if (!keep) anim(i, 'du-talk'); let m = 0;
+    if (!calm && look[i].rec !== 24) { const t0 = Date.now(); duelM = setInterval(() => { if (!stage.isConnected || Date.now() - t0 > ms - 700) { clearInterval(duelM); if (stage.isConnected) paint(i, {...o, rec:keep ? 90 : 60}); return; } paint(i, {...o, rec:m++ % 2 ? 60 : 90}); }, 150); }
+    later(() => { if (!keep) hush(); then && then(); }, ms);
+  };
   const end = () => {
-    clearTimeout(duelT); duelSkip = null; const z = r.turns[r.turns.length - 1].hp; hp[0] = z[me]; hp[1] = z[1 - me]; bars(); $('#dfx').innerHTML = '';
-    const w = side(r.win); paint(w, {pose:1, rec:90}); paint(1 - w, {rec:24}); anim(w, 'du-win'); anim(1 - w, 'du-lose');
-    if (win && navigator.vibrate) navigator.vibrate([120, 80, 240]);
+    clearTimeout(duelT); hush(); duelSkip = null; const z = r.turns[r.turns.length - 1].hp; hp[0] = z[me]; hp[1] = z[1 - me]; bars();
+    const w = side(r.win), l = 1 - w; paint(w, {pose:1, rec:90}); paint(l, {rec:24}); anim(w, 'du-win'); anim(l, l ? 'du-koR' : 'du-koL');
+    const C = ['#34d399', '#fbbf24', '#fb7185', '#38bdf8', '#a78bfa'];
+    fx(`<g class="du-orb" style="transform-origin:${X(l)}px 118px">${[0, 1, 2].map(i => duelStar(X(l) + Math.cos(i * 2.1) * 44, 118 + Math.sin(i * 2.1) * 13, 9, '#fbbf24', 5)).join('')}</g>${calm ? '' : Array.from({length:34}, (_, i) => `<rect class="du-conf" style="animation-delay:${(i % 9) * .13}s;animation-duration:${1.7 + (i % 5) * .28}s" x="${-180 + i * 11}" y="-64" width="7" height="11" rx="1.5" fill="${C[i % 5]}"/>`).join('')}<text class="du-ko" x="0" y="22" text-anchor="middle">K.O.</text>`);
+    duelPlay('ko'); duelBuzz(win ? [120, 80, 240] : 300);
     stage.innerHTML = `<p class="disp" style="font-size:34px;color:${win ? '#34d399' : '#fda4b4'}">${win ? 'Νίκη!' : `Κέρδισε: ${esc(op.name)}`}</p><p class="mute mt-1">${p == null ? 'Φιλική μάχη: η σημερινή με αυτόν τον αντίπαλο μέτρησε ήδη.' : win ? `Πήρες ${DPTS} πόντους. Σύνολο: ${fmt(duelPts())}.` : 'Κάθε προπόνηση, ύπνος και καταγραφή σε δυναμώνει για την επόμενη.'}</p>
       <div class="grid gap-2 mt-4"><button class="btn btn-p w-full" data-act="duel">Πίσω στις μάχες</button>${me ? `<button class="btn btn-s w-full" data-act="duelWait">Ο άλλος δεν πρόλαβε; Δείξε ξανά τον κωδικό</button>` : ''}</div>`;
+    // τελευταίες κουβέντες, μετά το αποτέλεσμα
+    later(() => { const k = $('.du-ko'); if (k) k.remove(); say(talk.end[0], () => say(talk.end[1], null, true), true); }, 1500);
   };
   const step = () => {
-    if (!stage.isConnected) return; if (n === r.turns.length) return end();
-    const t = r.turns[n++], i = side(t.by), j = 1 - i; hp[0] = t.hp[me]; hp[1] = t.hp[1 - me];
-    paint(i, {pose:1}); paint(j); anim(i, i ? 'du-atkR' : 'du-atkL'); anim(j, 'du-hit');
-    $('#dfx').innerHTML = `<text class="du-dmg" x="${j ? 94 : -94}" y="96" text-anchor="middle" font-size="${t.crit ? 40 : 30}" font-weight="800" fill="${t.crit ? '#ffd166' : '#fff'}" stroke="#0b0f19" stroke-width="5" paint-order="stroke">−${t.dmg}${t.crit ? '!' : ''}</text>`;
-    bars(); duelT = setTimeout(step, 900);
+    if (n === r.turns.length) return end();
+    const q = n, t = r.turns[n++], i = side(t.by), j = 1 - i, x = X(j) + (j ? -26 : 26); hp[0] = t.hp[me]; hp[1] = t.hp[1 - me];
+    $('#dsvg').append($('#dl' + i), $('#dfx'));   // όποιος χτυπάει περνάει μπροστά
+    paint(i, {pose:1}); paint(j); anim(i, (t.crit ? 'du-jmp' : 'du-atk') + (i ? 'R' : 'L')); anim(j, (j ? 'du-hitR' : 'du-hitL') + (t.crit ? ' du-late' : ''));
+    fx(`<g class="du-boom${t.crit ? ' du-late' : ''}" style="transform-origin:${x}px 170px">${(t.crit ? duelStar(x, 170, 78, '#fb923c', 11, .68) : duelStar(x, 170, 32, '#fde68a'))}${t.crit ? duelStar(x, 170, 62, '#fde68a', 11, .74) + `<text x="${x}" y="177" text-anchor="middle" font-size="21" font-weight="800" fill="#b91c1c">${DBAM[q % 4]}</text>` : ''}</g><text class="du-dmg" x="${X(j)}" y="82" text-anchor="middle" font-size="${t.crit ? 44 : 32}" font-weight="800" fill="${t.crit ? '#ffd166' : '#fff'}" stroke="#0b0f19" stroke-width="5" paint-order="stroke">−${t.dmg}</text>`);
+    if (t.crit) { const s = $('#dsvg'); s.setAttribute('class', ''); s.getBoundingClientRect(); s.setAttribute('class', 'du-shake'); }
+    // ήχος και δόνηση τη στιγμή της επαφής· πιο δυνατή δόνηση σε όποιον το τρώει
+    duelPlay('swing'); setTimeout(() => { if (!stage.isConnected || n !== q + 1 || !duelSkip) return; duelPlay(t.crit ? 'crit' : 'hit'); duelBuzz(t.crit ? (j ? [90, 40, 60] : [220, 50, 120]) : j ? 35 : 90); }, t.crit ? 400 : 260);
+    bars(); later(() => { paint(i); if (talk.at[q]) say(talk.at[q], step); else step(); }, 1000);
   };
-  duelSkip = () => { if (stage.isConnected) end(); }; clearTimeout(duelT); duelT = setTimeout(step, 1000);
+  paint(0); paint(1); duelSkip = () => { if (stage.isConnected) end(); }; clearTimeout(duelT); clearInterval(duelM);
+  later(() => { duelPlay('bell'); say(talk.open[0], () => say(talk.open[1], step)); }, 500);
 }
-let duelT = 0, duelSkip = null;
+let duelT = 0, duelM = 0, duelSkip = null;
 /* ── Κάμερα ── */
 let camS = null, camN = 0, camLook = null;   // camLook: τι ψάχνει η κάμερα σε κάθε καρέ, true όταν το βρήκε
 function stopCam() { camN++; if (camS) { camS.getTracks().forEach(t => t.stop()); camS = null; } }
@@ -2799,7 +2907,7 @@ function vHorm() {
 }
 
 /* ═════════════ 15. ΡΥΘΜΙΣΕΙΣ, IMPORT / EXPORT ═════════════ */
-const VER = '5.5';
+const VER = '5.6';
 function settingsSheet() {
   const t = {...T(), weight:bodyW()}, f = (k, n, u, int) => `<label class="fld"><span class="lbl">${n}</span><input class="in" inputmode="${int ? 'numeric' : 'decimal'}" name="${k}" value="${String(t[k]).replace('.', ',')}" ${k === 'protein' && t.protAuto ? 'disabled style="opacity:.6"' : ''} style="padding-right:46px"><span class="unit">${u}</span></label>`;
   sheet('Ρυθμίσεις', `<form id="sf" data-form="settings"><p class="lbl">Φύλο</p><div class="seg mb-3" id="sexseg">${[['m', 'Άνδρας'], ['f', 'Γυναίκα']].map(([k, n]) => `<button type="button" data-act="sex" data-id="${k}" aria-pressed="${t.sex === k}">${n}</button>`).join('')}</div>${t.sex === 'f' ? `<button type="button" class="btn w-full mb-3" data-act="wom">${ic('calendar-heart')}Στόχος, προπόνηση και κύκλος</button>` : '<p id="womhint" class="mute text-sm mb-3" hidden>Μετά την Αποθήκευση θα σε ρωτήσω για στόχο, προπόνηση και κύκλο.</p>'}<div class="grid grid-cols-2 gap-3">${f('height', 'Ύψος', 'cm', 1)}${f('weight', 'Τωρινό βάρος', 'kg')}<label class="fld"><span class="lbl">Λίπος (προαιρετικά)</span><input class="in" inputmode="decimal" name="bodyFat" placeholder="π.χ. 22" value="${bodyF() ? String(bodyF()).replace('.', ',') : ''}" style="padding-right:46px"><span class="unit">%</span></label>${f('goalWeight', 'Στόχος βάρους', 'kg')}${f('kcal', 'Θερμίδες / ημέρα', 'kcal', 1)}${f('protein', 'Πρωτεΐνη / ημέρα', 'g', 1)}${f('sleep', 'Στόχος ύπνου', 'ώρες')}${f('steps', 'Βήματα / ημέρα', '', 1)}${f('perWeek', 'Προπονήσεις / εβδ.', '', 1)}</div>
@@ -2966,7 +3074,7 @@ const ACT = {
   bmode(d) { bmode = d.id; refresh(); }, mnode(d) { mindSheet(d.id); }, mlog(d) { mindAdd(d.id); }, mdrop(d) { mindDrop(d.id); },
   mstress(d) { mindEdit(m => { if (m.st === +d.id) delete m.st; else m.st = +d.id; }, 'Το στρες της ημέρας ενημερώθηκε.'); },
   naAsk() { naSend({t:'ask', days:7}); }, naNow() { naSend({t:'sync', days:7, asked:true}); }, naOpen() { naSend({t:'open'}); }, naInstall() { naSend({t:'install'}); },
-  duel:duelHub, duelShow, duelScan, duelWait, duelGo, duelSkip() { duelSkip && duelSkip(); },
+  duel:duelHub, duelShow, duelScan, duelWait, duelGo, duelSkip() { duelSkip && duelSkip(); }, duelSnd() { S.duel.snd = !S.duel.snd; save(); $('#dsnd').innerHTML = duelSndBtn(); icons(); $('#dsnd button').focus(); if (S.duel.snd) duelPlay('hit'); else if (duelC) duelC.suspend().catch(() => {}); },
   async install() { const e = installEvt; if (!e) return; installEvt = null; const b = $('#instbar'); if (b) b.remove(); closeSheet(); e.prompt(); },
   go(d) { closeSheet(); hEdit = false; avWhen = 'now'; tab = d.id; render(true); },
   tips(d) { tab = 'tips'; tipTab = d.id; render(true); },
