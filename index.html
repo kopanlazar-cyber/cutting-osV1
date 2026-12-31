@@ -229,6 +229,13 @@ var qrcode=(function(){var P=function(x,w){var g=236,l=17,n=x,s=O[w],t=null,r=0,
   .mlog{justify-content:flex-start;text-align:left;padding:10px 12px;min-height:60px} .mlog svg{width:20px;height:20px;color:#a5b4fc} .mlog b{display:block;font-size:14px;font-weight:700} .mlog small{display:block;font-size:12px;font-weight:500;color:var(--mute);margin-top:2px} .mlog.col-span-2{grid-column:span 2/span 2}
   .nav{letter-spacing:-.02em} .nav button span{white-space:nowrap} .nav button[data-id=body]{flex-grow:1.4} @media(min-width:900px){.nav button[data-id=body]{flex-grow:0}.nav{letter-spacing:0}}
   @media(max-width:479px){.tipseg button{font-size:12.5px;padding:6px 2px}}
+
+  .hv{position:relative;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none} .hv svg:first-child{display:block;width:100%;height:auto;filter:drop-shadow(0 0 9px color-mix(in srgb,var(--hc) 45%,transparent))}
+  .hv-t{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);width:44px;height:44px;display:grid;place-items:center} .hv-t svg{width:28px;height:28px;padding:6px;border-radius:99px;background:rgba(11,15,25,.6);border:1px solid rgba(255,255,255,.25);color:#fff;transform:rotate(12deg)} .hv-t[aria-pressed=false] svg{opacity:.45;transform:none}
+  .hv-ml{font-size:12px;white-space:nowrap;color:var(--mute)} .hv-ml b{color:var(--ink)}
+  .hyb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px} .hyb .btn{flex-direction:column;gap:2px;padding:9px 2px;min-height:76px} .hyb .btn svg{width:20px;height:20px;color:#7dd3fc;margin-bottom:2px} .hyb b{font-size:14px;white-space:nowrap} .hyb small{font-size:12px;font-weight:500;color:var(--mute);white-space:nowrap;letter-spacing:-.02em}
+  .hyav{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,3fr) minmax(70px,1fr);gap:12px;align-items:end;max-width:420px;width:100%;margin:0 auto} .hycol{text-align:center} .hyav .hv{width:90%;margin:0 auto 6px}
+  .hyfoot{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px} .hywide #avinfo{grid-column:1/-1}
   .ring-arc{transition:stroke-dashoffset .6s ease-out}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 }
@@ -720,6 +727,7 @@ function cleanDay(d) {
     if ([0, 1, 2].includes(d.mind.st)) x.st = d.mind.st; if (Object.keys(at).length) x.t = at; if (Object.keys(x).length) r.mind = x;
   }
   if (d.per) r.per = true;
+  if (Array.isArray(d.water)) { const w = d.water.filter(x => Array.isArray(x) && numOr(x[0], 1, 9e12) && numOr(x[1], 1, 3000)).slice(0, 80).map(x => [x[0], Math.round(x[1])]); if (w.length) r.water = w; }   // νερό: [ώρα, ml]
   if (d.fx && typeof d.fx === 'object') { const x = {}; for (const f of ['energy', 'hunger', 'sleep', 'mood', 'water']) if ([0, 1, 2].includes(d.fx[f])) x[f] = d.fx[f]; if (Object.keys(x).length) r.fx = x; }
   if (Array.isArray(d.foods)) r.foods = d.foods.filter(f => f && f.n).map(f => ({n:String(f.n).slice(0,80), kcal:numOr(f.kcal,0,5000) ?? 0, p:numOr(f.p,0,400) ?? 0, ...(numOr(f.c,0,1000) == null && numOr(f.f,0,1000) == null ? {} : {c:numOr(f.c,0,1000) ?? 0, f:numOr(f.f,0,1000) ?? 0}), ...(numOr(f.h,0,23) == null ? {} : {h:numOr(f.h,0,23)})}));
   return r;
@@ -1529,7 +1537,7 @@ let avWhen = 'now', avCur = null, avRaf = 0, avFlex = 0;
 function avatarCard() {
   if (!T().set && !S.demo) return `<section class="card mb-4 avcard" aria-label="Το άβαταρ σου"><div class="avstage"><svg id="avatar" viewBox="-135 14 270 330" role="img" aria-label="Άβαταρ παράδειγμα"></svg></div><div><h2 class="disp" style="font-size:24px">Το άβαταρ σου</h2><p class="mute text-sm mt-1.5">Βάλε ύψος, βάρος, φύλο και, αν το ξέρεις, ποσοστό λίπους. Θα πάρει το δικό σου σχήμα και θα αλλάζει μαζί σου.</p><button class="btn btn-p mt-4" data-act="settings">Βάλε τα στοιχεία μου</button><button class="btn btn-s mt-2" data-act="demo">Φόρτωση demo</button></div></section>`;
   const c = radCmp();
-  return `<section class="card mb-4 avcard" aria-label="Το άβαταρ σου">${cnsSwitch()}${avStage()}
+  return `<section class="card mb-4 avcard hywide" aria-label="Το άβαταρ σου">${cnsSwitch()}<div class="hyav">${avStage()}<div class="hycol">${vessel(sel)}${hyNum(sel)}</div></div>${hyFoot(sel)}
     <div id="avinfo" class="min-w-0"></div>${cnsLegend()}<div class="seg avseg">${[['old', c && !c.exact ? 'Αρχή' : 'Πριν 30 μ.'], ['now', sel === today() ? 'Τώρα' : dfmt(sel)], ['goal', 'Στόχος']].filter(x => x[0] !== 'old' || c).map(([k, n]) => `<button data-act="avWhen" data-id="${k}" aria-pressed="${avWhen === k}">${n}</button>`).join('')}</div>${duelBtn()}</section>`;
 }
 function avInfo() {
@@ -1989,7 +1997,7 @@ function render(top) {
   if (tab === 'stats') drawCharts();
   if (tab === 'today') { liveToday(); drawRadar(sel); }
   if (tab === 'body') { sel = today(); bmode === 'mind' ? drawMind() : drawRadar(sel); }
-  icons(); if (top) scrollTo(0, 0);
+  icons(); hyRun(); if (top) scrollTo(0, 0);
 }
 function refresh() { const y = scrollY; render(); const v = $('.view'); if (v) v.style.animation = 'none'; scrollTo(0, y); }
 const H = (t, s) => `<div class="mb-4"><h1 class="disp" style="font-size:32px">${t}</h1>${s ? `<p class="mute text-sm mt-1.5" style="max-width:62ch">${s}</p>` : ''}</div>`;
@@ -2790,7 +2798,7 @@ function vTips() {
   if (tipTab === 'smart') { const a = advise(); h = `<div class="grid gap-3" style="max-width:760px">${a.length ? a.map(noteHTML).join('') : noteHTML({lvl:hasDay(today()) ? 'good' : 'info', icon:hasDay(today()) ? 'circle-check' : 'clipboard-list', title:hasDay(today()) ? 'Καμία ειδοποίηση' : 'Περιμένω τις καταγραφές σου', text:hasDay(today()) ? 'Ύπνος, πρωτεΐνη και προπόνηση είναι εντός στόχων. Συνέχισε έτσι.' : 'Με 2–3 ημέρες ύπνου, διατροφής και βάρους, εδώ θα βλέπεις συμβουλές πάνω στα δικά σου νούμερα.'})}</div>`; }
   else if (tipTab === 'mind') h = mindTips();
   else if (tipTab === 'guide') h = `<h2 class="disp mb-3" style="font-size:25px">Οδηγός Home Cutting</h2><div class="grid gap-3 md:grid-cols-2">${TIPS.guide.map(g => `<div class="card">${item(g)}</div>`).join('')}</div>`;
-  else h = `<h2 class="disp mb-3" style="font-size:25px">${tipTab === 'food' ? 'Tips Διατροφής για Cutting' : 'Tips Ύπνου και Κορτιζόλης'}</h2><div class="grid gap-4 md:grid-cols-2 items-start">${TIPS[tipTab].map(([n, l]) => `<section class="card"><h3 class="card-h mb-4">${n}</h3><div class="grid gap-4">${l.map(item).join('')}</div></section>`).join('')}</div>`;
+  else h = `${tipTab === 'food' ? hyTips() : ''}<h2 class="disp mb-3" style="font-size:25px">${tipTab === 'food' ? 'Tips Διατροφής για Cutting' : 'Tips Ύπνου και Κορτιζόλης'}</h2><div class="grid gap-4 md:grid-cols-2 items-start">${TIPS[tipTab].map(([n, l]) => `<section class="card"><h3 class="card-h mb-4">${n}</h3><div class="grid gap-4">${l.map(item).join('')}</div></section>`).join('')}</div>`;
   return H('Επιστήμη και tips') + `<div class="seg tipseg mb-5" style="max-width:620px">${seg.map(([k, n]) => `<button data-act="tips" data-id="${k}" aria-pressed="${tipTab === k}">${n}</button>`).join('')}</div>${h}
   <details class="mt-6"><summary class="mute text-sm font-semibold flex items-center gap-2" style="min-height:40px">Μελέτες πίσω από τις συμβουλές <span class="chev">${ic('chevron-down', 'width:16px')}</span></summary><ul class="dim text-sm pl-5 list-disc grid gap-1">${(fem() ? [...TIPS.src.filter(s => !/τεστοστερ/i.test(s)), 'Κύκλος και απόδοση: McNulty et al. 2020, Sports Med', 'Κύκλος και πείνα: The Effect of the Menstrual Cycle on Energy Intake, 2025, Nutr Rev', 'Κατακράτηση στον κύκλο: White et al. 2011, Obstet Gynecol Int'] : TIPS.src).map(s => `<li>${s}</li>`).join('')}</ul></details>
   <p class="dim text-xs mt-3" style="max-width:70ch">Γενικές πληροφορίες, όχι ιατρική συμβουλή. Αν έχεις πάθηση, παίρνεις φάρμακα ή έχεις ιστορικό διατροφικής διαταραχής, μίλησε με γιατρό πριν μπεις σε έλλειμμα.</p>`;
@@ -2941,7 +2949,7 @@ function vHorm() {
 }
 
 /* ═════════════ 15. ΡΥΘΜΙΣΕΙΣ, IMPORT / EXPORT ═════════════ */
-const VER = '5.8';
+const VER = '5.9';
 function settingsSheet() {
   const t = {...T(), weight:bodyW()}, f = (k, n, u, int) => `<label class="fld"><span class="lbl">${n}</span><input class="in" inputmode="${int ? 'numeric' : 'decimal'}" name="${k}" value="${String(t[k]).replace('.', ',')}" ${k === 'protein' && t.protAuto ? 'disabled style="opacity:.6"' : ''} style="padding-right:46px"><span class="unit">${u}</span></label>`;
   sheet('Ρυθμίσεις', `<form id="sf" data-form="settings"><p class="lbl">Φύλο</p><div class="seg mb-3" id="sexseg">${[['m', 'Άνδρας'], ['f', 'Γυναίκα']].map(([k, n]) => `<button type="button" data-act="sex" data-id="${k}" aria-pressed="${t.sex === k}">${n}</button>`).join('')}</div>${t.sex === 'f' ? `<button type="button" class="btn w-full mb-3" data-act="wom">${ic('calendar-heart')}Στόχος, προπόνηση και κύκλος</button>` : '<p id="womhint" class="mute text-sm mb-3" hidden>Μετά την Αποθήκευση θα σε ρωτήσω για στόχο, προπόνηση και κύκλο.</p>'}<div class="grid grid-cols-2 gap-3">${f('height', 'Ύψος', 'cm', 1)}${f('weight', 'Τωρινό βάρος', 'kg')}<label class="fld"><span class="lbl">Λίπος (προαιρετικά)</span><input class="in" inputmode="decimal" name="bodyFat" placeholder="π.χ. 22" value="${bodyF() ? String(bodyF()).replace('.', ',') : ''}" style="padding-right:46px"><span class="unit">%</span></label>${f('goalWeight', 'Στόχος βάρους', 'kg')}${f('kcal', 'Θερμίδες / ημέρα', 'kcal', 1)}${f('protein', 'Πρωτεΐνη / ημέρα', 'g', 1)}${f('sleep', 'Στόχος ύπνου', 'ώρες')}${f('steps', 'Βήματα / ημέρα', '', 1)}${f('perWeek', 'Προπονήσεις / εβδ.', '', 1)}</div>
@@ -3035,6 +3043,7 @@ function demoState() {
     const date = addD(t, -i), p = Math.floor(n / 3);
     o.workouts.push({id:'demo' + n, date, ts:dateOf(date).getTime() + 5 * 36e5, title:tpl === A ? 'Στήθος, ώμοι, τρικέφαλοι' : tpl === B ? 'Πλάτη, δικέφαλοι, κορμός' : 'Πόδια και κορμός', items:tpl.filter(x => x[0] !== 'bag' || bagOn()).map(([ex, kg, r]) => ({ex, sets:Array.from({length:ex === 'bag' || ex === 'pushup' ? 2 : 3}, (_, j) => ({kg:kg ? Math.min(20, W ? Math.round(kg * .5) + p : kg + p) : 0, reps:ex === 'bag' ? 3 : ex === 'plank' ? r + p * 4 : r + p % 2 - (j === 2 ? 1 : 0), rir:ex === 'bag' ? null : j === 2 ? 1 : 2}))}))});
   });
+  const m0 = new Date().setHours(0, 1, 0, 0); d0.water = [[6, 250], [5, 200], [4, 500]].map(([h, v]) => [Math.max(m0, Date.now() - h * 36e5), v]);
   return o;
 }
 
@@ -3091,6 +3100,80 @@ function naBar() {
 }
 /* Το κουμπί «πίσω» του Android. Επιστρέφει false όταν πρέπει να κλείσει η εφαρμογή */
 window.cosBack = () => { if ($('.upg')) $('.upg').remove(); else if ($('#modal').innerHTML) closeSheet(); else if (tab !== 'today') ACT.go({id:'today'}); else return false; return true; };
+
+/* ═════════════ ΕΝΥΔΑΤΩΣΗ ═════════════
+   Ημέρα: day.water = [[ώρα σε ms, ml], …]. Ο στόχος βγαίνει κάθε φορά από το τελευταίο βάρος και την προπόνηση της ημέρας. */
+const HY = {250:['Ποτήρι', 'glass-water'], 500:['Μπουκάλι', 'milk'], 200:['Καφές / Τσάι', 'coffee']};
+const hySum = k => sum((day(k).water || []).map(x => x[1]));
+/* Προπόνηση: ~10 ml ανά λεπτό, έως 1.200. Βάση: 30 ml/kg, από 1,5 έως 3,5 L ώστε να μη βγαίνουν ακραίοι στόχοι */
+const hyMin = k => (day(k).bagMin || 0) + sum(wks(k).map(w => estMin(w.items.map(i => ({...i, rest:75})))));
+const hyBonus = k => Math.min(1200, Math.round(hyMin(k) / 5) * 50);
+const hyGoal = k => clamp(Math.round(bodyW() * 30 / 50) * 50, 1500, 3500) + hyBonus(k);
+const hyL = ml => (ml / 1000).toLocaleString('el-GR', {minimumFractionDigits:1, maximumFractionDigits:2});
+function hyOf(k) { const ml = hySum(k), g = hyGoal(k), p = ml / g; return {ml, g, p, pct:Math.round(p * 100), c:p >= .9 ? ['#2dd4bf', '#0ea5a0', '#5eead4'] : p >= .5 ? ['#38bdf8', '#0369a1', '#7dd3fc'] : ['#a3b1c4', '#566478', '#fcd34d']}; }
+function hyHint(k) {
+  if (k !== today()) return ''; const h = new Date().getHours(), o = hyOf(k);
+  const [i, t] = h < 11 && o.ml < 300 ? ['sunrise', 'Ξεκίνα με 300–500 ml για αποκατάσταση της νυχτερινής απώλειας υγρών.'] : h >= 21 ? ['moon', 'Περιόρισε τα υγρά 1,5–2 ώρες πριν τον ύπνο για αποφυγή νυκτουρίας.'] : o.p >= 1 ? ['circle-check', 'Έπιασες τον στόχο. Από εδώ και πέρα πίνε όταν διψάς.'] : [];
+  return i ? `<p class="mute text-sm mt-3 flex gap-2">${ic(i, 'width:17px;height:17px;flex:none;margin-top:2px;color:#7dd3fc')}<span>${t}</span></p>` : '';
+}
+
+/* Το δοχείο: 60×200, το υγρό ζωγραφίζεται σε κάθε καρέ από το hyTick */
+const HYP = 'M19,14H41V22C41,29 54,31 54,43V182Q54,195 41,195H19Q6,195 6,182V43C6,31 19,29 19,22Z';
+function vessel(k) {
+  const o = hyOf(k), q = [25, 50, 75].map(v => { const y = 190 - v * 1.45; return `<path d="M44,${y}H52" stroke="#fff" stroke-opacity=".4" stroke-width="1.4" stroke-linecap="round"/>`; }).join('');
+  return `<div class="hv" data-hv style="--hc:${o.c[0]}"><svg viewBox="0 0 60 200" role="img" aria-label="Δοχείο νερού: ${o.pct}% του στόχου, ${hyL(o.ml)} από ${hyL(o.g)} λίτρα">
+    <defs><clipPath id="hvc"><path d="${HYP}"/></clipPath><linearGradient id="hvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${o.c[0]}"/><stop offset="1" stop-color="${o.c[1]}"/></linearGradient><linearGradient id="hvs" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".3" stop-color="#fff" stop-opacity=".04"/><stop offset=".8" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient></defs>
+    <path d="${HYP}" fill="rgba(148,163,184,.1)"/><g clip-path="url(#hvc)"><path class="hv-b" fill="${o.c[0]}" opacity=".45"/><path class="hv-f" fill="url(#hvg)" opacity=".92"/><path class="hv-l" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.6"/><g class="hv-u" fill="#fff" fill-opacity=".45"><circle r="1.6"/><circle r="1.1"/><circle r="2"/></g></g>
+    ${q}<path d="${HYP}" fill="url(#hvs)" stroke="#cbd5e1" stroke-opacity=".5" stroke-width="1.6"/><path d="M12,50V170" stroke="#fff" stroke-opacity=".35" stroke-width="2.6" stroke-linecap="round"/><rect x="17" y="3" width="26" height="12" rx="4" fill="#24324d" stroke="#cbd5e1" stroke-opacity=".5" stroke-width="1.4"/></svg>
+    <button class="hv-t" data-act="hyTilt" aria-pressed="${hyS.on}" aria-label="Το νερό ακολουθεί την κλίση του κινητού">${ic('smartphone')}</button></div>`;
+}
+const hyNum = k => { const o = hyOf(k); return `<p class="disp num" style="font-size:25px;color:${o.c[2]}">${o.pct}%</p><p class="num hv-ml"><b>${hyL(o.ml)}</b> / ${hyL(o.g)} L</p>`; };
+const hyBadge = k => hyBonus(k) ? `<span class="chip" style="color:#7dd3fc;border-color:rgba(56,189,248,.4);font-size:12px">+${fmt(hyBonus(k))} ml άσκηση</span>` : '';
+const hyBtns = k => `<div class="hyb" role="group" aria-label="Καταγραφή υγρών">${[250, 500, 200].map(v => `<button class="btn" data-act="hyAdd" data-id="${v}" aria-label="Πρόσθεσε ${v} ml, ${HY[v][0]}">${ic(HY[v][1])}<b class="num">+${v} ml</b><small>${HY[v][0]}</small></button>`).join('')}</div>`;
+const hyUndo = k => (day(k).water || []).length ? `<button class="btn btn-s" data-act="hyUndo" aria-label="Αναίρεση της τελευταίας καταγραφής υγρών">${ic('undo-2')}Αναίρεση</button>` : '';
+const hySci = `<button class="mute text-sm mt-2" style="min-height:40px;text-decoration:underline;text-underline-offset:3px" data-act="hySci">Επιστήμη ενυδάτωσης</button>`;
+/* Κάτω από το avatar */
+const hyFoot = k => `<div class="hyfoot"><div class="flex items-center gap-2 flex-wrap"><h2 class="card-h flex-1" style="white-space:nowrap">${ic('droplets', 'color:#38bdf8')}Νερό</h2>${hyBadge(k)}${hyUndo(k)}</div>${hyBtns(k)}${hyHint(k)}${hySci}</div>`;
+
+/* Κίνηση: η επιφάνεια είναι ελατήριο με απόσβεση που κυνηγά την κλίση, έτσι το νερό περνάει λίγο και ηρεμεί */
+const hyS = {on:true, live:0, target:0, a:0, v:0, lv:null, drag:null, raf:0, last:0, t:0, lis:false};
+function hyDraw(e, t, still) {
+  const o = hyOf(sel), to = Math.min(o.p, 1) * 145; if (hyS.lv == null || still) hyS.lv = to; hyS.lv += (to - hyS.lv) * .055;
+  const y0 = 190 - hyS.lv, m = Math.tan(hyS.a * Math.PI / 180), A = hyS.lv < 1 ? 0 : (still ? 1.4 : 1.7 + Math.min(4, Math.abs(hyS.v) * .035 + Math.abs(to - hyS.lv) * .05));
+  const line = (ph, k, amp) => { let s = ''; for (let x = -4; x <= 64; x += 4) s += `${s ? 'L' : 'M'}${x},${(y0 + m * (x - 30) + Math.sin(x * k + t * 2.3 + ph) * amp).toFixed(2)}`; return s; };
+  const f = line(0, .13, A), b = line(2.2, .1, A * 1.25), q = c => e.querySelector(c); if (hyS.lv < 1) { q('.hv-f').setAttribute('d', ''); q('.hv-b').setAttribute('d', ''); q('.hv-l').setAttribute('d', ''); }
+  else { q('.hv-f').setAttribute('d', f + 'V210H-4Z'); q('.hv-b').setAttribute('d', b + 'V210H-4Z'); q('.hv-l').setAttribute('d', f); }
+  [...q('.hv-u').children].forEach((c, i) => { const u = (t * (.13 + i * .04) + i * .37) % 1; c.setAttribute('cx', 20 + i * 11 + Math.sin(t * 2 + i) * 2); c.setAttribute('cy', 190 - u * hyS.lv); c.style.opacity = hyS.lv < 25 ? 0 : 1 - u; });
+}
+function hyTick(n) {
+  const e = $('[data-hv]'); hyS.raf = 0; if (!e || document.hidden) return hyListen(false);
+  hyS.raf = requestAnimationFrame(hyTick); if (n - hyS.last < 24) return; const dt = Math.min(.05, (n - hyS.last) / 1000), r = e.getBoundingClientRect(); hyS.last = n; if (r.bottom < 0 || r.top > innerHeight) return;
+  hyS.t += dt; const live = hyS.on && n - hyS.live < 1500, g = hyS.drag ?? (live ? hyS.target : Math.sin(hyS.t * .8) * 3.5);   // χωρίς αισθητήρα: ήρεμο λίκνισμα
+  hyS.v += ((g - hyS.a) * 55 - hyS.v * 5.5) * dt; hyS.a = clamp(hyS.a + hyS.v * dt, -40, 40); hyDraw(e, hyS.t);
+}
+function hyRun() { const e = $('[data-hv]'); if (!e) return; if (matchMedia('(prefers-reduced-motion:reduce)').matches) return hyDraw(e, 0, 1); hyListen(true); hyDraw(e, hyS.t); if (!hyS.raf) hyS.raf = requestAnimationFrame(hyTick); }
+/* Κλίση από το διάνυσμα της βαρύτητας (beta και gamma μαζί): το σκέτο gamma τρελαίνεται όταν το κινητό είναι όρθιο */
+function hyAngle(b, g) { const r = Math.PI / 180, x = Math.cos(b * r) * Math.sin(g * r), y = Math.max(.45, Math.abs(Math.sin(b * r))); return clamp(-Math.atan2(x, y) / r, -35, 35); }
+const hyOri = e => { if (e.gamma == null || e.beta == null) return; hyS.live = performance.now(); hyS.target = hyAngle(e.beta, e.gamma); };
+function hyListen(on) { if (on === hyS.lis) return; hyS.lis = on; (on ? addEventListener : removeEventListener)('deviceorientation', hyOri); }   // ο αισθητήρας δουλεύει μόνο όσο φαίνεται το δοχείο
+document.addEventListener('visibilitychange', () => { if (!document.hidden) hyRun(); });
+/* Σύρσιμο πάνω στο δοχείο, για όποια συσκευή δεν δίνει κλίση */
+document.addEventListener('pointerdown', e => { const h = e.target.closest && e.target.closest('[data-hv]'); if (!h || e.target.closest('button')) return; const x0 = e.clientX; h.setPointerCapture(e.pointerId); const mv = v => { hyS.drag = clamp((v.clientX - x0) * -.6, -35, 35); }, up = () => { hyS.drag = null; h.removeEventListener('pointermove', mv); }; h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up, {once:true}); h.addEventListener('pointercancel', up, {once:true}); });
+async function hyAsk() {
+  for (const E of [window.DeviceOrientationEvent, window.DeviceMotionEvent]) try { if (E && E.requestPermission) await E.requestPermission(); } catch {}
+}
+
+/* Tips */
+const hyTips = () => { const cap = [['#eef6f8', 'Διαφανές', 'Πιθανή υπερβολή. Δεν χρειάζεται να πιεις κι άλλο τώρα.'], ['#f7ee9a', 'Ανοιχτό κίτρινο', 'Βέλτιστο. Συνέχισε έτσι.'], ['#efc62f', 'Έντονο κίτρινο', 'Πιθανή ήπια αφυδάτωση. Πιες περίπου 500 ml μέσα στην επόμενη ώρα.'], ['#b9770e', 'Σκούρο κίτρινο / κεχριμπαρί', 'Πιθανή αφυδάτωση. Πίνε σταδιακά και ξαναδές το σε λίγες ώρες.']], h = t => `<h3 class="font-bold mt-6 mb-1">${t}</h3>`;
+  return `<details class="card mb-4" id="hysci"><summary class="card-h" style="min-height:32px">${ic('droplets', 'color:#38bdf8')}<span class="flex-1">Επιστήμη Ενυδάτωσης</span><span class="chev">${ic('chevron-down', 'width:20px;height:20px;color:var(--mute)')}</span></summary>
+  ${h('Κλίμακα χρώματος ούρων')}<div class="grid gap-3 mt-3">${cap.map(([c, n, t]) => `<div class="flex gap-3 items-center"><span aria-hidden="true" style="flex:none;width:26px;height:52px;border-radius:99px;background:linear-gradient(90deg,rgba(255,255,255,.55),transparent 45%),${c};border:1px solid rgba(255,255,255,.35)"></span><div><p class="font-bold text-sm">${n}</p><p class="mute text-sm">${t}</p></div></div>`).join('')}</div>
+  <p class="mute text-sm mt-3">Το πρώτο πρωινό είναι πάντα πιο σκούρο. Βιταμίνες Β, παντζάρια και κάποια φάρμακα αλλάζουν το χρώμα. Κόκκινο ή καφέ θέλει γιατρό.</p>
+  ${h('Πότε αρκεί το νερό')}<p class="mute text-sm">Στην καθημερινότητα και σε προπόνηση έως περίπου μία ώρα, το σκέτο νερό και το φαγητό σου φτάνουν.</p>
+  ${h('Πότε χρειάζονται ηλεκτρολύτες')}<p class="mute text-sm">Με έντονη εφίδρωση πάνω από 60–90 λεπτά ή με πολλή ζέστη. Τότε χρειάζεται και νάτριο, όχι μόνο νερό.</p>
+  ${h('Ο καφές μετράει')}<p class="mute text-sm">Σε 50 άνδρες που έπιναν ήδη καφέ, 4 φλιτζάνια των 200 ml την ημέρα ενυδάτωσαν όσο και το νερό. Μέτρια ποσότητα δεν αφυδατώνει.</p>
+  ${h('Από πού βγαίνει ο στόχος')}<p class="mute text-sm">Η EFSA προτείνει συνολικά 2,0 L για γυναίκες και 2,5 L για άνδρες την ημέρα, μαζί με το νερό των τροφών. Τα 30 ml ανά κιλό και τα 10 ml ανά λεπτό προπόνησης είναι πρακτικοί κανόνες της εφαρμογής. Η ACSM προτείνει να τα προσαρμόζεις στο πόσο ιδρώνεις.</p>
+  <ul class="dim text-xs pl-5 mt-5 mb-0 list-disc grid gap-1"><li>EFSA (2010), Dietary Reference Values for Water</li><li>Sawka et al. (2007), ACSM Position Stand</li><li>Killer et al. (2014), PLoS ONE</li><li>Armstrong (2007), JACN</li><li>Noakes et al. (2001), για τον μέγιστο ρυθμό αποβολής</li></ul><p class="dim text-xs mt-3">Με νεφρική ή καρδιακή πάθηση, σε εγκυμοσύνη ή θηλασμό, ή αν παίρνεις διουρητικά, τον στόχο υγρών τον ορίζει ο γιατρός.</p></details>`; };
+
 
 /* ═════════════ 17. ΕΝΕΡΓΕΙΕΣ ═════════════ */
 const hasReal = () => !S.demo && (Object.keys(S.days).some(hasDay) || S.workouts.length || S.settings.set);
@@ -3251,6 +3334,19 @@ const FILES = {
     ask('Επαναφορά αντιγράφου;', `Το αρχείο έχει ${Object.keys(n.days).length} ημέρες και ${n.workouts.length} προπονήσεις. Θα αντικαταστήσει ό,τι υπάρχει τώρα.`, 'Επαναφορά', () => { S = n; sel = today(); save(); render(true); toast('Το αντίγραφο φορτώθηκε.'); naSync(); });
   }
 };
+Object.assign(ACT, {
+  hyAdd(d) {
+    const k = sel, x = edit(k), v = +d.id, t = Date.now(), w = x.water || (x.water = []); w.push([t, v]); save(); refresh();
+    const hr = sum(w.filter(e => t - e[0] < 36e5).map(e => e[1])), b = $(`[data-act=hyAdd][data-id="${v}"]`); if (b) b.focus({preventScroll:true});
+    toast(hr > 1000 && k === today() ? `${fmt(hr)} ml σε 60 λεπτά. Οι νεφροί διαχειρίζονται έως ~0,8–1 L την ώρα, μοίρασέ τα καλύτερα σταδιακά.` : `+${v} ml, ${HY[v][0]}.`, () => { const y = edit(k), i = (y.water || []).findIndex(e => e[0] === t && e[1] === v); if (i >= 0) { y.water.splice(i, 1); if (!y.water.length) delete y.water; } save(); refresh(); });
+  },
+  hyUndo() { const x = edit(sel); if (x.water) { x.water.pop(); if (!x.water.length) delete x.water; } save(); refresh(); },
+  async hyTilt(d, el) {
+    if (hyS.live && performance.now() - hyS.live < 1500) { hyS.on = !hyS.on; el.setAttribute('aria-pressed', hyS.on); return toast(hyS.on ? 'Το νερό ακολουθεί το κινητό.' : 'Το νερό κυματίζει μόνο του.'); }
+    hyS.on = true; await hyAsk(); setTimeout(() => toast(hyS.live ? 'Γείρε το κινητό δεξιά και αριστερά.' : 'Εδώ δεν φτάνει ο αισθητήρας. Σύρε το δάχτυλο πάνω στο δοχείο.'), 1200);
+  },
+  hySci() { tab = 'tips'; tipTab = 'food'; render(true); const e = $('#hysci'); e.open = true; e.scrollIntoView({block:'start'}); scrollBy(0, -76); }
+});
 const FORMS = {
   barnum(f) { const s = f.b.value.replace(/\D/g, ''); if (!eanOK(s)) return toast('Ο αριθμός δεν βγαίνει σωστός. Γράψε όλα τα ψηφία κάτω από τις γραμμές.'); barFind(s); },
   bar(f) {
