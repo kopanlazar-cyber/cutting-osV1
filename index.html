@@ -2138,8 +2138,8 @@ const ML = {
 const MN = {
   pfc:{n:'Προμετωπιαίος Φλοιός', s:'Προμετωπιαίος', c:'#818cf8', idle:3, ic:'brain', up:'Deep Work και Mindfulness.', role:'Σχεδιάζει, αποφασίζει και κρατά την προσοχή σου σε ένα πράγμα.', log:['dw', 'mf']},
   hip:{n:'Ιππόκαμπος', s:'Ιππόκαμπος', c:'#22d3ee', idle:4, ic:'book-open', get up() { return `Διάβασμα και μάθηση. Ανεβαίνει και μόνος του όταν γράφεις ${bagOn() ? 'σάκο ή πιάνεις' : 'βήματα κοντά σ'}${bagOn() ? ' τον στόχο βημάτων' : 'τον στόχο'}.`; }, role:'Μετατρέπει όσα ζεις και μαθαίνεις σε μνήμες.', log:['rd']},
-  amy:{n:'Αμυγδαλή', s:'Αμυγδαλή', c:'#c084fc', idle:3, ic:'heart-pulse', up:'Αναστεναγμός, NSDR και φύση. Όσο την ηρεμείς, ανεβαίνει.', role:'Ο συναγερμός του εγκεφάλου σε στρες και απειλή.', log:['sg', 'mf', 'nt']},
-  gly:{n:'Γλυμφατικό Σύστημα', s:'Γλυμφατικό', c:'#38bdf8', idle:3, ic:'droplets', up:'Μόνο από τον ύπνο: ώρες, και Huawei Sleep Score όταν το έχεις γράψει.', role:'Κυκλοφορεί υγρό γύρω από τα αγγεία και παίρνει μαζί του τα απόβλητα της ημέρας.', log:[]}};
+  amy:{n:'Αμυγδαλή', s:'Αμυγδαλή', c:'#c084fc', idle:3, ic:'heart-pulse', up:'Αναστεναγμός, NSDR και φύση.', role:'Ο συναγερμός του εγκεφάλου σε στρες και απειλή. Το Level δείχνει πόσο καλά τον ρυθμίζεις: ανεβαίνει όταν τον <b>καθησυχάζεις (downregulation)</b>, όχι όταν ενεργοποιείται.', log:['sg', 'mf', 'nt']},
+  gly:{n:'Γλυμφατικό Σύστημα', s:'Γλυμφατικό', c:'#38bdf8', idle:3, ic:'droplets', up:'Μόνο από τον ύπνο: ώρες, και Huawei Sleep Score όταν το έχεις γράψει.', role:'Δεν είναι μία μεμονωμένη περιοχή. Είναι <b>δίκτυο καθαρισμού ολόκληρου του εγκεφάλου</b>, που δουλεύει κυρίως στον βαθύ ύπνο: υγρό κυκλοφορεί γύρω από τα αγγεία και παίρνει μαζί του απόβλητα.', log:[]}};
 let bmode = 'body', mindC = null;
 const mOf = k => day(k).mind || {};
 const hiStress = k => { const d = day(k), s = mOf(k).st; return s != null ? s === 2 : !!(d.horm && d.horm.s >= 1.5); };
@@ -2150,10 +2150,12 @@ function mStim(k) {
   if (d.floor && score(k).floorMet) w = Math.max(w, .6);
   return {foc:Math.min(1, (m.dw || 0) / 90 + (m.mf || 0) / 30), wil:w, mem:Math.min(1, (m.rd || 0) / 40 + aer * .6), calm:Math.min(1, (m.sg || 0) / 12 + (m.mf || 0) / 25 + (m.nt || 0) / 45), soc:Math.min(1, (m.so || 0) * .75), aer};
 }
+/* Deep Work: έως 4 μπλοκ των 45′ την ημέρα. Τα δύο πρώτα δίνουν όλο το XP, το 3ο περίπου 2/3, το 4ο 1/3 */
+const DWMAX = 4, dwBlocks = () => Math.floor((mOf(today()).dw || 0) / 45), dwXP = x => Math.min(x, 90) * .66 + clamp(x - 90, 0, 45) * .44 + clamp(x - 135, 0, 45) * .22;
 /* XP της ημέρας για κάθε κόμβο */
 function nodeXP(k, s) {
   const m = mOf(k), q = clean8(day(k));
-  return {pfc:Math.round(Math.min(m.dw || 0, 180) * .66 + Math.min(m.mf || 0, 60)), hip:Math.round(Math.min(m.rd || 0, 120) + s.aer * 30), amy:Math.round(Math.min(m.sg || 0, 30) * 3 + Math.min(m.mf || 0, 60) + Math.min(m.nt || 0, 120) * .8), gly:q == null ? 0 : day(k).sleepH < 6 ? 3 : Math.round(q * .35)};
+  return {pfc:Math.round(dwXP(m.dw || 0) + Math.min(m.mf || 0, 60)), hip:Math.round(Math.min(m.rd || 0, 120) + s.aer * 30), amy:Math.round(Math.min(m.sg || 0, 30) * 3 + Math.min(m.mf || 0, 60) + Math.min(m.nt || 0, 120) * .8), gly:q == null ? 0 : day(k).sleepH < 6 ? 3 : Math.round(q * .35)};
 }
 function mindAll() {
   const t = today(); if (mindC && mindC.t === t) return mindC;
@@ -2191,7 +2193,10 @@ function nodeInfo(n) {
     if (d.sleepH != null) { const q = clean8(d); [r.st, r.tx] = d.sleepH < 6 ? ['Ελλιπής καθαρισμός', 'Κάτω από 6 ώρες ύπνου. Απόψε είναι η ευκαιρία να αναπληρώσεις.'] : q >= 85 ? ['Πλήρης καθαρισμός', 'Καλή νύχτα, το σύστημα δούλεψε όπως πρέπει.'] : ['Μερικός καθαρισμός', 'Στόχος οι 7,5 ώρες και πάνω.']; r.ch = d.sleepH < 6 ? .3 : q >= 85 ? 1 : .65; }
     else r.tx = i == null ? 'Γράψε τον πρώτο σου ύπνο.' : 'Ο σημερινός ύπνος δεν γράφτηκε ακόμη.';
   }
-  if (n === 'amy') { const bad = d.sleepH != null && d.sleepH < 6, hs = hiStress(k); if (bad || hs) Object.assign(r, {hot:true, c:bad && hs ? '#f43f5e' : '#fb7c3c', ch:1, st:'Υπερδιέγερση', tx:`${bad ? `Κοιμήθηκες ${hm(d.sleepH)}` : ''}${bad && hs ? ' και έγραψες' : hs ? 'Έγραψες' : ''}${hs ? ' υψηλό στρες' : ''}. Δοκίμασε 5 λεπτά αναστεναγμό.`}); }
+  if (n === 'amy') {
+    r.st = i == null ? 'Χωρίς ρύθμιση ακόμη' : i <= 1 ? 'Ήρεμη' : i < N.idle ? 'Θέλει ηρεμία' : 'Χάνει τη ρύθμιση';
+    r.tx = i == null ? 'Περιμένει την πρώτη χαλάρωση.' : i < N.idle ? 'Το Level αρχίζει να πέφτει μετά από 48 ώρες χωρίς χαλάρωση.' : 'Χάνει λίγο XP κάθε μέρα, μέχρι να την ξανακαθησυχάσεις.';
+    const bad = d.sleepH != null && d.sleepH < 6, hs = hiStress(k); if (bad || hs) Object.assign(r, {hot:true, c:bad && hs ? '#f43f5e' : '#fb7c3c', ch:1, st:'Υπερδιέγερση', tx:`${bad ? `Κοιμήθηκες ${hm(d.sleepH)}` : ''}${bad && hs ? ' και έγραψες' : hs ? 'Έγραψες' : ''}${hs ? ' υψηλό στρες' : ''}. Δοκίμασε 5 λεπτά αναστεναγμό.`}); }
   return r;
 }
 const nodeLast = n => {
@@ -2276,10 +2281,10 @@ function mAttrList(k) {
 function vMind() {
   const I = Object.fromEntries(Object.keys(MN).map(n => [n, nodeInfo(n)])), k = today(), v = mAttrs(k), c = mindTier(v);
   return `<div class="mb-4"><h1 class="disp" style="font-size:32px">Σώμα - Μυαλό</h1></div>${bseg()}
-  <div class="grid gap-4 lg:grid-cols-2 items-start"><div class="grid gap-4 min-w-0"><section class="card" id="mbrain"><p class="mute text-sm mb-4">Πάτησε μια περιοχή για το επίπεδό της. Όσο πιο φωτεινή, τόσο πιο πρόσφατα την ενεργοποίησες.</p><div style="max-width:480px;margin:0 auto">${brainSVG(I)}</div>
+  <div class="grid gap-4 lg:grid-cols-2 items-start"><div class="grid gap-4 min-w-0"><section class="card" id="mbrain"><p class="mute text-sm mb-4">Οι 4 περιοχές αντιπροσωπεύουν <b>βασικά νευρωνικά δίκτυα</b> που δουλεύουν μαζί, όχι απομονωμένους διακόπτες. Πάτησε μία για το επίπεδό της. Όσο πιο φωτεινή, τόσο πιο πρόσφατα τη δούλεψες.</p><div style="max-width:480px;margin:0 auto">${brainSVG(I)}</div>
     ${I.amy.hot ? `<div class="note n-warn mt-4" role="status">${ic('triangle-alert')}<div><p class="font-bold">Αμυγδαλή σε υπερδιέγερση</p><p class="mute text-sm mt-0.5">${I.amy.tx}</p></div></div>` : ''}
-    <div class="grid grid-cols-2 gap-2 mt-5" role="group" aria-label="Γρήγορη καταγραφή">${['dw', 'mf', 'rd', 'nt', 'so'].map(l => `<button class="btn mlog ${l === 'so' ? 'col-span-2' : ''}" data-act="mlog" data-id="${l}">${ic(ML[l].ic)}<span class="min-w-0"><b>${ML[l].b}</b><small>${ML[l].sub}</small></span></button>`).join('')}</div>${mindToday()}</section>
-    <section class="card"><h2 class="card-h">${ic('brain', 'color:#a5b4fc')}Περιοχές</h2><div class="grid mt-1">${Object.keys(MN).map(n => { const x = I[n]; return `<button data-act="mnode" data-id="${n}" class="text-left py-3" style="border-bottom:1px solid var(--line)"><span class="flex items-center gap-2 text-sm"><span class="dot" style="background:${x.c};opacity:${Math.max(.35, x.ch)}"></span><span class="flex-1 min-w-0 font-semibold">${MN[n].n}</span><span class="num font-bold">Lv ${x.lvl}</span></span><span class="bar block mt-2"><i style="width:${x.prog * 100}%;background:${x.c}"></i></span><span class="flex text-xs mt-1.5 mute"><span class="flex-1" ${x.hot ? 'style="color:#fdba74"' : ''}>${x.st}</span><span class="num">${fmt(x.left)} XP για Lv ${x.lvl + 1}</span></span></button>`; }).join('')}</div></section></div>
+    <div class="grid grid-cols-2 gap-2 mt-5" role="group" aria-label="Γρήγορη καταγραφή">${['dw', 'mf', 'rd', 'nt', 'so'].map(l => `<button class="btn mlog ${l === 'so' ? 'col-span-2' : ''}" data-act="mlog" data-id="${l}">${ic(ML[l].ic)}<span class="min-w-0"><b>${ML[l].b}</b><small>${l === 'dw' && dwBlocks() ? `${Math.min(DWMAX, dwBlocks())} από ${DWMAX} μπλοκ σήμερα` : ML[l].sub}</small></span></button>`).join('')}</div>${dwNote()}${mindToday()}</section>
+    <section class="card"><h2 class="card-h">${ic('brain', 'color:#a5b4fc')}Περιοχές και δίκτυα</h2><div class="grid mt-1">${Object.keys(MN).map(n => { const x = I[n]; return `<button data-act="mnode" data-id="${n}" class="text-left py-3" style="border-bottom:1px solid var(--line)"><span class="flex items-center gap-2 text-sm"><span class="dot" style="background:${x.c};opacity:${Math.max(.35, x.ch)}"></span><span class="flex-1 min-w-0 font-semibold">${MN[n].n}</span><span class="num font-bold">Lv ${x.lvl}</span></span><span class="bar block mt-2"><i style="width:${x.prog * 100}%;background:${x.c}"></i></span><span class="flex text-xs mt-1.5 mute"><span class="flex-1" ${x.hot ? 'style="color:#fdba74"' : ''}>${x.st}</span><span class="num">${fmt(x.left)} XP για Lv ${x.lvl + 1}</span></span></button>`; }).join('')}</div></section></div>
   <div class="grid gap-4 min-w-0">${mindQuestHTML()}<section class="card" id="mradar"><h2 class="card-h">${ic('radar', 'color:#818cf8')}Γνωστικό προφίλ</h2>
     <div class="radbox"><canvas id="cMind" role="img" aria-label="Διάγραμμα αράχνης με 6 γνωστικούς άξονες, οι τιμές αναφέρονται στη λίστα"></canvas></div>
     <div class="text-center mt-1"><p class="disp" id="mtier" style="font-size:25px;color:${c[2]}">${c[0]}</p><p class="mute text-sm mt-1">${c[1]} <span class="num">Μέσος όρος ${mAvg(v)}%.</span></p></div>
@@ -2296,6 +2301,13 @@ function drawMind() {
   const c = new Chart(el, {type:'radar', data:{labels:MA.map(a => a.s), datasets:[{...radSet('Τώρα', mindPrev || now.map(() => 0)), backgroundColor:mFill, borderColor:'#818cf8', pointBorderColor:'#67e8f9'}]}, options:o, plugins:[mGlow]});
   charts.push(c); mindPrev = now; c.data.datasets[0].data = now.slice(); c.update();
 }
+/* Πρωτόκολλο αύξησης: [εικονίδιο, τι κάνεις, μελέτη] και τι πραγματικά έδειξαν οι μελέτες */
+const MHOW = {
+  pfc:() => [[['laptop', 'Μπλοκ 45–90′ σε μία δουλειά, με το κινητό σε άλλο δωμάτιο.', 'Ward et al., 2017']], 'Το όφελος από το κινητό σε άλλο δωμάτιο είναι μικρό: μια μετα-ανάλυση το 2023 το βρήκε κυρίως στη μνήμη, και κάποιες επαναλήψεις δεν το βρήκαν.'],
+  hip:() => [[['book-open', 'Μετά το διάβασμα κλείσε το βιβλίο και πες από μνήμης τι κράτησες (Active Recall).', 'Roediger & Karpicke, 2006'], ['heart-pulse', `${bagOn() ? 'Αερόβιο ή σάκος σε σταθερό ρυθμό' : 'Αερόβιο, όπως γρήγορο περπάτημα'}, για τον ιππόκαμπο και την BDNF.`, 'Erickson et al., 2011']], `Ένας χρόνος περπατήματος, 3 φορές την εβδομάδα, μεγάλωσε τον ιππόκαμπο περίπου 2% σε μεγαλύτερους ενήλικες. Η BDNF δεν ανέβηκε περισσότερο από την ομάδα που έκανε διατάσεις, αλλά σε όσους περπατούσαν και ανέβηκε, ο ιππόκαμπος μεγάλωσε πιο πολύ.${bagOn() ? ' Σάκος δεν εξετάστηκε.' : ''}`],
+  amy:() => [[['wind', '5′ Physiological Sigh: δύο εισπνοές από τη μύτη, η δεύτερη μικρή, και μία παρατεταμένη εκπνοή από το στόμα.', 'Balban et al., 2023'], ['trees', '20′ στη φύση, χωρίς οθόνη.', 'Hunter et al., 2019']], 'Ο αναστεναγμός ανέβασε τη διάθεση και έριξε το άγχος, χωρίς να μετρηθεί η αμυγδαλή. Σε άλλη μελέτη, μία ώρα περπάτημα στο δάσος χαμήλωσε τη δραστηριότητά της (Sudimac et al., 2022).'],
+  gly:() => [[['moon', '7,5–8 ώρες ύπνου.', 'Xie et al., 2013'], ['thermometer', 'Σκοτεινό δωμάτιο, 18–19°C.', 'γενική σύσταση ύπνου'], ['coffee', 'Χωρίς καφεΐνη 8–10 ώρες πριν τον ύπνο.', 'Gardiner et al., 2023']], 'Η μελέτη του 2013 έδειξε καλύτερο καθαρισμό στον ύπνο, αλλά σε ποντίκια, και το 2024 άλλη ομάδα βρήκε το αντίθετο. Δεν εξέτασε ώρες, θερμοκρασία ή καφεΐνη. Το όριο της καφεΐνης βγαίνει από 24 μελέτες σε ανθρώπους.']};
+const mindHow = n => { const [l, x] = MHOW[n](); return `<section id="mhow" class="mt-5"><h3 class="font-bold">Πώς να το αυξήσεις (Επιστημονικά)</h3><ul class="grid gap-3 mt-3 list-none p-0 m-0">${l.map(([i, t, src]) => `<li class="flex gap-3">${ic(i, `width:20px;height:20px;flex:none;margin-top:1px;color:${MN[n].c}`)}<div class="min-w-0"><p class="text-sm">${t}</p><p class="dim text-xs mt-0.5">${src}</p></div></li>`).join('')}</ul><details class="mt-2"><summary class="mute text-sm flex items-center gap-1.5" style="min-height:36px">Τι έδειξαν οι μελέτες <span class="chev">${ic('chevron-down', 'width:15px')}</span></summary><p class="mute text-sm">${x}</p></details></section>`; };
 let mSheet = null;
 function mindSheet(n) {
   const x = nodeInfo(n), N = MN[n], M = mindAll().m, k = today(), ks = Array.from({length:7}, (_, i) => addD(k, i - 6)), xs = ks.map(j => M[j] ? M[j].g[n] : 0), mx = Math.max(20, ...xs), st = mOf(k).st ?? (day(k).horm && day(k).horm.s != null ? Math.round(day(k).horm.s) : null);
@@ -2304,9 +2316,9 @@ function mindSheet(n) {
     <div class="grid grid-cols-3 gap-3 mt-4"><div><p class="mute text-xs">Σύνολο</p><p class="font-bold num mt-0.5">${fmt(x.xp)} XP</p></div><div><p class="mute text-xs">Κατάσταση</p><p class="font-bold mt-0.5" style="color:${x.c}">${x.st}</p></div><div><p class="mute text-xs">Τελευταία φορά</p><p class="font-bold num mt-0.5">${nodeLast(n)}</p></div></div>
     <p class="text-sm mt-3">${x.tx}</p>
     <p class="mute text-xs mt-5">XP ανά ημέρα, τελευταίες 7</p><div class="flex items-end gap-2 mt-2" role="img" aria-label="XP ανά ημέρα: ${xs.join(', ')}">${ks.map((j, i) => `<div class="flex-1 text-center"><span class="num text-xs ${xs[i] ? '' : 'dim'}">${xs[i]}</span><span class="block mt-1" style="height:${Math.max(3, xs[i] / mx * 46)}px;border-radius:5px;background:${xs[i] ? N.c : 'rgba(148,163,184,.2)'}"></span><span class="dim text-xs block mt-1">${dfmt(j, {weekday:'short'})}</span></div>`).join('')}</div>
-    <h3 class="font-bold mt-5">Πώς ανεβαίνει</h3><p class="mute text-sm mt-1">${N.up}</p>
-    ${n === 'amy' ? `<p class="mute text-sm mt-2">Αναστεναγμός: δύο εισπνοές από τη μύτη, η δεύτερη μικρή, και μία αργή εκπνοή από το στόμα. Επανάλαβε για 5 λεπτά.</p>` : ''}
-    <div class="grid gap-2 mt-3">${N.log.map(l => `<button class="btn" data-act="mlog" data-id="${l}">${ic(ML[l].ic)}${ML[l].b}</button>`).join('')}${n === 'gly' ? `<button class="btn" data-act="remGo" data-id="sleep">${ic('moon')}Άνοιξε τον Ύπνο</button>` : n === 'hip' && bagOn() ? `<button class="btn" data-act="remGo" data-id="bag">${ic('dumbbell')}Γράψε σάκο</button>` : ''}</div>
+    ${mindHow(n)}
+    <h3 class="font-bold mt-5">Τι δίνει XP εδώ</h3><p class="mute text-sm mt-1">${N.up}${n === 'pfc' ? ` Έως ${DWMAX} μπλοκ Deep Work την ημέρα, το 3ο και το 4ο με λιγότερο XP.` : ''}</p>
+    <div class="grid gap-2 mt-3">${N.log.map(l => `<button class="btn" data-act="mlog" data-id="${l}">${ic(ML[l].ic)}${ML[l].b}</button>`).join('')}${n === 'gly' ? `<button class="btn" data-act="remGo" data-id="sleep">${ic('moon')}Άνοιξε τον Ύπνο</button>` : n === 'hip' && bagOn() ? `<button class="btn" data-act="remGo" data-id="bag">${ic('dumbbell')}Γράψε σάκο</button>` : ''}</div>${n === 'pfc' ? dwNote() : ''}
     ${n === 'amy' ? `<p class="lbl mt-5">Στρες σήμερα</p><div class="seg">${[['Χαμηλό', 's-ok'], ['Μέτριο', 's-warn'], ['Υψηλό', 's-bad']].map(([t, c], i) => `<button class="${c}" data-act="mstress" data-id="${i}" aria-pressed="${st === i}">${t}</button>`).join('')}</div>` : ''}</div>`);
   $('#msheet').dataset.n = n;
 }
@@ -2318,7 +2330,10 @@ function mindEdit(fn, txt) {
   const b = mAttrs(k), nd = mindAll().nd, up = Object.keys(MN).filter(n => mLevel(nd[n].xp).lvl > lv[n].lvl), g = [...up.map(n => `${MN[n].s}: Level ${mLevel(nd[n].xp).lvl}!`), ...MA.filter(m => b[m.k] > a[m.k]).map(m => `${m.s} +${b[m.k] - a[m.k]}`), ...Object.keys(MN).filter(n => !up.includes(n) && Math.round(nd[n].xp - xp[n]) > 0).map(n => `${MN[n].s} +${Math.round(nd[n].xp - xp[n])} XP`)];
   mindRedraw(); toast(txt || g.slice(0, 3).join(' · ') || 'Γράφτηκε.', () => { const e = edit(k); if (was) e.mind = JSON.parse(was); else delete e.mind; save(); mindRedraw(); });
 }
-const mindAdd = l => mindEdit(m => { m[l] = Math.min(l === 'so' ? 20 : 960, (m[l] || 0) + ML[l].u); (m.t || (m.t = {}))[l] = Date.now(); });
+let dwOver = null;   // ημέρα που ζητήθηκε μπλοκ πάνω από το όριο
+const mindAdd = (l, u = ML[l].u) => l === 'dw' && dwBlocks() >= DWMAX ? dwFull() : mindEdit(m => { if (l === 'mf') dwOver = null; m[l] = Math.min(l === 'so' ? 20 : 960, (m[l] || 0) + u); (m.t || (m.t = {}))[l] = Date.now(); });
+function dwFull() { dwOver = today(); mindRedraw(); const e = $('#msheet .dwfull') || $('.dwfull'); if (e) e.scrollIntoView({block:'nearest'}); }
+const dwNote = () => dwOver === today() && dwBlocks() >= DWMAX ? `<div class="note n-info mt-3 dwfull" role="status">${ic('leaf')}<div class="min-w-0"><p class="font-bold text-sm">Έφτασες το όριο εστιασμένης δουλειάς για σήμερα</p><p class="mute text-sm mt-0.5">${DWMAX} μπλοκ, 3 ώρες. Και οι κορυφαίοι μουσικοί αντέχουν το πολύ γύρω στις 4 ώρες εντατικής εξάσκησης την ημέρα (Ericsson et al., 1993). Τώρα θα κερδίσεις περισσότερα με ξεκούραση.</p><button class="btn btn-s btn-m mt-3" data-act="nsdr">+15′ NSDR</button></div></div>` : '';
 const mindDrop = l => mindEdit(m => { m[l] = (m[l] || 0) - ML[l].u; if (m[l] <= 0) { delete m[l]; if (m.t) delete m.t[l]; } }, `Αφαιρέθηκε: ${ML[l].n}.`);
 
 /* ── Νευροεπιστήμη για την καρτέλα Tips ── */
@@ -2926,7 +2941,7 @@ function vHorm() {
 }
 
 /* ═════════════ 15. ΡΥΘΜΙΣΕΙΣ, IMPORT / EXPORT ═════════════ */
-const VER = '5.7';
+const VER = '5.8';
 function settingsSheet() {
   const t = {...T(), weight:bodyW()}, f = (k, n, u, int) => `<label class="fld"><span class="lbl">${n}</span><input class="in" inputmode="${int ? 'numeric' : 'decimal'}" name="${k}" value="${String(t[k]).replace('.', ',')}" ${k === 'protein' && t.protAuto ? 'disabled style="opacity:.6"' : ''} style="padding-right:46px"><span class="unit">${u}</span></label>`;
   sheet('Ρυθμίσεις', `<form id="sf" data-form="settings"><p class="lbl">Φύλο</p><div class="seg mb-3" id="sexseg">${[['m', 'Άνδρας'], ['f', 'Γυναίκα']].map(([k, n]) => `<button type="button" data-act="sex" data-id="${k}" aria-pressed="${t.sex === k}">${n}</button>`).join('')}</div>${t.sex === 'f' ? `<button type="button" class="btn w-full mb-3" data-act="wom">${ic('calendar-heart')}Στόχος, προπόνηση και κύκλος</button>` : '<p id="womhint" class="mute text-sm mb-3" hidden>Μετά την Αποθήκευση θα σε ρωτήσω για στόχο, προπόνηση και κύκλο.</p>'}<div class="grid grid-cols-2 gap-3">${f('height', 'Ύψος', 'cm', 1)}${f('weight', 'Τωρινό βάρος', 'kg')}<label class="fld"><span class="lbl">Λίπος (προαιρετικά)</span><input class="in" inputmode="decimal" name="bodyFat" placeholder="π.χ. 22" value="${bodyF() ? String(bodyF()).replace('.', ',') : ''}" style="padding-right:46px"><span class="unit">%</span></label>${f('goalWeight', 'Στόχος βάρους', 'kg')}${f('kcal', 'Θερμίδες / ημέρα', 'kcal', 1)}${f('protein', 'Πρωτεΐνη / ημέρα', 'g', 1)}${f('sleep', 'Στόχος ύπνου', 'ώρες')}${f('steps', 'Βήματα / ημέρα', '', 1)}${f('perWeek', 'Προπονήσεις / εβδ.', '', 1)}</div>
@@ -3090,7 +3105,7 @@ function installBar() {
 const ACT = {
   cns() { T().cns = !T().cns; save(); refresh(); const e = $('.sw.cy'); if (e) e.focus({preventScroll:true}); },
   toMind() { bmode = 'mind'; tab = 'body'; render(true); },
-  bmode(d) { bmode = d.id; refresh(); }, mnode(d) { mindSheet(d.id); }, mlog(d) { mindAdd(d.id); }, mdrop(d) { mindDrop(d.id); },
+  bmode(d) { bmode = d.id; refresh(); }, mnode(d) { mindSheet(d.id); }, mlog(d) { mindAdd(d.id); }, nsdr() { mindAdd('mf', 15); }, mdrop(d) { mindDrop(d.id); },
   mstress(d) { mindEdit(m => { if (m.st === +d.id) delete m.st; else m.st = +d.id; }, 'Το στρες της ημέρας ενημερώθηκε.'); },
   naAsk() { naSend({t:'ask', days:7}); }, naNow() { naSend({t:'sync', days:7, asked:true}); }, naOpen() { naSend({t:'open'}); }, naInstall() { naSend({t:'install'}); },
   duel:duelHub, duelShow, duelScan, duelWait, duelGo, duelSkip() { duelSkip && duelSkip(); }, duelSnd() { S.duel.snd = !S.duel.snd; save(); $('#dsnd').innerHTML = duelSndBtn(); icons(); $('#dsnd button').focus(); if (S.duel.snd) duelPlay('hit'); else if (duelC) duelC.suspend().catch(() => {}); },
